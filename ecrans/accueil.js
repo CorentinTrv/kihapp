@@ -2,7 +2,7 @@
 // La barre du haut (la série), la bannière de l'unité en cours, le chemin (un rond par
 // unité : coche si finie, étoile si ouverte, cadenas si fermée, Ti à côté de la courante,
 // une barre de progression), « Réviser », « Mes points faibles », la série et « J'étais au
-// cours ». La barre du haut (la ceinture), le lien Lexique et leur mise en page sont du HTML
+// cours ». La barre du haut (la ceinture) et sa mise en page sont du HTML
 // fixe (index.html) ; les ronds sont dessinés par le CSS.
 //
 // afficherAccueil(racine) est appelé à chaque affichage de l'écran : les parties

@@ -678,7 +678,6 @@ p.geste-fr { margin: 4px 0 0; }
    du bonhomme côte à côte sur le tapis, légendées. Le bonhomme y est dessiné comme dans #poomsae et #lecon ; ces règles reprennent celles de
    « :is(#poomsae, #lecon) svg » (plus haut), répétées pour #images : apparence_test.js exige que celles-là soient écrites une seule fois pour
    les deux écrans, et ce fichier de test n'est pas dans le périmètre du lot. */
-.acc-lexique + .acc-lexique { margin-top: 8px; }
 #images svg .sol { stroke: var(--k-marque); stroke-width: 2; stroke-linecap: round; }
 #images svg .epaules { stroke: var(--k-torse); stroke-width: 4; stroke-linecap: round; }
 #images svg .l { stroke: var(--k-gauche); stroke-linecap: round; }
@@ -761,7 +760,7 @@ body[data-ecran="lecon"] .maj-bandeau, body[data-ecran="fin"] .maj-bandeau { dis
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 8;
   max-width: 40rem; margin: 0 auto;
   height: var(--hauteur-barre); padding: 0 8px env(safe-area-inset-bottom);
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
   background: var(--k-onglets); border-top: 2px solid var(--k-trait);
 }
 body[data-ecran="lecon"] .onglets, body[data-ecran="fin"] .onglets { display: none; }

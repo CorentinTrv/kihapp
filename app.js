@@ -26,14 +26,9 @@ const ECRAN_PAR_DEFAUT = "accueil";
 const ONGLET_DE = {
   accueil: "accueil", dictee: "accueil",
   poomsae: "poomsae",
-  moi: "moi", reglages: "moi", sources: "moi", examen: "moi",
+  reviser: "reviser", examen: "reviser", lexique: "reviser", images: "reviser", sources: "reviser",
+  moi: "moi", reglages: "moi",
 };
-
-// Le Lexique et le Lexique en images ont chacun deux portes (l'accueil et Moi) : leur onglet et leur chevron de retour sont ceux de
-// l'écran d'où l'on vient. Venu de Moi : Moi. Venu d'ailleurs, ou sans écran d'avant (adresse tapée, rechargement) : l'accueil.
-// Réafficher l'écran (même ancre) ne change pas l'origine.
-let ecranPrecedent = null;
-const origines = { lexique: ECRAN_PAR_DEFAUT, images: ECRAN_PAR_DEFAUT };
 
 function afficherEcran() {
   const ecrans = [...document.querySelectorAll("main > section[id]")];
@@ -43,11 +38,9 @@ function afficherEcran() {
   if (cible === "fin" && !leconTerminee()) cible = ECRAN_PAR_DEFAUT;
   // L'adresse dit la vérité : sinon, retaper la même ancre ne changerait rien (pas de hashchange).
   if (cible !== demande) history.replaceState(null, "", `#${cible}`);
-  if (cible in origines && ecranPrecedent !== cible) origines[cible] = ecranPrecedent === "moi" ? "moi" : ECRAN_PAR_DEFAUT;
-  ecranPrecedent = cible;
   for (const e of ecrans) e.hidden = e.id !== cible;
   document.body.dataset.ecran = cible;
-  const ongletCourant = origines[cible] ?? ONGLET_DE[cible];
+  const ongletCourant = ONGLET_DE[cible];
   for (const onglet of document.querySelectorAll(".onglets a")) {
     if (onglet.hash.slice(1) === ongletCourant) onglet.setAttribute("aria-current", "page");
     else onglet.removeAttribute("aria-current");
@@ -56,7 +49,6 @@ function afficherEcran() {
   if (cible === "accueil") afficherAccueil(racine);
   if (cible === "lecon") afficherLecon(racine);
   if (cible === "fin") afficherFin(racine);
-  if (cible in origines) racine.querySelector(".lien-retour a").setAttribute("href", `#${origines[cible]}`);
   if (cible === "lexique") afficherLexique(racine);
   if (cible === "images") afficherImages(racine);
   if (cible === "moi") afficherMoi(racine);

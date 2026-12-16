@@ -33,8 +33,15 @@
           <button type="button" class="bouton" data-jour="hier">Hier</button>
         </div>
       </div>
-      <a id="acc-lexique" class="acc-lexique" href="#lexique"><span>Lexique</span><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-      <a id="acc-images" class="acc-lexique" href="#images"><span>Lexique en images</span><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    </section>
+    <section id="reviser" class="ecran" hidden>
+      <div class="tete-service"><h2 id="reviser-titre">Réviser</h2></div>
+      <ul class="moi-lignes" aria-labelledby="reviser-titre">
+        <li><a id="rev-examen" href="#examen"><span class="moi-ligne-titre">Passage ceinture jaune</span><span class="moi-ligne-fin"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li>
+        <li><a id="rev-lexique" href="#lexique"><span class="moi-ligne-titre">Lexique</span><span class="moi-ligne-fin"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li>
+        <li><a id="rev-images" href="#images"><span class="moi-ligne-titre">Lexique en images</span><span class="moi-ligne-fin"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li>
+        <li><a id="rev-sources" href="#sources"><span class="moi-ligne-titre">Sources et doutes</span><span class="moi-ligne-fin"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li>
+      </ul>
     </section>
     <section id="moi" class="ecran" hidden>
       <div class="moi-tete">
@@ -47,18 +54,11 @@
           </div>
         </div>
       </div>
-      <nav class="liens-service" aria-label="Réglages et ressources">
+      <nav class="liens-service" aria-label="Réglages">
         <p id="moi-etiquette-reglages" class="moi-etiquette">Réglages</p>
         <ul class="moi-lignes" aria-labelledby="moi-etiquette-reglages">
           <li><a id="moi-rythme" href="#reglages"><span class="moi-ligne-titre">Rythme de la dictée</span><span class="moi-ligne-fin"><span id="moi-rythme-valeur"></span><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li>
           <li><a id="moi-code" href="#reglages"><span class="moi-ligne-titre">Code de sauvegarde</span><span class="moi-ligne-fin"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li>
-        </ul>
-        <p id="moi-etiquette-ressources" class="moi-etiquette">Ressources</p>
-        <ul class="moi-lignes" aria-labelledby="moi-etiquette-ressources">
-          <li><a id="moi-examen" href="#examen"><span class="moi-ligne-titre">Passage ceinture jaune</span><span class="moi-ligne-fin"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li>
-          <li><a id="moi-lexique" href="#lexique"><span class="moi-ligne-titre">Lexique</span><span class="moi-ligne-fin"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li>
-          <li><a id="moi-images" href="#images"><span class="moi-ligne-titre">Lexique en images</span><span class="moi-ligne-fin"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li>
-          <li><a id="moi-sources" href="#sources"><span class="moi-ligne-titre">Sources et doutes</span><span class="moi-ligne-fin"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li>
         </ul>
       </nav>
       <p id="moi-phrase" class="moi-phrase">L'app prépare, le professeur corrige.</p>
@@ -134,21 +134,21 @@
     </section>
     <section id="lexique" class="ecran" hidden>
       <div class="tete-service">
-        <p class="lien-retour"><a href="#accueil" aria-label="Retour"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M20 7 L11 16 L20 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+        <p class="lien-retour"><a href="#reviser" aria-label="Retour"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M20 7 L11 16 L20 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
         <h2>Lexique</h2>
       </div>
       <div id="lex-groupes"></div>
     </section>
     <section id="images" class="ecran" hidden>
       <div class="tete-service">
-        <p class="lien-retour"><a href="#accueil" aria-label="Retour"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M20 7 L11 16 L20 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+        <p class="lien-retour"><a href="#reviser" aria-label="Retour"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M20 7 L11 16 L20 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
         <h2>Lexique en images</h2>
       </div>
       <div id="img-familles"></div>
     </section>
     <section id="sources" class="ecran" hidden>
       <div class="tete-service">
-        <p class="lien-retour"><a href="#moi" aria-label="Retour"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M20 7 L11 16 L20 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+        <p class="lien-retour"><a href="#reviser" aria-label="Retour"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M20 7 L11 16 L20 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
         <h2>Sources</h2>
       </div>
       <ul id="src-documents" class="src-liste"></ul>
@@ -160,7 +160,7 @@
     </section>
     <section id="examen" class="ecran" hidden>
       <div class="tete-service">
-        <p class="lien-retour"><a href="#moi" aria-label="Retour"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M20 7 L11 16 L20 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+        <p class="lien-retour"><a href="#reviser" aria-label="Retour"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M20 7 L11 16 L20 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
         <h2 id="exa-titre"></h2>
       </div>
       <p id="exa-sous-titre" class="reglage-aide"></p>
@@ -313,6 +313,7 @@
   <nav class="onglets" aria-label="Onglets">
     <a href="#accueil"><span class="onglet-pastille"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M6 15 L16 6 L26 15 V26 H19 V19 H13 V26 H6 Z" fill="currentColor"/></svg></span>Apprendre</a>
     <a href="#poomsae"><span class="onglet-pastille"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><circle cx="16" cy="6" r="3.5" fill="currentColor"/><path d="M16 10 V19 M16 13 L7 10 M16 13 L25 16 M16 19 L10 28 M16 19 L22 28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>Poomsae</a>
+    <a href="#reviser"><span class="onglet-pastille"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M5 7 Q11 5 16 9 Q21 5 27 7 V25 Q21 23 16 27 Q11 23 5 25 Z M16 9 V27" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg></span>Réviser</a>
     <a href="#moi"><span class="onglet-pastille"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><circle cx="16" cy="11" r="5.5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M6 27 Q6 19 16 19 Q26 19 26 27" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>Moi</a>
   </nav>
   <div id="maj-bandeau" class="maj-bandeau" role="status" hidden>

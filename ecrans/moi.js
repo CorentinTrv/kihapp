@@ -1,7 +1,7 @@
 // Kihapp, ecrans/moi.js (lot R7a de la refonte) : l'écran #moi, derrière l'onglet Moi.
 // Ti, « Ceinture blanche, vers la jaune », la barre vers la ceinture jaune et « Unité n sur N » (N = le nombre d'unités du parcours),
-// puis les lignes de service (rythme, code de sauvegarde, passage ceinture jaune, lexique, sources) qui sont du HTML fixe
-// (index.html). Ici, seulement ce qui vit : la barre, l'unité en cours et le mot du rythme.
+// puis les deux lignes de réglages (rythme, code de sauvegarde) qui sont du HTML fixe (index.html ; les ressources, passage ceinture
+// jaune, lexique, lexique en images et sources, sont sur l'onglet Réviser, du HTML fixe aussi). Ici, seulement ce qui vit : la barre, l'unité en cours et le mot du rythme.
 //
 // resumeMoi et motDuRythme sont purs (moi_test.js les garde) ; afficherMoi(racine) lit l'état
 // courant à chaque affichage de l'écran.
