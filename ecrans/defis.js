@@ -1,8 +1,10 @@
-// Kihapp, ecrans/defis.js (lot D2 des Défis) : la page de l'onglet Défis.
-// Deux cartes (Chrono 60 secondes, Sans-faute), chacune avec le record de la sélection en cours, la médaille du mode et
-// « Jouer » ; dessous, « Sur quoi ? » : des cases à cocher en pastilles (Tout le programme, les sept unités de la grille,
-// Pour aller plus loin) et la ligne qui dit combien de mots on va jouer. La sélection est gardée dans une variable du
-// module : elle survit au passage d'un écran à l'autre pendant la session, mais n'est jamais écrite dans l'état.
+// Kihapp, ecrans/defis.js (lots D2 et D3 des Défis) : la page de l'onglet Défis.
+// De haut en bas : la carte du Défi du jour (elle ignore « Sur quoi ? », toujours Tout le programme, et dit si le jour est déjà
+// joué), puis « Sur quoi ? » : des cases à cocher en pastilles (Tout le programme, les sept unités de la grille, Pour aller plus
+// loin) et la ligne qui dit combien de mots on va jouer, puis les cartes Chrono 60 secondes et Sans-faute qu'il commande. Chaque
+// carte a son record, la médaille du mode et « Jouer ». La sélection est gardée dans une variable du module : elle survit au
+// passage d'un écran à l'autre pendant la session, mais n'est jamais écrite dans l'état.
+// D3 : si l'adresse est un lien de défi (#defis?m=...), un encart « On te défie » propose de relever la même série.
 //
 // Les textes et la règle des cases sont des fonctions pures (defis_test.js les garde) ; le DOM est du HTML fixe
 // (index.html) rempli ici. Le titre et le texte des cartes sont du HTML fixe, les noms des unités et leurs nombres de mots
@@ -10,12 +12,15 @@
 
 import { UNITES } from '../contenu/parcours.js';
 import { VOCABULAIRE } from '../contenu/vocabulaire.js';
-import { MOTS_MINIMUM, cleSelection, medailleDe, motsDe, selectionJouable } from '../moteur/defi.js';
+import { MOTS_MINIMUM, QUESTIONS_DU_JOUR, cleSelection, medailleDe, motsDe, selectionJouable } from '../moteur/defi.js';
+import { lireLien } from '../moteur/defi_lien.js';
 import { lancerDefi } from './defi_jeu.js';
-import { afficherBandeaux, creer, etatCourant } from './session.js';
+import { afficherBandeaux, aujourdhui, creer, etatCourant } from './session.js';
 
 const COCHE = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+const NOMS_DES_MODES = { chrono: 'Chrono 60 secondes', 'sans-faute': 'Sans-faute', jour: 'Défi du jour' };
+const TEXTE_DEFI_PASSE = "Ce défi du jour est passé. Joue celui d'aujourd'hui.";
 const NOMS_DES_MEDAILLES = { bronze: 'Médaille de bronze', argent: "Médaille d'argent", or: "Médaille d'or" };
 const IDS_DES_UNITES = UNITES.map((u) => u.id);
 
@@ -24,8 +29,40 @@ const IDS_DES_UNITES = UNITES.map((u) => u.id);
 /** « 45 mots », « 1 mot » : le singulier va jusqu'à 1, comme en français. */
 export const texteMots = (n) => `${n} mot${n > 1 ? 's' : ''}`;
 
-/** Le score d'un mode : « 340 points » (Chrono), « 12 de suite » (Sans-faute, invariable). */
-export const texteScore = (mode, score) => (mode === 'chrono' ? `${score} point${score > 1 ? 's' : ''}` : `${score} de suite`);
+/** Le score d'un mode : « 340 points » (Chrono et Défi du jour), « 12 de suite » (Sans-faute, invariable). */
+export const texteScore = (mode, score) => (mode === 'sans-faute' ? `${score} de suite` : `${score} point${score > 1 ? 's' : ''}`);
+
+/** Le nom d'un mode : « Chrono 60 secondes », « Sans-faute », « Défi du jour ». */
+export const nomDuMode = (mode) => NOMS_DES_MODES[mode];
+
+/** La sélection nommée : « (Compter, La salle et les gens) », titres dans l'ordre du parcours ; rien pour Tout le programme. */
+export function suffixeDeSelection(selection) {
+  if (cleSelection(selection) === 'tout') return '';
+  return ` (${UNITES.filter((u) => selection.includes(u.id)).map((u) => u.titre).join(', ')})`;
+}
+
+/**
+ * Ce que dit la carte du Défi du jour. `tentative` : `etat.defis.jour` ({ le, points, justes } ou null). Déjà joué aujourd'hui :
+ * la ligne « Aujourd'hui : 340 points, 18 sur 20 » et un bouton secondaire « Rejouer pour le plaisir » ; sinon « Jouer ».
+ */
+export function carteDuJour(tentative, aujourdhuiJour) {
+  const joue = tentative?.le === aujourdhuiJour;
+  return {
+    ligne: joue ? `Aujourd'hui : ${texteScore('jour', tentative.points)}, ${tentative.justes} sur ${QUESTIONS_DU_JOUR}` : null,
+    bouton: joue ? 'Rejouer pour le plaisir' : 'Jouer',
+    principal: !joue,
+  };
+}
+
+/**
+ * Le texte de l'encart d'un lien de défi, et s'il se relève. Un lien du jour d'un autre jour est passé : on ne le relève pas.
+ * `lien` est ce que lireLien rend, `aujourdhuiJour` le jour d'aujourd'hui ('AAAA-MM-JJ').
+ */
+export function texteDeLEncart(lien, aujourdhuiJour) {
+  if (lien.mode === 'jour' && lien.jour !== aujourdhuiJour) return { texte: TEXTE_DEFI_PASSE, relevable: false };
+  const nom = nomDuMode(lien.mode) + suffixeDeSelection(lien.selection);
+  return { texte: `On te défie : ${nom}, ${texteScore(lien.mode, lien.score)} à battre.`, relevable: true };
+}
 
 /** Le record d'une sélection pour une carte : « Record : 340 points », ou « Pas encore joué ». */
 export const texteRecord = (mode, record) => (record === undefined ? 'Pas encore joué' : `Record : ${texteScore(mode, record)}`);
@@ -99,9 +136,42 @@ function majSelection(racine) {
   const etat = etatCourant();
   for (const carte of racine.querySelectorAll('.defi-carte')) {
     const mode = carte.dataset.mode;
-    carte.querySelector('.defi-jouer').disabled = !ligne.jouable;
-    carte.querySelector('.defi-record').textContent = texteRecord(mode, etat.defis.records[mode]?.[cleSelection(selection)]);
+    const duJour = mode === 'jour'; // toujours sur Tout le programme : ni grisée ni suivie par « Sur quoi ? »
+    carte.querySelector('.defi-jouer').disabled = !duJour && !ligne.jouable;
+    carte.querySelector('.defi-record').textContent = texteRecord(mode, etat.defis.records[mode]?.[duJour ? 'tout' : cleSelection(selection)]);
   }
+}
+
+// La carte du jour : déjà jouée aujourd'hui, elle le dit et ne propose plus que de rejouer pour le plaisir.
+function majCarteDuJour(racine, etat) {
+  const carte = racine.querySelector('.defi-carte[data-mode="jour"]');
+  const dit = carteDuJour(etat.defis.jour, aujourdhui());
+  const ligne = carte.querySelector('.defi-aujourdhui');
+  ligne.hidden = dit.ligne === null;
+  ligne.textContent = dit.ligne ?? '';
+  const bouton = carte.querySelector('.defi-jouer');
+  bouton.textContent = dit.bouton;
+  bouton.classList.toggle('principal', dit.principal);
+}
+
+// L'encart « On te défie » : il vient de l'adresse, jamais de l'état. Un lien invalide est retiré de l'adresse sans bruit.
+let lienOuvert = null;
+
+function majEncart(racine) {
+  const encart = racine.querySelector('#defis-defi');
+  lienOuvert = lireLien(location.hash, IDS_DES_UNITES, VOCABULAIRE);
+  if (lienOuvert === null && location.hash.includes('?')) history.replaceState(null, '', '#defis');
+  encart.hidden = lienOuvert === null;
+  if (lienOuvert === null) return;
+  const { texte, relevable } = texteDeLEncart(lienOuvert, aujourdhui());
+  racine.querySelector('#defis-defi-texte').textContent = texte;
+  racine.querySelector('#defis-defi-relever').hidden = !relevable;
+}
+
+function fermerEncart(racine) {
+  history.replaceState(null, '', '#defis');
+  lienOuvert = null;
+  racine.querySelector('#defis-defi').hidden = true;
 }
 
 function brancher(racine) {
@@ -109,6 +179,11 @@ function brancher(racine) {
   for (const carte of racine.querySelectorAll('.defi-carte')) {
     carte.querySelector('.defi-jouer').addEventListener('click', () => lancerDefi(carte.dataset.mode, selection));
   }
+  racine.querySelector('#defis-defi-relever').addEventListener('click', () => {
+    const { mode, graine, selection: celleDuLien, score } = lienOuvert;
+    lancerDefi(mode, celleDuLien, { graine, aBattre: score });
+  });
+  racine.querySelector('#defis-defi-fermer').addEventListener('click', () => fermerEncart(racine));
 }
 
 /** À appeler à chaque affichage de #defis. */
@@ -118,7 +193,9 @@ export function afficherDefis(racine) {
     brancher(racine);
   }
   afficherBandeaux(racine.querySelector('#defis-bandeaux'));
+  majEncart(racine);
   const etat = etatCourant();
+  majCarteDuJour(racine, etat);
   for (const carte of racine.querySelectorAll('.defi-carte')) {
     const medaille = medailleDe(etat, carte.dataset.mode);
     const place = carte.querySelector('.defi-medaille');

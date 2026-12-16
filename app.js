@@ -1,6 +1,8 @@
-// Kihapp, app.js (lots K1, K13, K6, K9, K10, R7a et D2) : le routeur par ancre, puis le service worker.
+// Kihapp, app.js (lots K1, K13, K6, K9, K10, R7a, D2 et D3) : le routeur par ancre, puis le service worker.
 // Montre la section d'écran dont l'id égale l'ancre, masque les autres.
 // Une ancre vide ou inconnue ramène à #accueil.
+// D3 : l'écran se choisit sur la partie de l'ancre avant « ? » ; ce qui suit (#defis?m=chrono&g=...) est un lien de défi, que
+// l'écran des Défis lit lui-même (ecrans/defis.js).
 // L'écran #poomsae anime en continu : on le lance quand il s'affiche et on
 // l'arrête dès qu'on le quitte (sinon la boucle d'animation tourne pour rien).
 // #lecon et #fin n'ont de sens qu'avec une leçon en cours ou qui vient de
@@ -38,7 +40,7 @@ const ONGLET_DE = {
 
 function afficherEcran() {
   const ecrans = [...document.querySelectorAll("main > section[id]")];
-  const demande = location.hash.slice(1);
+  const demande = location.hash.slice(1).split("?")[0];
   let cible = ecrans.some((e) => e.id === demande) ? demande : ECRAN_PAR_DEFAUT;
   if (cible === "lecon" && !leconCourante()) cible = ECRAN_PAR_DEFAUT;
   if (cible === "fin" && !leconTerminee()) cible = ECRAN_PAR_DEFAUT;

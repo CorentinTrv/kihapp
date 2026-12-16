@@ -134,8 +134,28 @@
     </section>
     <section id="defis" class="ecran" hidden>
       <div id="defis-bandeaux"></div>
+      <div id="defis-defi" class="defi-encart" hidden>
+        <p id="defis-defi-texte" class="defi-encart-texte"></p>
+        <button type="button" id="defis-defi-relever" class="bouton principal">Relever le défi</button>
+        <button type="button" id="defis-defi-fermer" class="lecon-croix defi-encart-croix" aria-label="Fermer le défi reçu"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+      </div>
       <div class="tete-service"><h2 id="defis-titre">Défis</h2></div>
       <p class="reglage-aide">Réponds vite, sans te tromper. Tes leçons ne bougent pas.</p>
+      <div class="defi-cartes defi-cartes-jour">
+        <article class="defi-carte" data-mode="jour" aria-labelledby="defi-jour-titre">
+          <h3 id="defi-jour-titre">Défi du jour</h3>
+          <p class="defi-description">20 questions, les mêmes pour tout le monde aujourd'hui. Ta première partie du jour compte.</p>
+          <p class="defi-fixe">Toujours sur Tout le programme.</p>
+          <p class="defi-aujourdhui" hidden></p>
+          <p class="defi-record"></p>
+          <p class="defi-medaille" hidden></p>
+          <button type="button" class="bouton principal defi-jouer">Jouer</button>
+        </article>
+      </div>
+      <h3 id="defis-sur-quoi" class="defi-sur-quoi">Sur quoi ?</h3>
+      <div id="defis-pastilles" class="defi-pastilles" role="group" aria-labelledby="defis-sur-quoi"></div>
+      <p id="defis-mots" class="defi-mots" role="status"></p>
+      <p class="defi-note">Les médailles se gagnent sur Tout le programme.</p>
       <div class="defi-cartes">
         <article class="defi-carte" data-mode="chrono" aria-labelledby="defi-chrono-titre">
           <h3 id="defi-chrono-titre">Chrono 60 secondes</h3>
@@ -152,10 +172,6 @@
           <button type="button" class="bouton principal defi-jouer">Jouer</button>
         </article>
       </div>
-      <h3 id="defis-sur-quoi" class="defi-sur-quoi">Sur quoi ?</h3>
-      <div id="defis-pastilles" class="defi-pastilles" role="group" aria-labelledby="defis-sur-quoi"></div>
-      <p id="defis-mots" class="defi-mots" role="status"></p>
-      <p class="defi-note">Les médailles se gagnent sur Tout le programme.</p>
     </section>
     <section id="defi" class="ecran" hidden>
       <div class="lecon-tete defi-tete">
@@ -163,6 +179,7 @@
         <span id="defi-barre" class="barre defi-barre" role="progressbar" aria-label="Temps restant, en secondes" aria-valuemin="0"><span class="barre-rempli"></span></span>
         <span id="defi-score" class="defi-score">0</span>
         <span id="defi-multi" class="defi-multi" aria-live="polite">x1</span>
+        <span id="defi-progression" class="defi-progression" hidden></span>
       </div>
       <div id="defi-decompte" class="defi-decompte" role="status"></div>
       <div id="defi-jeu" hidden>
@@ -178,6 +195,8 @@
         <p id="defi-fin-score" class="defi-fin-score"></p>
         <p id="defi-fin-medaille" class="defi-fin-medaille" hidden></p>
         <p id="defi-fin-marche" class="defi-fin-ligne"></p>
+        <button type="button" id="defi-partager" class="bouton defi-partager" hidden>Partager</button>
+        <p id="defi-fin-copie" class="defi-fin-ligne" role="status"></p>
         <div class="fin-cartes">
           <div class="fin-carte">
             <p class="fin-etiquette">Bonnes réponses</p>
@@ -189,6 +208,7 @@
           </div>
         </div>
         <p id="defi-fin-record" class="defi-fin-ligne"></p>
+        <p id="defi-fin-abattre" class="defi-fin-ligne"></p>
         <div id="defi-fin-revoir" class="defi-revoir" hidden>
           <h3 id="defi-fin-revoir-titre">À revoir</h3>
           <ul id="defi-fin-liste" class="defi-revoir-liste" aria-labelledby="defi-fin-revoir-titre"></ul>

@@ -835,17 +835,20 @@ body[data-ecran="lecon"] .onglets, body[data-ecran="fin"] .onglets, body[data-ec
 #moi .carte-perte { margin-top: 16px; }
 
 /* ---------------------------------------------------------------------------
-   Les Défis (lot D2) : la page de l'onglet (deux cartes, les pastilles « Sur quoi ? »), la partie (#defi : la tête avec la
+   Les Défis (lots D2 et D3) : la page de l'onglet (la carte du Défi du jour, puis « Sur quoi ? » et les cartes Chrono et Sans-faute qu'il commande, l'encart « On te défie »), la partie (#defi : la tête avec la
    barre de temps, le score et le multiplicateur, le décompte, la question et ses quatre réponses, celles de la leçon)
    et la fin (#defi-fin, bâtie sur les cartes et le pied de #fin). Les médailles ont leurs trois jetons (--k-medaille-*),
    leur texte est --k-or-sur. L'alerte des dix dernières secondes du Chrono est le rose de la faute (--k-faux).
    --------------------------------------------------------------------------- */
 
-.defi-cartes { display: grid; gap: 12px; margin-top: 4px; }
+.defi-cartes { display: grid; gap: 12px; margin-top: 18px; }
+.defi-cartes-jour { margin-top: 12px; }
 .defi-carte { display: grid; gap: 6px; padding: 16px; background: var(--k-fond); border: 2px solid var(--k-trait); border-bottom-width: 5px; border-radius: var(--k-rayon-carte); }
 .defi-carte h3 { margin: 0; font: var(--k-t-titre); color: var(--k-texte); }
 .defi-description { margin: 0; font: var(--k-t-courant); color: var(--k-texte2); }
-.defi-record { margin: 4px 0 0; font: 900 19px/1.3 var(--k-police); color: var(--k-texte); }
+.defi-record, .defi-aujourdhui { margin: 4px 0 0; font: 900 19px/1.3 var(--k-police); color: var(--k-texte); }
+.defi-aujourdhui:not([hidden]) + .defi-record { margin-top: 0; }
+.defi-fixe { margin: 0; font: 800 14px/1.35 var(--k-police); color: var(--k-texte2); }
 .defi-medaille { margin: 0; }
 .defi-jouer { width: 100%; margin-top: 8px; }
 .defi-sur-quoi { margin: 24px 0 10px; font: 900 16px/1 var(--k-police); letter-spacing: .06em; text-transform: uppercase; color: var(--k-texte); }
@@ -865,6 +868,11 @@ body[data-ecran="lecon"] .onglets, body[data-ecran="fin"] .onglets, body[data-ec
 .defi-mots { margin: 14px 0 0; font: 900 17px/1.4 var(--k-police); color: var(--k-texte); }
 .defi-note { margin: 10px 0 0; font: 800 14px/1.35 var(--k-police); color: var(--k-texte2); }
 
+/* L'encart d'un lien de défi : en tête de page, sur le fond doux de la couleur de l'app ; la croix le ferme. */
+.defi-encart { position: relative; display: grid; gap: 12px; margin: 0 0 16px; padding: 16px 52px 16px 16px; background: var(--k-id-doux); border: 2px solid var(--k-id-bord); border-radius: var(--k-rayon-carte); }
+.defi-encart-texte { margin: 0; font: 900 18px/1.35 var(--k-police); color: var(--k-texte); }
+.defi-encart-croix { position: absolute; top: 4px; right: 4px; margin: 0; }
+
 /* La pastille d'une médaille : fond --k-medaille-*, texte --k-or-sur, un contour tiré vers la couleur du texte pour la détacher du fond. */
 .medaille { display: inline-block; padding: 5px 12px; font: 900 15px/1.2 var(--k-police); color: var(--k-or-sur); border: 2px solid transparent; border-radius: 999px; }
 .medaille.bronze { background: var(--k-medaille-bronze); border-color: color-mix(in srgb, var(--k-medaille-bronze) 55%, var(--k-texte)); }
@@ -877,7 +885,8 @@ body[data-ecran="lecon"] .onglets, body[data-ecran="fin"] .onglets, body[data-ec
 .defi-barre .barre-rempli { border-radius: 6px; transition: transform .1s linear; }
 .defi-barre.alerte .barre-rempli { background: var(--k-faux); }
 .defi-score { min-width: 2ch; font: 900 26px/1 var(--k-police); font-variant-numeric: tabular-nums; text-align: right; }
-.defi-multi { padding: 6px 10px; font: var(--k-t-etiquette); font-variant-numeric: tabular-nums; color: var(--k-id-texte); background: var(--k-id-doux); border: 2px solid var(--k-id-bord); border-radius: 999px; }
+.defi-progression { white-space: nowrap; }
+.defi-multi, .defi-progression { padding: 6px 10px; font: var(--k-t-etiquette); font-variant-numeric: tabular-nums; color: var(--k-id-texte); background: var(--k-id-doux); border: 2px solid var(--k-id-bord); border-radius: 999px; }
 .defi-decompte { display: flex; align-items: center; justify-content: center; min-height: 40vh; }
 .defi-decompte-texte { margin: 0; font: 900 min(80px, 22vw)/1 var(--k-police); white-space: nowrap; color: var(--k-id-texte); animation: defi-pop .35s ease-out; }
 @keyframes defi-pop { 0% { transform: scale(.6); opacity: .3; } 100% { transform: scale(1); opacity: 1; } }
@@ -893,8 +902,10 @@ body[data-ecran="lecon"] .onglets, body[data-ecran="fin"] .onglets, body[data-ec
 .defi-fin-score { margin: 8px 0 0; font: 900 48px/1.1 var(--k-police); color: var(--k-texte); }
 .defi-fin-medaille { margin: 12px 0 0; }
 .defi-fin-medaille .medaille { font-size: 17px; }
-.defi-fin-ligne { margin: 10px 0 0; font: var(--k-t-courant); color: var(--k-texte2); }
+.defi-fin-ligne { margin: 10px 0 0; font: var(--k-t-courant); color: var(--k-texte2); text-wrap: balance; }
 .defi-fin-ligne:empty { display: none; }
+.defi-partager { margin-top: 14px; }
+.defi-partager[hidden] { display: none; }
 #defi-fin .fin-cartes { margin-top: 20px; }
 #defi-fin .fin-cartes:has(> [hidden]) { grid-template-columns: minmax(0, 1fr); }
 #defi-fin .fin-pied { display: grid; gap: 10px; }

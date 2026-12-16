@@ -24,7 +24,8 @@
 // 16/12/2026 : v8, l'onglet Réviser (Passage ceinture jaune, Lexique, Lexique en images, Sources et doutes) ; Moi ne garde que les réglages.
 // 16/12/2026 : v9, le Lexique et le Lexique en images en menus déroulants ; le code du guide ouvert au premier toucher (mort depuis la v7) retiré.
 // 16/12/2026 : v10, l'onglet Défis (Chrono 60 secondes et Sans-faute, records et médailles, moteur/defi.js) ; l'état passe au schéma 2.
-const CACHE_NAME = 'kihapp-v10';
+// 16/12/2026 : v11, le Défi du jour, le partage d'un score et d'un lien qui rejoue la même série (moteur/defi_lien.js) ; « Sur quoi ? » passe au-dessus des cartes.
+const CACHE_NAME = 'kihapp-v11';
 
 // ---- DEBUT bloc pur ----
 // Pas d'accès à self ici : sw_test.js extrait ce bloc du texte de ce fichier et
@@ -74,6 +75,7 @@ const FICHIERS_COQUILLE = [
   './moteur/aleatoire.js',
   './moteur/dates.js',
   './moteur/defi.js',
+  './moteur/defi_lien.js',
   './moteur/dictee_lecteur.js',
   './moteur/dictee_plan.js',
   './moteur/duree.js',

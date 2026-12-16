@@ -1,4 +1,4 @@
-// Kihapp, ecrans/defi_jeu.js (lot D2 des Défis) : l'écran #defi, la partie.
+// Kihapp, ecrans/defi_jeu.js (lots D2 et D3 des Défis) : l'écran #defi, la partie.
 // Un décompte (3, 2, 1, Kihap !), puis des questions de mots à quatre réponses, au toucher, sans bandeau de correction ni
 // « Continuer » : la couleur du bouton dit si c'est juste (250 ms) ou faux (1 000 ms, le bon passe au vert), puis la
 // question suivante arrive. Le moteur (moteur/defi.js) compte les points et dit quand la partie est finie ; cet écran
@@ -9,15 +9,20 @@
 // deux : quitter l'écran (croix, retour du navigateur, autre onglet) ne laisse aucune écoute ni minuterie derrière.
 // L'app passée en arrière-plan n'arrête pas le chrono : c'est un défi.
 //
+// D3, le Défi du jour : 20 questions, la graine vient de la date (graineDuJour, jamais window.__kihappGraine), le jour est fixé au
+// lancement et gardé jusqu'à la fin (une partie commencée à 23 h 59 compte pour ce jour-là). Pas de temps qui court : pas de tic, la
+// barre se remplit avec les questions et la tête dit « 7 / 20 » à la place du multiplicateur. Les réponses et les pauses sont celles
+// du Chrono, et afficher() date chaque question à son apparition : la pause ne mange pas le bonus de rapidité.
+//
 // Une partie ne s'écrit qu'à sa fin (enregistrerBilan, qui ne touche que la clé `defis` de l'état) ; la quitter par la
 // croix n'écrit rien.
 
 import { VOCABULAIRE } from '../contenu/vocabulaire.js';
 import {
-  DELAI_SANS_FAUTE_MS, DUREE_CHRONO_MS, afficher, bilan, enregistrerBilan, multiplicateur, partieNeuve, questionCourante, repondre,
-  tempsEcoule,
+  DELAI_SANS_FAUTE_MS, DUREE_CHRONO_MS, MODES, QUESTIONS_DU_JOUR, afficher, bilan, enregistrerBilan, graineDuJour, multiplicateur,
+  partieNeuve, questionCourante, repondre, tempsEcoule,
 } from '../moteur/defi.js';
-import { creer, enregistrer, etatCourant } from './session.js';
+import { aujourdhui, creer, enregistrer, etatCourant } from './session.js';
 
 /** Le décompte du départ : une seconde par chiffre, une demi-seconde pour « Kihap ! ». */
 export const ETAPES_DECOMPTE = [
@@ -29,7 +34,6 @@ export const ETAPES_DECOMPTE = [
 export const PAUSE_JUSTE_MS = 250;
 export const PAUSE_FAUTE_MS = 1000;
 
-const MODES_JOUABLES = ['chrono', 'sans-faute'];
 const INTERVALLE_DU_TIC_MS = 100;
 const SEUIL_D_ALERTE_MS = 10000;
 
@@ -47,20 +51,36 @@ export function fractionRestante(partie, t) {
 /** Vrai pendant les 10 dernières secondes du Chrono (la barre passe en couleur d'alerte). Jamais en Sans-faute : 5 s en tout. */
 export const enAlerte = (partie, t) => partie.mode === 'chrono' && restantMs(partie, t) < SEUIL_D_ALERTE_MS;
 
+/** Le Défi du jour : « 7 / 20 », le numéro de la question à l'écran. */
+export const texteProgression = (numero) => `${numero} / ${QUESTIONS_DU_JOUR}`;
+
+/** Le Défi du jour : la part de la barre remplie à la question `numero` (la 20e la remplit). */
+export const fractionJour = (numero) => numero / QUESTIONS_DU_JOUR;
+
 // ---- L'état de la session ---------------------------------------------------------------------
 
-let defi = null; // la partie lancée : { mode, selection, graine, partie, enPause, tic, minuterie }
-let fini = null; // la partie qui vient de finir : { mode, selection, bilan, recordBattu, ancienRecord }, pour l'écran de fin
+let defi = null; // la partie lancée : { mode, selection, graine, jour, aBattre, partie, enPause, tic, minuterie }
+// La partie qui vient de finir, pour l'écran de fin : { mode, selection, graine, jour, aBattre, bilan, recordBattu, ancienRecord,
+// dejaJoue, compte } ; compte (Défi du jour) est la tentative du jour qui compte (la première), celle-ci ou une plus ancienne.
+let fini = null;
 let racineBranchee = null;
 
 const tirerGraine = () => Math.floor(Math.random() * 2 ** 32);
 
-/** Lance une partie (graine imposée par les bancs, sinon tirée) et ouvre #defi. `selection` : la liste des unités, vide = tout. */
-export function lancerDefi(mode, selection) {
-  if (!MODES_JOUABLES.includes(mode)) throw new Error(`Mode de défi absent de l'écran : ${mode}`);
+/**
+ * Lance une partie et ouvre #defi. `selection` : la liste des unités, vide = tout (ignorée au Défi du jour : toujours tout).
+ * `graine` : celle d'un lien de défi, sinon celle des bancs (window.__kihappGraine), sinon tirée ; au Défi du jour elle vient de
+ * la date, d'aujourd'hui, fixée ici. `aBattre` : le score d'un lien relevé, pour la ligne de l'écran de fin.
+ */
+export function lancerDefi(mode, selection, { graine = null, aBattre = null } = {}) {
+  if (!MODES.includes(mode)) throw new Error(`Mode de défi inconnu : ${mode}`);
   arreterDefi();
   fini = null;
-  defi = { mode, selection: [...selection], graine: window.__kihappGraine ?? tirerGraine(), partie: null, enPause: false, tic: null, minuterie: null };
+  const jour = mode === 'jour' ? aujourdhui() : null;
+  defi = {
+    mode, selection: jour === null ? [...selection] : [], jour, aBattre, partie: null, enPause: false, tic: null, minuterie: null,
+    graine: jour === null ? (graine ?? window.__kihappGraine ?? tirerGraine()) : graineDuJour(jour),
+  };
   location.hash = '#defi';
 }
 
@@ -89,6 +109,13 @@ function majScore(racine) {
   racine.querySelector('#defi-multi').hidden = mode !== 'chrono';
 }
 
+// Défi du jour : la barre et « 7 / 20 » suivent le numéro de la question à l'écran (jamais « 21 / 20 » pendant la pause de la 20e).
+function majProgression(racine, numero) {
+  racine.querySelector('#defi-barre').firstElementChild.style.transform = `scaleX(${fractionJour(numero)})`;
+  racine.querySelector('#defi-barre').setAttribute('aria-valuenow', String(numero));
+  racine.querySelector('#defi-progression').textContent = texteProgression(numero);
+}
+
 function majBarre(racine, t) {
   const barre = racine.querySelector('#defi-barre');
   const fraction = fractionRestante(defi.partie, t);
@@ -107,7 +134,8 @@ function afficherQuestion(racine) {
     return bouton;
   }));
   majScore(racine);
-  majBarre(racine, maintenant());
+  if (defi.mode === 'jour') majProgression(racine, defi.partie.index + 1);
+  else majBarre(racine, maintenant());
 }
 
 function decompter(racine, rang) {
@@ -123,18 +151,22 @@ function demarrer(racine) {
   racine.querySelector('#defi-decompte').hidden = true;
   racine.querySelector('#defi-jeu').hidden = false;
   afficherQuestion(racine);
-  defi.tic = setInterval(() => tic(racine), INTERVALLE_DU_TIC_MS);
+  if (defi.mode !== 'jour') defi.tic = setInterval(() => tic(racine), INTERVALLE_DU_TIC_MS); // le jour n'a pas de temps qui court
 }
 
 // Fin de partie : le bilan s'écrit (record et dernière tentative, jamais les boîtes ni la série), puis l'écran de fin.
+// Le Défi du jour est inscrit au jour du LANCEMENT ; une seconde tentative du même jour n'écrit rien (dejaJoue).
 function terminer(partie) {
   clearInterval(defi.tic);
   clearTimeout(defi.minuterie);
-  const { mode, selection } = defi;
+  const { mode, selection, graine, jour, aBattre } = defi;
   const resume = bilan(partie);
-  const inscrit = enregistrerBilan(etatCourant(), { mode, selection, score: resume.score, justes: resume.justes });
-  enregistrer(inscrit.etat);
-  fini = { mode, selection, bilan: resume, recordBattu: inscrit.recordBattu, ancienRecord: inscrit.ancienRecord };
+  const inscrit = enregistrerBilan(etatCourant(), { mode, selection, score: resume.score, justes: resume.justes, jour });
+  if (!inscrit.dejaJoue) enregistrer(inscrit.etat);
+  fini = {
+    mode, selection, graine, jour, aBattre, bilan: resume, recordBattu: inscrit.recordBattu, ancienRecord: inscrit.ancienRecord,
+    dejaJoue: inscrit.dejaJoue === true, compte: mode === 'jour' ? inscrit.etat.defis.jour : null,
+  };
   defi = null;
   location.hash = '#defi-fin';
 }
@@ -199,10 +231,16 @@ export function afficherDefi(racine) {
     brancher(racine);
   }
   const barre = racine.querySelector('#defi-barre');
-  barre.setAttribute('aria-valuemax', String(defi.mode === 'chrono' ? DUREE_CHRONO_MS / 1000 : DELAI_SANS_FAUTE_MS / 1000));
-  barre.setAttribute('aria-valuenow', barre.getAttribute('aria-valuemax'));
+  const duJour = defi.mode === 'jour';
+  barre.setAttribute('aria-label', duJour ? 'Progression, en questions' : 'Temps restant, en secondes');
+  barre.setAttribute('aria-valuemax', String(duJour ? QUESTIONS_DU_JOUR : defi.mode === 'chrono' ? DUREE_CHRONO_MS / 1000 : DELAI_SANS_FAUTE_MS / 1000));
   barre.classList.remove('alerte');
-  barre.firstElementChild.style.transform = 'scaleX(1)';
+  racine.querySelector('#defi-progression').hidden = !duJour;
+  if (duJour) majProgression(racine, 1);
+  else {
+    barre.setAttribute('aria-valuenow', barre.getAttribute('aria-valuemax'));
+    barre.firstElementChild.style.transform = 'scaleX(1)';
+  }
   racine.querySelector('#defi-jeu').hidden = true;
   racine.querySelector('#defi-decompte').hidden = false;
   racine.querySelector('#defi-choix').replaceChildren();
