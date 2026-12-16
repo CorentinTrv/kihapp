@@ -23,7 +23,8 @@
 // 28/10/2026 : v6, les erreurs notées par le jury (contenu/erreurs.js, quatre sources neuves, bloc « Ce que le jury regarde » du guide Taegueug).
 // 16/12/2026 : v8, l'onglet Réviser (Passage ceinture jaune, Lexique, Lexique en images, Sources et doutes) ; Moi ne garde que les réglages.
 // 16/12/2026 : v9, le Lexique et le Lexique en images en menus déroulants ; le code du guide ouvert au premier toucher (mort depuis la v7) retiré.
-const CACHE_NAME = 'kihapp-v9';
+// 16/12/2026 : v10, l'onglet Défis (Chrono 60 secondes et Sans-faute, records et médailles, moteur/defi.js) ; l'état passe au schéma 2.
+const CACHE_NAME = 'kihapp-v10';
 
 // ---- DEBUT bloc pur ----
 // Pas d'accès à self ici : sw_test.js extrait ce bloc du texte de ce fichier et
@@ -54,6 +55,9 @@ const FICHIERS_COQUILLE = [
   './contenu/taegeuk_il_jang.js',
   './contenu/vocabulaire.js',
   './ecrans/accueil.js',
+  './ecrans/defi_fin.js',
+  './ecrans/defi_jeu.js',
+  './ecrans/defis.js',
   './ecrans/examen.js',
   './ecrans/fin_lecon.js',
   './ecrans/gestes.js',
@@ -69,6 +73,7 @@ const FICHIERS_COQUILLE = [
   './ecrans/ti.js',
   './moteur/aleatoire.js',
   './moteur/dates.js',
+  './moteur/defi.js',
   './moteur/dictee_lecteur.js',
   './moteur/dictee_plan.js',
   './moteur/duree.js',

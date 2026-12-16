@@ -1,14 +1,19 @@
-// Kihapp, app.js (lots K1, K13, K6, K9, K10 et R7a) : le routeur par ancre, puis le service worker.
+// Kihapp, app.js (lots K1, K13, K6, K9, K10, R7a et D2) : le routeur par ancre, puis le service worker.
 // Montre la section d'écran dont l'id égale l'ancre, masque les autres.
 // Une ancre vide ou inconnue ramène à #accueil.
 // L'écran #poomsae anime en continu : on le lance quand il s'affiche et on
 // l'arrête dès qu'on le quitte (sinon la boucle d'animation tourne pour rien).
 // #lecon et #fin n'ont de sens qu'avec une leçon en cours ou qui vient de
 // finir : sans elle (adresse tapée, rechargement), retour à l'accueil.
+// D2 : #defi (la partie) et #defi-fin n'ont de sens qu'avec une partie lancée ou finie, sinon retour à #defis ; la barre d'onglets y est
+// cachée comme sur #lecon et #fin, et quitter #defi, par quelque chemin que ce soit, arrête son horloge (arreterDefi).
 // R7a : le corps de la page porte l'écran montré (data-ecran, que styles.css lit pour cacher la barre
 // d'onglets pendant une leçon et sur la fin), et la barre marque d'un aria-current l'onglet de cet écran.
 
 import { afficherAccueil } from "./ecrans/accueil.js";
+import { afficherFinDefi } from "./ecrans/defi_fin.js";
+import { afficherDefi, arreterDefi, defiCourant, defiTermine } from "./ecrans/defi_jeu.js";
+import { afficherDefis } from "./ecrans/defis.js";
 import { afficherExamen } from "./ecrans/examen.js";
 import { afficherFin } from "./ecrans/fin_lecon.js";
 import { afficherImages } from "./ecrans/images.js";
@@ -22,10 +27,11 @@ import { afficherSources } from "./ecrans/sources.js";
 
 const ECRAN_PAR_DEFAUT = "accueil";
 
-// L'onglet de chaque écran de la barre ; #lecon et #fin n'en ont pas (la barre y est cachée).
+// L'onglet de chaque écran de la barre ; #lecon, #fin, #defi et #defi-fin n'en ont pas (la barre y est cachée).
 const ONGLET_DE = {
   accueil: "accueil", dictee: "accueil",
   poomsae: "poomsae",
+  defis: "defis",
   reviser: "reviser", examen: "reviser", lexique: "reviser", images: "reviser", sources: "reviser",
   moi: "moi", reglages: "moi",
 };
@@ -36,6 +42,8 @@ function afficherEcran() {
   let cible = ecrans.some((e) => e.id === demande) ? demande : ECRAN_PAR_DEFAUT;
   if (cible === "lecon" && !leconCourante()) cible = ECRAN_PAR_DEFAUT;
   if (cible === "fin" && !leconTerminee()) cible = ECRAN_PAR_DEFAUT;
+  if (cible === "defi" && !defiCourant()) cible = "defis";
+  if (cible === "defi-fin" && !defiTermine()) cible = "defis";
   // L'adresse dit la vérité : sinon, retaper la même ancre ne changerait rien (pas de hashchange).
   if (cible !== demande) history.replaceState(null, "", `#${cible}`);
   for (const e of ecrans) e.hidden = e.id !== cible;
@@ -55,8 +63,12 @@ function afficherEcran() {
   if (cible === "sources") afficherSources(racine);
   if (cible === "examen") afficherExamen(racine);
   if (cible === "reglages") afficherReglages(racine);
+  if (cible === "defis") afficherDefis(racine);
+  if (cible === "defi-fin") afficherFinDefi(racine);
   if (cible === "poomsae") initialiserPoomsae(racine);
   else arreterPoomsae();
+  if (cible === "defi") afficherDefi(racine);
+  else arreterDefi();
 }
 
 addEventListener("hashchange", afficherEcran);

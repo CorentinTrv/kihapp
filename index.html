@@ -132,6 +132,73 @@
         <a href="#accueil" id="fin-accueil" class="bouton principal">Continuer</a>
       </div>
     </section>
+    <section id="defis" class="ecran" hidden>
+      <div id="defis-bandeaux"></div>
+      <div class="tete-service"><h2 id="defis-titre">Défis</h2></div>
+      <p class="reglage-aide">Réponds vite, sans te tromper. Tes leçons ne bougent pas.</p>
+      <div class="defi-cartes">
+        <article class="defi-carte" data-mode="chrono" aria-labelledby="defi-chrono-titre">
+          <h3 id="defi-chrono-titre">Chrono 60 secondes</h3>
+          <p class="defi-description">Un maximum de bonnes réponses en 60 secondes. Une suite sans faute multiplie les points.</p>
+          <p class="defi-record"></p>
+          <p class="defi-medaille" hidden></p>
+          <button type="button" class="bouton principal defi-jouer">Jouer</button>
+        </article>
+        <article class="defi-carte" data-mode="sans-faute" aria-labelledby="defi-sansfaute-titre">
+          <h3 id="defi-sansfaute-titre">Sans-faute</h3>
+          <p class="defi-description">5 secondes par question. La première erreur arrête la partie.</p>
+          <p class="defi-record"></p>
+          <p class="defi-medaille" hidden></p>
+          <button type="button" class="bouton principal defi-jouer">Jouer</button>
+        </article>
+      </div>
+      <h3 id="defis-sur-quoi" class="defi-sur-quoi">Sur quoi ?</h3>
+      <div id="defis-pastilles" class="defi-pastilles" role="group" aria-labelledby="defis-sur-quoi"></div>
+      <p id="defis-mots" class="defi-mots" role="status"></p>
+      <p class="defi-note">Les médailles se gagnent sur Tout le programme.</p>
+    </section>
+    <section id="defi" class="ecran" hidden>
+      <div class="lecon-tete defi-tete">
+        <button type="button" id="defi-quitter" class="lecon-croix" aria-label="Quitter le défi"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+        <span id="defi-barre" class="barre defi-barre" role="progressbar" aria-label="Temps restant, en secondes" aria-valuemin="0"><span class="barre-rempli"></span></span>
+        <span id="defi-score" class="defi-score">0</span>
+        <span id="defi-multi" class="defi-multi" aria-live="polite">x1</span>
+      </div>
+      <div id="defi-decompte" class="defi-decompte" role="status"></div>
+      <div id="defi-jeu" hidden>
+        <div class="carte-mot defi-carte-mot"><p id="defi-question" class="question"></p></div>
+        <div id="defi-choix" class="choix"></div>
+      </div>
+    </section>
+    <section id="defi-fin" class="ecran" hidden>
+      <div id="defi-fin-bandeaux"></div>
+      <div class="fin-panneau">
+        <div id="defi-fin-ti" class="fin-ti"></div>
+        <h2 id="defi-fin-titre">Partie finie</h2>
+        <p id="defi-fin-score" class="defi-fin-score"></p>
+        <p id="defi-fin-medaille" class="defi-fin-medaille" hidden></p>
+        <p id="defi-fin-marche" class="defi-fin-ligne"></p>
+        <div class="fin-cartes">
+          <div class="fin-carte">
+            <p class="fin-etiquette">Bonnes réponses</p>
+            <p id="defi-fin-justes" class="fin-valeur"></p>
+          </div>
+          <div id="defi-fin-suite-carte" class="fin-carte">
+            <p class="fin-etiquette">Meilleure suite</p>
+            <p id="defi-fin-suite" class="fin-valeur"></p>
+          </div>
+        </div>
+        <p id="defi-fin-record" class="defi-fin-ligne"></p>
+        <div id="defi-fin-revoir" class="defi-revoir" hidden>
+          <h3 id="defi-fin-revoir-titre">À revoir</h3>
+          <ul id="defi-fin-liste" class="defi-revoir-liste" aria-labelledby="defi-fin-revoir-titre"></ul>
+        </div>
+      </div>
+      <div class="fin-pied">
+        <button type="button" id="defi-rejouer" class="bouton principal">Rejouer</button>
+        <a href="#defis" id="defi-retour" class="bouton">Retour aux défis</a>
+      </div>
+    </section>
     <section id="lexique" class="ecran" hidden>
       <div class="tete-service">
         <p class="lien-retour"><a href="#reviser" aria-label="Retour"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M20 7 L11 16 L20 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
@@ -313,6 +380,7 @@
   <nav class="onglets" aria-label="Onglets">
     <a href="#accueil"><span class="onglet-pastille"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M6 15 L16 6 L26 15 V26 H19 V19 H13 V26 H6 Z" fill="currentColor"/></svg></span>Apprendre</a>
     <a href="#poomsae"><span class="onglet-pastille"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><circle cx="16" cy="6" r="3.5" fill="currentColor"/><path d="M16 10 V19 M16 13 L7 10 M16 13 L25 16 M16 19 L10 28 M16 19 L22 28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>Poomsae</a>
+    <a href="#defis"><span class="onglet-pastille"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M9 5 H23 V13 A7 7 0 0 1 9 13 Z M9 8 H5 V10 A4 4 0 0 0 9 14 M23 8 H27 V10 A4 4 0 0 1 23 14 M16 20 V24 M10 27 H22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Défis</a>
     <a href="#reviser"><span class="onglet-pastille"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M5 7 Q11 5 16 9 Q21 5 27 7 V25 Q21 23 16 27 Q11 23 5 25 Z M16 9 V27" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg></span>Réviser</a>
     <a href="#moi"><span class="onglet-pastille"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><circle cx="16" cy="11" r="5.5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M6 27 Q6 19 16 19 Q26 19 26 27" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>Moi</a>
   </nav>

@@ -37,6 +37,8 @@
   --k-nouveau-fond: #EFE9FC; --k-nouveau-texte: #6A3FD0; --k-revoir-fond: #FFEFC7; --k-revoir-texte: #7A4A00;
   --k-verrou: #F2F4F7; --k-verrou-relief: #D5DAE1; --k-verrou-icone: #8C94A3;
   --k-or: #F2B705; --k-or-relief: #C28E00; --k-or-sur: #1F2430; --k-or-doux: #FFF4CC; --k-or-texte: #7A5A00;
+  /* lot D2 : le fond des pastilles de médaille des Défis ; leur texte est --k-or-sur (4,5:1 au moins, gardé par apparence_test.js) */
+  --k-medaille-bronze: #E8A66B; --k-medaille-argent: #D5DCE6; --k-medaille-or: #FFC933;
   /* Ti : la couleur de la ceinture de l'élève */
   --k-ti: #FFFFFF; --k-ti-trait: #AEB5C0; --k-ti-noeud: #FFFFFF; --k-ti-yeux: #1F2430;
   /* tapis du poomsae, pointillés au sol (sans jeton dans la maquette : les valeurs d'avant), voile */
@@ -73,6 +75,7 @@
     --k-nouveau-fond: #2A2540; --k-nouveau-texte: #C9B8FF; --k-revoir-fond: #3A3016; --k-revoir-texte: #FFD23F;
     --k-verrou: #1F1C2B; --k-verrou-relief: #34304A; --k-verrou-icone: #A9A3BD;
     --k-or: #FFD23F; --k-or-relief: #C99D00; --k-or-sur: #14121C; --k-or-doux: #3A3016; --k-or-texte: #FFD23F;
+    --k-medaille-bronze: #E0A06A; --k-medaille-argent: #C3CCD9; --k-medaille-or: #FFD23F;
     --k-ti: #F3F1FA; --k-ti-trait: #B9B1D6; --k-ti-noeud: #FFFFFF; --k-ti-yeux: #14121C;
     --k-tapis: #1F1C2B; --k-tapis-grille: #34304A; --k-marque: #334052; --k-voile: rgba(0,0,0,0.6);
   }
@@ -90,7 +93,7 @@ body {
   color: var(--k-texte);
   font: var(--k-t-courant);
 }
-body[data-ecran="lecon"], body[data-ecran="fin"] { padding-bottom: 0; }
+body[data-ecran="lecon"], body[data-ecran="fin"], body[data-ecran="defi"], body[data-ecran="defi-fin"] { padding-bottom: 0; }
 
 /* Une règle display posée sur .ecran écraserait l'attribut hidden. */
 [hidden] { display: none !important; }
@@ -778,25 +781,24 @@ p.geste-fr { margin: 4px 0 0; }
   background: var(--k-fond); border-top: 1px solid var(--k-trait);
 }
 .maj-texte { margin: 0; font-weight: 800; }
-body:not([data-ecran="lecon"], [data-ecran="fin"]):has(.maj-bandeau:not([hidden])) { padding-bottom: calc(var(--hauteur-barre) + 6rem); }
-body[data-ecran="lecon"] .maj-bandeau, body[data-ecran="fin"] .maj-bandeau { display: none; }
+body:not([data-ecran="lecon"], [data-ecran="fin"], [data-ecran="defi"], [data-ecran="defi-fin"]):has(.maj-bandeau:not([hidden])) { padding-bottom: calc(var(--hauteur-barre) + 6rem); }
+body[data-ecran="lecon"] .maj-bandeau, body[data-ecran="fin"] .maj-bandeau, body[data-ecran="defi"] .maj-bandeau, body[data-ecran="defi-fin"] .maj-bandeau { display: none; }
 
 /* ---------------------------------------------------------------------------
    La barre d'onglets et l'écran Moi (lot R7a, d'après E2-Moi : la barre, l'en-tête, les lignes de
-   service). Trois onglets (Apprendre, Poomsae, Moi), fixés en bas, cachés pendant une leçon et sur la
-   fin. L'onglet de l'écran montré porte aria-current="page" (posé par app.js). Les capitales des
-   étiquettes viennent du CSS : le texte du DOM garde sa casse. Pas de trophées, de records, de Sons
-   ni de mode sombre au choix : rien de tout cela n'existe.
+   service). Cinq onglets (Apprendre, Poomsae, Défis, Réviser, Moi), fixés en bas, cachés pendant une leçon, sur la
+   fin, pendant un défi et sur sa fin. L'onglet de l'écran montré porte aria-current="page" (posé par app.js). Les capitales des
+   étiquettes viennent du CSS : le texte du DOM garde sa casse. Pas de Sons ni de mode sombre au choix : rien de tout cela n'existe.
    --------------------------------------------------------------------------- */
 
 .onglets {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 8;
   max-width: 40rem; margin: 0 auto;
   height: var(--hauteur-barre); padding: 0 8px env(safe-area-inset-bottom);
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
   background: var(--k-onglets); border-top: 2px solid var(--k-trait);
 }
-body[data-ecran="lecon"] .onglets, body[data-ecran="fin"] .onglets { display: none; }
+body[data-ecran="lecon"] .onglets, body[data-ecran="fin"] .onglets, body[data-ecran="defi"] .onglets, body[data-ecran="defi-fin"] .onglets { display: none; }
 .onglets a {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   color: var(--k-onglet-texte); font: 900 13px/1.3 var(--k-police); text-decoration: none;
@@ -807,6 +809,11 @@ body[data-ecran="lecon"] .onglets, body[data-ecran="fin"] .onglets { display: no
 .onglets a[aria-current="page"] { color: var(--k-onglet-actif-texte); }
 .onglets a[aria-current="page"] .onglet-pastille { color: var(--k-onglet-icone); background: var(--k-onglet-pastille); border-color: var(--k-onglet-bord); }
 .onglets a:focus-visible { outline: 2px solid var(--k-id); outline-offset: -2px; }
+.onglets a { white-space: nowrap; }
+@media (max-width: 360px) {
+  .onglets { padding-left: 0; padding-right: 0; }
+  .onglets a { font-size: 12px; }
+}
 
 .moi-tete { display: flex; align-items: center; gap: 14px; }
 .moi-ti { display: flex; flex: none; }
@@ -826,6 +833,78 @@ body[data-ecran="lecon"] .onglets, body[data-ecran="fin"] .onglets { display: no
 .moi-ligne-fin { display: flex; flex: none; align-items: center; gap: 4px; color: var(--k-texte2); }
 .moi-phrase { margin: 14px 0 0; text-align: center; font: 900 16px/1.35 var(--k-police); color: var(--k-texte2); }
 #moi .carte-perte { margin-top: 16px; }
+
+/* ---------------------------------------------------------------------------
+   Les Défis (lot D2) : la page de l'onglet (deux cartes, les pastilles « Sur quoi ? »), la partie (#defi : la tête avec la
+   barre de temps, le score et le multiplicateur, le décompte, la question et ses quatre réponses, celles de la leçon)
+   et la fin (#defi-fin, bâtie sur les cartes et le pied de #fin). Les médailles ont leurs trois jetons (--k-medaille-*),
+   leur texte est --k-or-sur. L'alerte des dix dernières secondes du Chrono est le rose de la faute (--k-faux).
+   --------------------------------------------------------------------------- */
+
+.defi-cartes { display: grid; gap: 12px; margin-top: 4px; }
+.defi-carte { display: grid; gap: 6px; padding: 16px; background: var(--k-fond); border: 2px solid var(--k-trait); border-bottom-width: 5px; border-radius: var(--k-rayon-carte); }
+.defi-carte h3 { margin: 0; font: var(--k-t-titre); color: var(--k-texte); }
+.defi-description { margin: 0; font: var(--k-t-courant); color: var(--k-texte2); }
+.defi-record { margin: 4px 0 0; font: 900 19px/1.3 var(--k-police); color: var(--k-texte); }
+.defi-medaille { margin: 0; }
+.defi-jouer { width: 100%; margin-top: 8px; }
+.defi-sur-quoi { margin: 24px 0 10px; font: 900 16px/1 var(--k-police); letter-spacing: .06em; text-transform: uppercase; color: var(--k-texte); }
+.defi-pastilles { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Une case à cocher habillée en pastille : le vrai champ couvre toute la pastille (invisible), la coche est une icône. */
+.defi-pastille {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: var(--k-tactile); padding: 6px 14px;
+  font: 900 16px/1.2 var(--k-police); color: var(--k-texte); background: var(--k-fond);
+  border: 2px solid var(--k-trait); border-bottom-width: 5px; border-radius: var(--k-rayon-tuile); cursor: pointer;
+}
+.defi-pastille input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.defi-coche { display: none; }
+.defi-pastille:has(input:checked) { color: var(--k-id-texte); background: var(--k-id-doux); border-color: var(--k-id-bord); }
+.defi-pastille:has(input:checked) .defi-coche { display: inline-flex; }
+.defi-pastille:has(input:focus-visible) { outline: 2px solid var(--k-id); outline-offset: 2px; }
+.defi-pastille-nombre { font-weight: 800; color: var(--k-texte2); font-variant-numeric: tabular-nums; }
+.defi-mots { margin: 14px 0 0; font: 900 17px/1.4 var(--k-police); color: var(--k-texte); }
+.defi-note { margin: 10px 0 0; font: 800 14px/1.35 var(--k-police); color: var(--k-texte2); }
+
+/* La pastille d'une médaille : fond --k-medaille-*, texte --k-or-sur, un contour tiré vers la couleur du texte pour la détacher du fond. */
+.medaille { display: inline-block; padding: 5px 12px; font: 900 15px/1.2 var(--k-police); color: var(--k-or-sur); border: 2px solid transparent; border-radius: 999px; }
+.medaille.bronze { background: var(--k-medaille-bronze); border-color: color-mix(in srgb, var(--k-medaille-bronze) 55%, var(--k-texte)); }
+.medaille.argent { background: var(--k-medaille-argent); border-color: color-mix(in srgb, var(--k-medaille-argent) 55%, var(--k-texte)); }
+.medaille.or { background: var(--k-medaille-or); border-color: color-mix(in srgb, var(--k-medaille-or) 55%, var(--k-texte)); }
+
+/* La partie. La tête est celle de la leçon (croix, barre) ; la barre se vide en 100 ms de pas, le score et le multiplicateur sont à sa droite. */
+#defi { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+.defi-tete .barre { height: 12px; border-radius: 6px; }
+.defi-barre .barre-rempli { border-radius: 6px; transition: transform .1s linear; }
+.defi-barre.alerte .barre-rempli { background: var(--k-faux); }
+.defi-score { min-width: 2ch; font: 900 26px/1 var(--k-police); font-variant-numeric: tabular-nums; text-align: right; }
+.defi-multi { padding: 6px 10px; font: var(--k-t-etiquette); font-variant-numeric: tabular-nums; color: var(--k-id-texte); background: var(--k-id-doux); border: 2px solid var(--k-id-bord); border-radius: 999px; }
+.defi-decompte { display: flex; align-items: center; justify-content: center; min-height: 40vh; }
+.defi-decompte-texte { margin: 0; font: 900 min(80px, 22vw)/1 var(--k-police); white-space: nowrap; color: var(--k-id-texte); animation: defi-pop .35s ease-out; }
+@keyframes defi-pop { 0% { transform: scale(.6); opacity: .3; } 100% { transform: scale(1); opacity: 1; } }
+.defi-carte-mot { margin-bottom: 20px; text-align: center; }
+@media (prefers-reduced-motion: reduce) {
+  .defi-decompte-texte { animation: none; }
+  .defi-barre .barre-rempli { transition: none; }
+}
+
+/* La fin. */
+#defi-fin { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+#defi-fin-titre { margin: 12px 0 0; font: 900 29px/1.1 var(--k-police); color: var(--k-id-texte); }
+.defi-fin-score { margin: 8px 0 0; font: 900 48px/1.1 var(--k-police); color: var(--k-texte); }
+.defi-fin-medaille { margin: 12px 0 0; }
+.defi-fin-medaille .medaille { font-size: 17px; }
+.defi-fin-ligne { margin: 10px 0 0; font: var(--k-t-courant); color: var(--k-texte2); }
+.defi-fin-ligne:empty { display: none; }
+#defi-fin .fin-cartes { margin-top: 20px; }
+#defi-fin .fin-cartes:has(> [hidden]) { grid-template-columns: minmax(0, 1fr); }
+#defi-fin .fin-pied { display: grid; gap: 10px; }
+.defi-revoir { width: 100%; margin-top: 22px; text-align: left; }
+.defi-revoir h3 { margin: 0 0 8px; font: 900 16px/1 var(--k-police); letter-spacing: .06em; text-transform: uppercase; color: var(--k-texte); }
+.defi-revoir-liste { margin: 0; padding: 0; list-style: none; background: var(--k-fond); border: 2px solid var(--k-trait); border-radius: 16px; overflow: hidden; }
+.defi-revoir-ligne { display: grid; gap: 2px; padding: 10px 16px; font: var(--k-t-courant); }
+.defi-revoir-ligne + .defi-revoir-ligne { border-top: 2px solid var(--k-trait); }
+.defi-revoir-nom { font-weight: 900; overflow-wrap: anywhere; }
+.defi-revoir-sens { color: var(--k-texte2); overflow-wrap: anywhere; }
 
 /* ---------------------------------------------------------------------------
    Ti, la mascotte (lot R3) : ecrans/ti.js rend le dessin sans couleur, c'est ce bloc
