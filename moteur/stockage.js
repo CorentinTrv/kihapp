@@ -12,7 +12,7 @@
 // « kihapp: ».
 
 export const CLE = "kihapp:etat";
-export const SCHEMA = 2;
+export const SCHEMA = 3;
 
 const CLE_ILLISIBLE = "kihapp:etat:illisible";
 const MESSAGE_ABIME = "Ta progression précédente était abîmée : Kihapp repart de zéro.";
@@ -28,6 +28,7 @@ export function etatNeuf(aujourdhui) {
     record: 0,
     reglages: { rythme: 2.5, modeDictee: "compte" },
     defis: { records: {}, jour: null },
+    examens: [],
   };
 }
 
@@ -36,9 +37,15 @@ export function etatNeuf(aujourdhui) {
 // sert qu'à ce que la tuyauterie existe et soit testée avant d'en avoir besoin.
 // Le schéma 2 (lot D1 des Défis) ajoute `defis` : records[mode][selection] = score, et
 // jour = { le, points, justes } (la tentative comptée du dernier Défi du jour).
+// Le schéma 3 (lot E1, examen blanc) ajoute `examens` : la liste des examens blancs validés,
+// { le, mots: [5 ids], notes: [5 notes de 0 à 2] }, la plus ancienne en tête, 30 au plus. Il
+// annonce aussi la note orale `o` que peut porter un élément : un code v11 encore servi
+// l'effacerait sans bruit, le numéro de schéma le met en lecture seule. Les éléments ne sont
+// jamais touchés par la migration.
 const MIGRATIONS = {
   0: (etat) => ({ ...etat, schema: 1 }),
   1: (etat) => ({ ...etat, schema: 2, defis: { records: {}, jour: null } }),
+  2: (etat) => ({ ...etat, schema: 3, examens: [] }),
 };
 
 /** Enchaîne les migrations jusqu'à SCHEMA. L'état reçu n'est pas modifié. */

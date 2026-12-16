@@ -93,7 +93,7 @@ body {
   color: var(--k-texte);
   font: var(--k-t-courant);
 }
-body[data-ecran="lecon"], body[data-ecran="fin"], body[data-ecran="defi"], body[data-ecran="defi-fin"] { padding-bottom: 0; }
+body[data-ecran="lecon"], body[data-ecran="fin"], body[data-ecran="defi"], body[data-ecran="defi-fin"], body[data-ecran="examen-blanc"] { padding-bottom: 0; }
 
 /* Une règle display posée sur .ecran écraserait l'attribut hidden. */
 [hidden] { display: none !important; }
@@ -781,8 +781,8 @@ p.geste-fr { margin: 4px 0 0; }
   background: var(--k-fond); border-top: 1px solid var(--k-trait);
 }
 .maj-texte { margin: 0; font-weight: 800; }
-body:not([data-ecran="lecon"], [data-ecran="fin"], [data-ecran="defi"], [data-ecran="defi-fin"]):has(.maj-bandeau:not([hidden])) { padding-bottom: calc(var(--hauteur-barre) + 6rem); }
-body[data-ecran="lecon"] .maj-bandeau, body[data-ecran="fin"] .maj-bandeau, body[data-ecran="defi"] .maj-bandeau, body[data-ecran="defi-fin"] .maj-bandeau { display: none; }
+body:not([data-ecran="lecon"], [data-ecran="fin"], [data-ecran="defi"], [data-ecran="defi-fin"], [data-ecran="examen-blanc"]):has(.maj-bandeau:not([hidden])) { padding-bottom: calc(var(--hauteur-barre) + 6rem); }
+body[data-ecran="lecon"] .maj-bandeau, body[data-ecran="fin"] .maj-bandeau, body[data-ecran="defi"] .maj-bandeau, body[data-ecran="defi-fin"] .maj-bandeau, body[data-ecran="examen-blanc"] .maj-bandeau { display: none; }
 
 /* ---------------------------------------------------------------------------
    La barre d'onglets et l'écran Moi (lot R7a, d'après E2-Moi : la barre, l'en-tête, les lignes de
@@ -798,7 +798,7 @@ body[data-ecran="lecon"] .maj-bandeau, body[data-ecran="fin"] .maj-bandeau, body
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
   background: var(--k-onglets); border-top: 2px solid var(--k-trait);
 }
-body[data-ecran="lecon"] .onglets, body[data-ecran="fin"] .onglets, body[data-ecran="defi"] .onglets, body[data-ecran="defi-fin"] .onglets { display: none; }
+body[data-ecran="lecon"] .onglets, body[data-ecran="fin"] .onglets, body[data-ecran="defi"] .onglets, body[data-ecran="defi-fin"] .onglets, body[data-ecran="examen-blanc"] .onglets { display: none; }
 .onglets a {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   color: var(--k-onglet-texte); font: 900 13px/1.3 var(--k-police); text-decoration: none;
@@ -947,4 +947,66 @@ body[data-ecran="lecon"] .onglets, body[data-ecran="fin"] .onglets, body[data-ec
 @keyframes ti-secousse { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
 @media (prefers-reduced-motion: reduce) {
   .ti, .ti .ti-pan { animation: none; }
+}
+
+/* ---------------------------------------------------------------------------
+   L'examen blanc de lexique (lot E2) : l'écran #examen-blanc. Quatre panneaux, un seul visible : le départ (deux boutons et leur compte),
+   les questions (la carte du mot, « Suivant » collé en bas), la notation (les 5 réponses, trois boutons par terme, le total et « Valider
+   ma note » collés en bas) et le résultat. Barre d'onglets et bandeau de mise à jour cachés, comme en leçon. Les jetons --k-* seulement.
+   --------------------------------------------------------------------------- */
+
+#examen-blanc { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+.eb-panneau { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.eb-corps { flex: 1; min-width: 0; }
+.ecran h2.eb-titre { margin: 0 0 12px; font: 900 29px/1.1 var(--k-police); color: var(--k-texte); }
+.eb-centre { text-align: center; }
+.eb-intro { margin: 0 0 22px; font: var(--k-t-courant); color: var(--k-texte2); }
+.eb-choix { display: grid; gap: 8px; margin-bottom: 22px; }
+.eb-choix .bouton { width: 100%; }
+.eb-legende { margin: 0; font: 800 17px/1.35 var(--k-police); color: var(--k-texte2); text-align: center; }
+.eb-manque { color: var(--k-texte); }
+#examen-blanc h2:focus, #examen-blanc h2:focus-visible { outline: none; }
+.eb-carte { margin-top: 8px; padding: 22px 18px; text-align: center; }
+#examen-blanc .fin-pied { display: grid; gap: 10px; }
+#examen-blanc .fin-pied .bouton { width: 100%; }
+/* Le résultat se lit en entier avant ses deux boutons : le pied n'est pas collé au bas de l'écran (la notation, elle, garde « Valider ma note » sous le pouce). */
+#eb-resultat .fin-pied { position: static; }
+#eb-resultat .fin-pied .bouton.principal { font-size: 18px; letter-spacing: .02em; } /* « Refaire un examen blanc » tient sur une ligne à 375 px */
+
+.eb-termes { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.eb-terme { display: grid; gap: 4px; padding: 14px 14px 12px; background: var(--k-fond); border: 2px solid var(--k-trait); border-radius: var(--k-rayon-carte); }
+.eb-terme-numero { margin: 0; font: var(--k-t-etiquette); letter-spacing: .06em; text-transform: uppercase; color: var(--k-texte2); }
+.eb-face { margin: 0; font: var(--k-t-courant); color: var(--k-texte2); overflow-wrap: anywhere; }
+.eb-face.eb-reponse { font: 900 21px/1.25 var(--k-police); color: var(--k-texte); }
+.eb-hangeul { font-weight: 800; }
+.eb-notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.eb-note {
+  min-height: 56px; padding: 6px 4px; font: 900 16px/1.15 var(--k-police); color: var(--k-texte); text-align: center; text-wrap: balance;
+  background: var(--k-fond); border: 2px solid var(--k-trait); border-bottom-width: 5px; border-radius: var(--k-rayon-tuile); cursor: pointer;
+}
+.eb-note:focus-visible { outline: 2px solid var(--k-id); outline-offset: 2px; }
+/* La note choisie est « enfoncée » (plus de relief) et colorée : la couleur n'est pas seule à le dire. */
+.eb-note[aria-pressed="true"] { border-width: 2px; padding-top: 9px; }
+.eb-note[aria-pressed="true"][data-note="2"] { color: var(--k-juste-texte); background: var(--k-juste-doux); border-color: var(--k-juste); }
+.eb-note[aria-pressed="true"][data-note="1"] { color: var(--k-revoir-texte); background: var(--k-revoir-fond); border-color: var(--k-or-relief); }
+.eb-note[aria-pressed="true"][data-note="0"] { color: var(--k-faux-texte); background: var(--k-faux-doux); border-color: var(--k-faux); }
+.eb-total { margin: 0; font: 800 17px/1.2 var(--k-police); color: var(--k-texte2); text-align: center; }
+.eb-total.complet { font: var(--k-t-titre); color: var(--k-texte); }
+
+.eb-type { margin: 0; font: 800 17px/1.35 var(--k-police); color: var(--k-texte2); text-align: center; }
+#eb-resultat .defi-fin-score { text-align: center; }
+#eb-resultat .defi-fin-ligne { text-align: center; }
+.eb-lignes { margin: 18px 0 0; padding: 0; list-style: none; background: var(--k-fond); border: 2px solid var(--k-trait); border-radius: 16px; overflow: hidden; }
+.eb-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; }
+.eb-ligne + .eb-ligne { border-top: 2px solid var(--k-trait); }
+.eb-ligne-textes { display: grid; gap: 2px; min-width: 0; }
+.eb-ligne-points { flex: none; margin: 0; font: 900 17px/1 var(--k-police); font-variant-numeric: tabular-nums; }
+.eb-ligne-2 .eb-ligne-points { color: var(--k-juste-texte); }
+.eb-ligne-1 .eb-ligne-points { color: var(--k-revoir-texte); }
+.eb-ligne-0 .eb-ligne-points { color: var(--k-faux-texte); }
+.eb-historique { margin-top: 18px; text-align: center; }
+.eb-historique h3 { margin: 0 0 6px; font: 900 16px/1 var(--k-police); letter-spacing: .06em; text-transform: uppercase; color: var(--k-texte); }
+.eb-historique p { margin: 0; font: var(--k-t-courant); color: var(--k-texte2); }
+@media (max-width: 360px) {
+  .eb-note { font-size: 15px; }
 }

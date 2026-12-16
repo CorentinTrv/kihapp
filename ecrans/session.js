@@ -121,6 +121,9 @@ export function afficherBandeaux(conteneur) {
 // Sans graine imposée, un entier tiré une fois par leçon.
 const tirerGraine = () => Math.floor(Math.random() * 2 ** 32);
 
+/** Une graine neuve pour un tirage au sort (une leçon, un examen blanc) : celle des bancs si elle est posée, sinon tirée. */
+export const graineNeuve = () => window.__kihappGraine ?? tirerGraine();
+
 /**
  * Compose et range la leçon en cours. mode : 'unite' (avec `unite`), 'revision'
  * ou 'points-faibles'.
@@ -131,7 +134,7 @@ export function demarrerLecon(mode, unite = null) {
     elements,
     etat,
     aujourdhui: aujourdhui(),
-    alea: creerAlea(window.__kihappGraine ?? tirerGraine()),
+    alea: creerAlea(graineNeuve()),
     mode,
     unite,
     audioDisponible: AUDIO_DISPONIBLE,

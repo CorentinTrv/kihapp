@@ -9,6 +9,8 @@
 // finir : sans elle (adresse tapée, rechargement), retour à l'accueil.
 // D2 : #defi (la partie) et #defi-fin n'ont de sens qu'avec une partie lancée ou finie, sinon retour à #defis ; la barre d'onglets y est
 // cachée comme sur #lecon et #fin, et quitter #defi, par quelque chemin que ce soit, arrête son horloge (arreterDefi).
+// E2 : #examen-blanc montre toujours son écran de départ (rien à rouvrir) ; en le quittant, oublierExamenBlanc vide ses réponses ; la barre
+// d'onglets et le bandeau de mise à jour y sont cachés comme en leçon.
 // R7a : le corps de la page porte l'écran montré (data-ecran, que styles.css lit pour cacher la barre
 // d'onglets pendant une leçon et sur la fin), et la barre marque d'un aria-current l'onglet de cet écran.
 
@@ -17,6 +19,7 @@ import { afficherFinDefi } from "./ecrans/defi_fin.js";
 import { afficherDefi, arreterDefi, defiCourant, defiTermine } from "./ecrans/defi_jeu.js";
 import { afficherDefis } from "./ecrans/defis.js";
 import { afficherExamen } from "./ecrans/examen.js";
+import { afficherExamenBlanc, oublierExamenBlanc } from "./ecrans/examen_blanc.js";
 import { afficherFin } from "./ecrans/fin_lecon.js";
 import { afficherImages } from "./ecrans/images.js";
 import { afficherLecon } from "./ecrans/lecon.js";
@@ -34,7 +37,7 @@ const ONGLET_DE = {
   accueil: "accueil", dictee: "accueil",
   poomsae: "poomsae",
   defis: "defis",
-  reviser: "reviser", examen: "reviser", lexique: "reviser", images: "reviser", sources: "reviser",
+  reviser: "reviser", examen: "reviser", "examen-blanc": "reviser", lexique: "reviser", images: "reviser", sources: "reviser",
   moi: "moi", reglages: "moi",
 };
 
@@ -64,6 +67,8 @@ function afficherEcran() {
   if (cible === "moi") afficherMoi(racine);
   if (cible === "sources") afficherSources(racine);
   if (cible === "examen") afficherExamen(racine);
+  if (cible === "examen-blanc") afficherExamenBlanc(racine);
+  else oublierExamenBlanc();
   if (cible === "reglages") afficherReglages(racine);
   if (cible === "defis") afficherDefis(racine);
   if (cible === "defi-fin") afficherFinDefi(racine);

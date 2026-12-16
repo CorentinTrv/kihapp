@@ -25,7 +25,8 @@
 // 16/12/2026 : v9, le Lexique et le Lexique en images en menus déroulants ; le code du guide ouvert au premier toucher (mort depuis la v7) retiré.
 // 16/12/2026 : v10, l'onglet Défis (Chrono 60 secondes et Sans-faute, records et médailles, moteur/defi.js) ; l'état passe au schéma 2.
 // 16/12/2026 : v11, le Défi du jour, le partage d'un score et d'un lien qui rejoue la même série (moteur/defi_lien.js) ; « Sur quoi ? » passe au-dessus des cartes.
-const CACHE_NAME = 'kihapp-v11';
+// 16/12/2026 : v12, l'examen blanc de lexique (deux départs, « Sur ce que j'ai vu » et « Comme le jour J », notation sur 10) ; l'état passe au schéma 3.
+const CACHE_NAME = 'kihapp-v12';
 
 // ---- DEBUT bloc pur ----
 // Pas d'accès à self ici : sw_test.js extrait ce bloc du texte de ce fichier et
@@ -60,6 +61,7 @@ const FICHIERS_COQUILLE = [
   './ecrans/defi_jeu.js',
   './ecrans/defis.js',
   './ecrans/examen.js',
+  './ecrans/examen_blanc.js',
   './ecrans/fin_lecon.js',
   './ecrans/gestes.js',
   './ecrans/guide.js',
@@ -79,6 +81,7 @@ const FICHIERS_COQUILLE = [
   './moteur/dictee_lecteur.js',
   './moteur/dictee_plan.js',
   './moteur/duree.js',
+  './moteur/examen_blanc.js',
   './moteur/exercices.js',
   './moteur/lecon_composer.js',
   './moteur/leitner.js',
