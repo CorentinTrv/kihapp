@@ -335,13 +335,16 @@ main {
 .acc-banniere-titre { margin: 0; font: var(--k-t-titre); overflow-wrap: anywhere; }
 
 /* Le chemin : chaque ligne décalée vers la droite d'un cran qui revient (8, 56, 104, 56 px) ; l'étiquette est toujours à
-   droite du rond. Le rond courant (80 px, avec Ti à sa gauche) part du bord et se place par sa propre largeur. */
-.unites { display: flex; flex-direction: column; gap: 22px; margin: 30px 0 22px; padding: 0; list-style: none; }
-.unite { display: flex; align-items: center; gap: 6px; margin-left: 8px; }
+   droite du rond. Le rond courant (80 px, avec Ti à sa gauche) part du bord et se place par sa propre largeur.
+   Chaque étape est une grille de deux colonnes (Ti, puis le reste) et de deux rangées : le lien « Guide » est dans la rangée du
+   haut, au-dessus du rond (colonne de droite, donc aligné sur lui, Ti ou pas) ; Ti et la ligne partagent la rangée du bas. */
+.unites { display: flex; flex-direction: column; gap: 6px; margin: 18px 0 22px; padding: 0; list-style: none; }
+.unite { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; margin-left: 8px; }
 .unite:nth-child(4n+2), .unite:nth-child(4n) { margin-left: 56px; }
 .unite:nth-child(4n+3) { margin-left: 104px; }
 .unite.courante { margin-left: 0; }
-.unite-ligne { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; padding: 0 0 6px; } /* 6 px : la place du relief du rond */
+.unite-ligne { display: flex; grid-column: 2; grid-row: 2; align-items: center; gap: 12px; min-width: 0; padding: 0 0 6px; } /* 6 px : la place du relief du rond */
+.unite > .unite-ligne:first-child { margin-top: 16px; } /* une étape sans lien « Guide » (l'unité 8) garde de l'air au-dessus de son rond */
 .unite-bouton { font: inherit; color: inherit; text-align: left; background: none; border: 0; border-radius: var(--k-rayon-tuile); cursor: pointer; }
 .unite-rond {
   display: flex; flex: none; align-items: center; justify-content: center; width: 66px; height: 66px;
@@ -349,7 +352,15 @@ main {
 }
 .unite.courante .unite-rond { width: 80px; height: 80px; box-shadow: 0 6px 0 var(--k-id-relief), 0 0 0 8px var(--k-id-doux); }
 .unite.fermee .unite-rond { color: var(--k-verrou-icone); background: var(--k-verrou); box-shadow: 0 6px 0 var(--k-verrou-relief); }
-.unite-ti { display: flex; flex: none; }
+.unite-ti { display: flex; grid-column: 1; grid-row: 2; margin-right: 6px; }
+/* Le lien « Guide » d'une étape : sans fond ni trait, le livre et le mot en --k-id-texte (4,5:1 sur le fond du chemin, clair et
+   sombre), sur une cible de 44 px de haut au moins. Sur une étape fermée il reste de cette couleur : seul le rond est grisé. */
+.unite-guide {
+  display: inline-flex; grid-column: 2; grid-row: 1; align-items: center; justify-self: start; gap: 6px;
+  min-width: var(--k-tactile); min-height: var(--k-tactile); padding: 0;
+  font: 900 16px/1 var(--k-police); color: var(--k-id-texte); background: none; border: 0; border-radius: var(--k-rayon-tuile); cursor: pointer;
+}
+.unite-guide:focus-visible { outline: 2px solid var(--k-id); outline-offset: 2px; }
 .unite-etiquette { display: grid; flex: 1; gap: 6px; min-width: 0; }
 .unite-titre { font: 900 19px/1.2 var(--k-police); color: var(--k-texte); overflow-wrap: anywhere; }
 .unite.fermee .unite-titre { color: var(--k-texte2); }

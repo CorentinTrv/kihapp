@@ -18,14 +18,14 @@ import { etatUnites, pointsFaibles, uniteEnCours } from '../moteur/parcours_logi
 import { marquerJour, peutMarquerCours, serieCourante, texteSerie } from '../moteur/serie.js';
 import { demanderStockageProtege } from './reglages.js';
 import { ouvrirGuide } from './guide.js';
-import { afficherBandeaux, aujourdhui, creer, demarrerLecon, enregistrer, etatCourant, guideDejaVu, leconTerminee } from './session.js';
+import { afficherBandeaux, aujourdhui, creer, demarrerLecon, enregistrer, etatCourant, leconTerminee } from './session.js';
 import { svgTi } from './ti.js';
 
 const CADENAS = '<svg viewBox="0 0 24 24" width="18" height="18" role="img" aria-label="Fermée"><path fill="currentColor" d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h1zm2 0h6V8a3 3 0 0 0-6 0v2z"/></svg>';
 // Les deux icônes des ronds (chemins de E2-Accueil), dessinées dans la couleur du texte du rond (currentColor).
 const COCHE = '<svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><path d="M8 16 L14 22 L24 10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ETOILE = '<svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true" focusable="false"><path d="M16 4 L19.5 12 L28 12.6 L21.5 18 L23.6 26.5 L16 22 L8.4 26.5 L10.5 18 L4 12.6 L12.5 12 Z" fill="currentColor"/></svg>';
-// Le livre ouvert du bouton « Guide » de la bannière (chemin de E2-Accueil).
+// Le livre ouvert des boutons « Guide » (la bannière et chaque étape ; chemin de E2-Accueil).
 const LIVRE = '<svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 7 Q11 5 16 9 Q21 5 27 7 V25 Q21 23 16 27 Q11 23 5 25 Z M16 9 V27" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>';
 
 let racineBranchee = null;
@@ -35,8 +35,19 @@ function lancer(mode, unite = null) {
   location.hash = '#lecon';
 }
 
-// Les unités 1 à 7 ont un guide ; l'unité 8 « Pour aller plus loin » n'en a pas (sa ligne lance la leçon, la bannière n'a pas de bouton « Guide »).
+// Les unités 1 à 7 ont un guide ; l'unité 8 « Pour aller plus loin » n'en a pas (ni lien « Guide » sur son étape, ni bouton sur la bannière).
 const aUnGuide = (uniteId) => GUIDES.some((g) => g.unite === uniteId);
+
+// Le bouton « Guide » (livre + mot) qui rouvre le guide de l'unité : celui de la bannière et celui de chaque étape. Toujours en relecture (croix, pas de « C'est parti »).
+function boutonGuide(unite, classe) {
+  const guide = creer('button', classe);
+  guide.type = 'button';
+  guide.setAttribute('aria-label', `Guide de l'unité ${unite.titre}`);
+  guide.innerHTML = LIVRE; // le dessin est déjà aria-hidden
+  guide.append('Guide');
+  guide.addEventListener('click', () => ouvrirGuide(unite.id, { premiere: false, lancer }));
+  return guide;
+}
 
 // Une unité complète : au moins un élément interrogeable, tous acquis.
 const estFinie = (unite) => unite.total > 0 && unite.acquis === unite.total;
@@ -85,15 +96,14 @@ function ligneUnite(unite, courante) {
   if (unite.ouverte) {
     ligne = creer('button', 'unite-ligne unite-bouton');
     ligne.type = 'button';
-    // Le premier tap sur une unité ouvre son guide (même une unité déjà commencée) ; ensuite, la leçon directement.
-    ligne.addEventListener('click', () => {
-      if (!aUnGuide(unite.id) || guideDejaVu(unite.id)) lancer('unite', unite.id);
-      else ouvrirGuide(unite.id, { premiere: true, lancer });
-    });
+    ligne.addEventListener('click', () => lancer('unite', unite.id)); // le rond lance la leçon ; le guide a son lien au-dessus
   } else {
     ligne = creer('div', 'unite-ligne');
   }
   ligne.append(rondUnite(unite), etiquetteUnite(unite));
+  // Le lien « Guide » est juste au-dessus du rond (le CSS le place dans la grille du li), lisible même sur une étape fermée.
+  // Il est frère de la ligne, jamais dedans : pas de bouton dans un bouton.
+  if (aUnGuide(unite.id)) li.append(boutonGuide(unite, 'unite-guide'));
   li.append(ligne);
   if (courante) {
     const ti = creer('span', 'unite-ti'); // le dessin est déjà aria-hidden (svgTi)
@@ -103,18 +113,12 @@ function ligneUnite(unite, courante) {
   return li;
 }
 
-// La bannière de l'unité en cours : « Unité n », son titre, et le bouton « Guide » qui rouvre le guide de l'unité.
+// La bannière de l'unité en cours : « Unité n », son titre, et le bouton « Guide ».
 function banniere(unites, rang) {
   const unite = unites[rang];
   const textes = [creer('p', 'acc-banniere-rang', `Unité ${rang + 1}`), creer('p', 'acc-banniere-titre', unite.titre)];
   if (!aUnGuide(unite.id)) return textes;
-  const guide = creer('button', 'acc-banniere-guide');
-  guide.type = 'button';
-  guide.setAttribute('aria-label', `Guide de l'unité ${unite.titre}`);
-  guide.innerHTML = LIVRE; // le dessin est déjà aria-hidden
-  guide.append('Guide');
-  guide.addEventListener('click', () => ouvrirGuide(unite.id, { premiere: false, lancer }));
-  return [...textes, guide];
+  return [...textes, boutonGuide(unite, 'acc-banniere-guide')];
 }
 
 // Éléments vus et à revoir aujourd'hui (la boîte 1 est due le jour même).
