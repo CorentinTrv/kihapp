@@ -1,6 +1,6 @@
 // Kihapp, ecrans/sources.js (lot K9) : l'écran #sources.
 // D'où vient chaque mot : les documents de contenu/sources.js avec leur date et
-// leur lien, puis les sept doutes en clair avec les mots qu'ils concernent. Le
+// leur lien, puis les neuf doutes en clair avec les mots qu'ils concernent. Le
 // contenu est fixe : l'écran se remplit une seule fois.
 //
 // Aucune adresse ni numéro personnel ici : le dépôt de Kihapp est public. La
@@ -9,6 +9,11 @@
 import { SOURCES } from '../contenu/sources.js';
 import { VOCABULAIRE } from '../contenu/vocabulaire.js';
 import { creer } from './session.js';
+
+/** Ce qui se lit sous un document sans adresse : sa mention puis sa date (« Reçue le 16/12/2026 »). Avec une adresse, la date seule. */
+export function datePourAffichage(source) {
+  return source.url ? source.date : [source.mention, source.date].filter(Boolean).join(' ');
+}
 
 function ligneDocument(source) {
   const li = creer('li', 'src-doc');
@@ -21,11 +26,11 @@ function ligneDocument(source) {
   } else {
     li.append(creer('span', '', source.titre));
   }
-  li.append(creer('span', 'src-date', source.url ? source.date : `Composé pour Kihapp, ${source.date}`));
+  li.append(creer('span', 'src-date', datePourAffichage(source)));
   return li;
 }
 
-// Les doutes de 1 à 7 : le texte (le même pour tous les mots qui le portent) et les graphies concernées.
+// Les doutes de 1 à 9 : le texte (le même pour tous les mots qui le portent) et les graphies concernées.
 function ligneDoute(n) {
   const concernes = VOCABULAIRE.filter((m) => m.doute?.n === n);
   const li = creer('li', 'src-doute');

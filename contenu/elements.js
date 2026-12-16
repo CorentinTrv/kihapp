@@ -43,9 +43,22 @@ export const ELEMENTS = [...VOCABULAIRE, ...elementsDuPoomsae(TAEGEUK_IL_JANG)];
 // « bras gauche » ou « bras droit » dans le français.
 const BRAS = { gauche: "bras gauche", droite: "bras droit" };
 
+// Le français des six techniques du poomsae dans les gestes, tel qu'il se lit depuis le lot K19b. Depuis le complément 3 du lot
+// « grille du club », le vocabulaire porte les définitions de la grille (« Blocage circulaire niveau bas, côté jambe avant »),
+// trop longues pour un nom de geste suivi de « bras gauche » : le français des gestes ne change pas. La graphie (fftda) suit,
+// elle, le vocabulaire : Montong Maki, comme dans le Lexique et l'onglet Poomsae.
+const FR_DES_GESTES = {
+  "ale-maki": "Blocage bas",
+  "montong-an-maki": "Blocage intérieur au milieu",
+  "eulgoul-maki": "Blocage haut",
+  "montong-bande-jileugui": "Coup de poing au milieu, du côté de la jambe avant",
+  "montong-baro-jileugui": "Coup de poing au milieu, du côté opposé à la jambe avant",
+  "ap-tchagui": "Coup de pied de face",
+};
+
 const minuscule = (texte) => texte.charAt(0).toLowerCase() + texte.slice(1);
 
-/** { fftda, fr } d'un élément de catégorie « mouvement », d'après les mots du vocabulaire. */
+/** { fftda, fr } d'un élément de catégorie « mouvement », d'après les mots du vocabulaire (français figé : voir FR_DES_GESTES). */
 export function nomDuGeste(element, vocabulaire = VOCABULAIRE) {
   if (element.categorie !== "mouvement") throw new Error(`nomDuGeste : « ${element.id} » n'est pas un mouvement`);
   const mot = (id) => {
@@ -55,8 +68,9 @@ export function nomDuGeste(element, vocabulaire = VOCABULAIRE) {
   };
   const bras = BRAS[element.cote];
   if (bras === undefined) throw new Error(`nomDuGeste : côté « ${element.cote} » inconnu pour « ${element.id} »`);
-  const technique = mot(element.technique);
-  const avant = element.avant ? mot(element.avant) : null;
+  const nom = (id) => ({ ...mot(id), fr: FR_DES_GESTES[id] ?? mot(id).fr });
+  const technique = nom(element.technique);
+  const avant = element.avant ? nom(element.avant) : null;
   return {
     fftda: `${avant ? `${avant.fftda} puis ` : ""}${technique.fftda}, ${element.cote}`,
     fr: `${avant ? `${avant.fr} puis ${minuscule(technique.fr)}` : technique.fr}, ${bras}`,

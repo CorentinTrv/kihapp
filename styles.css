@@ -353,6 +353,7 @@ main {
 .unite-etiquette { display: grid; flex: 1; gap: 6px; min-width: 0; }
 .unite-titre { font: 900 19px/1.2 var(--k-police); color: var(--k-texte); overflow-wrap: anywhere; }
 .unite.fermee .unite-titre { color: var(--k-texte2); }
+.unite-sous-titre { margin-top: -4px; color: var(--k-texte2); font: 800 14px/1.2 var(--k-police); }
 .unite-suivi { display: flex; align-items: center; gap: 8px; }
 .unite-suivi .barre { flex: 1; }
 .unite-compte { font: 800 14px/1 var(--k-police); color: var(--k-texte2); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -421,10 +422,10 @@ body:has(.guide-feuille[open]) { overflow: hidden; }
 .guide-bloc { margin-top: 22px; }
 .guide-bloc-titre { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 900 22px/1.2 var(--k-police); color: var(--k-texte); }
 .guide-icone { display: inline-flex; flex: none; color: var(--k-id-texte); }
-.guide-astuces, .guide-faits, .guide-phrases { margin: 0; padding: 0; list-style: none; }
-.guide-astuces, .guide-faits { display: grid; gap: 10px; }
-.guide-astuces li, .guide-faits li { position: relative; padding-left: 18px; font: var(--k-t-courant); color: var(--k-texte2); }
-.guide-astuces li::before, .guide-faits li::before { content: ""; position: absolute; left: 0; top: .55em; width: 8px; height: 8px; background: var(--k-id-bord); border-radius: 50%; }
+.guide-astuces, .guide-faits, .guide-jury, .guide-phrases { margin: 0; padding: 0; list-style: none; }
+.guide-astuces, .guide-faits, .guide-jury { display: grid; gap: 10px; }
+.guide-astuces li, .guide-faits li, .guide-jury li { position: relative; padding-left: 18px; font: var(--k-t-courant); color: var(--k-texte2); }
+.guide-astuces li::before, .guide-faits li::before, .guide-jury li::before { content: ""; position: absolute; left: 0; top: .55em; width: 8px; height: 8px; background: var(--k-id-bord); border-radius: 50%; }
 .guide-phrase { display: grid; gap: 2px; padding: 8px 0; }
 .guide-nom { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font: 900 21px/1.2 var(--k-police); color: var(--k-texte); overflow-wrap: anywhere; }
 .guide-ko { font: 800 17px/1.2 var(--k-police); color: var(--k-texte2); }
@@ -624,7 +625,8 @@ p.geste-fr { margin: 4px 0 0; }
 }
 .lien-retour a:focus-visible { outline: 2px solid var(--k-id); outline-offset: 2px; }
 
-.lex-groupe h3, #sources h3, .reglage h3 { margin: 24px 0 8px; font: 900 16px/1 var(--k-police); letter-spacing: .06em; text-transform: uppercase; color: var(--k-texte); }
+.lex-sous-titre { margin: -4px 0 8px; color: var(--k-texte2); font: 800 15px/1.3 var(--k-police); }
+.lex-groupe h3, .img-famille h3, #sources h3, .reglage h3 { margin: 24px 0 8px; font: 900 16px/1 var(--k-police); letter-spacing: .06em; text-transform: uppercase; color: var(--k-texte); }
 
 .reglage { margin-bottom: 12px; padding: 4px 16px 16px; background: var(--k-fond); border: 2px solid var(--k-trait); border-bottom-width: 5px; border-radius: var(--k-rayon-carte); }
 .reglage h3 { margin-top: 12px; }
@@ -661,6 +663,35 @@ p.geste-fr { margin: 4px 0 0; }
 .lex-boite { padding: 2px 8px; font: var(--k-t-etiquette); letter-spacing: .06em; text-transform: uppercase; color: var(--k-texte2); background: var(--k-surface); border-radius: 8px; }
 .lex-boite.fragile { color: var(--k-revoir-texte); background: var(--k-revoir-fond); }
 
+/* Lot I1 : l'écran #images (Lexique en images). Une carte par fiche (même gabarit que les réglages) : le nom, la définition, puis deux vues carrées
+   du bonhomme côte à côte sur le tapis, légendées. Le bonhomme y est dessiné comme dans #poomsae et #lecon ; ces règles reprennent celles de
+   « :is(#poomsae, #lecon) svg » (plus haut), répétées pour #images : apparence_test.js exige que celles-là soient écrites une seule fois pour
+   les deux écrans, et ce fichier de test n'est pas dans le périmètre du lot. */
+.acc-lexique + .acc-lexique { margin-top: 8px; }
+#images svg .sol { stroke: var(--k-marque); stroke-width: 2; stroke-linecap: round; }
+#images svg .epaules { stroke: var(--k-torse); stroke-width: 4; stroke-linecap: round; }
+#images svg .l { stroke: var(--k-gauche); stroke-linecap: round; }
+#images svg .r { stroke: var(--k-droite); stroke-linecap: round; }
+#images svg .k { stroke: var(--k-texte); stroke-linecap: round; }
+#images svg .fl { fill: var(--k-gauche); }
+#images svg .fr { fill: var(--k-droite); }
+#images svg .fist { stroke: var(--k-fond); stroke-width: 2.5; }
+#images svg .torso { fill: var(--k-torse); stroke: var(--k-torse); stroke-width: 4; stroke-linejoin: round; }
+#images svg .hd { fill: var(--k-fond); stroke: var(--k-texte); stroke-width: 3; }
+#images svg .footl { fill: var(--k-gauche); opacity: .85; }
+#images svg .footr { fill: var(--k-droite); opacity: .85; }
+.img-fiche { margin-bottom: 12px; padding: 12px; background: var(--k-fond); border: 2px solid var(--k-trait); border-bottom-width: 5px; border-radius: var(--k-rayon-carte); }
+.img-nom { margin: 0; font: 900 19px/1.25 var(--k-police); color: var(--k-texte); overflow-wrap: anywhere; }
+.img-definition { margin: 2px 0 10px; font: 800 16px/1.3 var(--k-police); color: var(--k-texte2); overflow-wrap: anywhere; }
+.img-vues { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.img-vue { margin: 0; display: grid; gap: 4px; align-content: start; min-width: 0; }
+.img-cadre { display: block; aspect-ratio: 1; overflow: hidden; background: var(--k-tapis); border-radius: var(--k-rayon-tuile); }
+.img-cadre svg { display: block; width: 100%; height: 100%; }
+.img-vue figcaption { font: 800 15px/1.3 var(--k-police); color: var(--k-texte2); text-align: center; }
+.img-note { display: block; font-size: 14px; }
+.img-mention { margin: 8px 0 0; font: 800 15px/1.35 var(--k-police); color: var(--k-texte2); }
+.img-bientot { margin: 0 0 12px; font: 800 16px/1.3 var(--k-police); color: var(--k-texte2); }
+
 /* Sources : les documents en une carte de lignes, les doutes en cartes numérotées (le numéro est celui de li.value, dans la marge). */
 .src-liste { margin: 0 0 8px; padding: 0; }
 .src-liste li { overflow-wrap: anywhere; }
@@ -676,6 +707,16 @@ p.geste-fr { margin: 4px 0 0; }
 .src-doute::marker { font: 900 17px var(--k-police); color: var(--k-id-texte); }
 .src-doute p { margin: 0; }
 .src-doute .src-mots { margin-top: 6px; }
+/* Lot grille du club : l'écran #examen, quatre cartes du barème (même gabarit que les doutes de Sources). */
+.exa-liste { margin: 0 0 8px; padding: 0; list-style: none; }
+.exa-bloc { margin-bottom: 10px; padding: 12px 16px; background: var(--k-fond); border: 2px solid var(--k-trait); border-bottom-width: 5px; border-radius: var(--k-rayon-carte); }
+.exa-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.exa-bloc h3 { margin: 0; font: 900 19px/1.2 var(--k-police); color: var(--k-texte); }
+.exa-points { flex: none; font: 900 17px/1.2 var(--k-police); color: var(--k-id-texte); }
+.exa-bloc p { margin: 0; overflow-wrap: anywhere; }
+.exa-bloc .exa-criteres { margin-top: 6px; color: var(--k-texte2); font: 800 15px/1.4 var(--k-police); }
+.exa-admission { margin: 20px 0 6px; text-align: center; font: 900 19px/1.3 var(--k-police); color: var(--k-texte); }
+.exa-source { margin: 0; text-align: center; font: 800 13px/1.35 var(--k-police); color: var(--k-texte2); }
 .src-phrase { margin: 24px 0 8px; text-align: center; font: 900 16px/1.35 var(--k-police); color: var(--k-texte2); }
 .src-phrase + p { margin: 0; text-align: center; font: 800 15px/1.35 var(--k-police); color: var(--k-texte2); }
 

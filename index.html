@@ -34,6 +34,7 @@
         </div>
       </div>
       <a id="acc-lexique" class="acc-lexique" href="#lexique"><span>Lexique</span><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <a id="acc-images" class="acc-lexique" href="#images"><span>Lexique en images</span><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     </section>
     <section id="moi" class="ecran" hidden>
       <div class="moi-tete">
@@ -54,7 +55,9 @@
         </ul>
         <p id="moi-etiquette-ressources" class="moi-etiquette">Ressources</p>
         <ul class="moi-lignes" aria-labelledby="moi-etiquette-ressources">
+          <li><a id="moi-examen" href="#examen"><span class="moi-ligne-titre">Passage ceinture jaune</span><span class="moi-ligne-fin"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li>
           <li><a id="moi-lexique" href="#lexique"><span class="moi-ligne-titre">Lexique</span><span class="moi-ligne-fin"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li>
+          <li><a id="moi-images" href="#images"><span class="moi-ligne-titre">Lexique en images</span><span class="moi-ligne-fin"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li>
           <li><a id="moi-sources" href="#sources"><span class="moi-ligne-titre">Sources et doutes</span><span class="moi-ligne-fin"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li>
         </ul>
       </nav>
@@ -136,6 +139,13 @@
       </div>
       <div id="lex-groupes"></div>
     </section>
+    <section id="images" class="ecran" hidden>
+      <div class="tete-service">
+        <p class="lien-retour"><a href="#accueil" aria-label="Retour"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M20 7 L11 16 L20 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+        <h2>Lexique en images</h2>
+      </div>
+      <div id="img-familles"></div>
+    </section>
     <section id="sources" class="ecran" hidden>
       <div class="tete-service">
         <p class="lien-retour"><a href="#moi" aria-label="Retour"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M20 7 L11 16 L20 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
@@ -147,6 +157,16 @@
       <ol id="src-doutes" class="src-liste"></ol>
       <p class="src-phrase">L'app prépare, le professeur corrige.</p>
       <p>Tu vois une erreur ? Dis-le à Corentin au club.</p>
+    </section>
+    <section id="examen" class="ecran" hidden>
+      <div class="tete-service">
+        <p class="lien-retour"><a href="#moi" aria-label="Retour"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M20 7 L11 16 L20 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+        <h2 id="exa-titre"></h2>
+      </div>
+      <p id="exa-sous-titre" class="reglage-aide"></p>
+      <ul id="exa-blocs" class="exa-liste"></ul>
+      <p id="exa-admission" class="exa-admission"></p>
+      <p id="exa-source" class="exa-source"></p>
     </section>
     <section id="reglages" class="ecran" hidden>
       <div class="tete-service">
@@ -189,7 +209,7 @@
     <section id="poomsae" class="ecran" hidden>
       <p class="retour lien-retour"><a href="#accueil" aria-label="Retour"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M20 7 L11 16 L20 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
       <header>
-        <h2 class="titre">Taegueug Il Jang <span class="tri" aria-hidden="true">☰</span><span class="ko">태극 1장</span></h2>
+        <h2 class="titre">Taegeuk Il Jang <span class="tri" aria-hidden="true">☰</span><span class="ko">태극 1장</span></h2>
         <div class="eyebrow"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M16 4 A8 8 0 0 0 11 18 V22 H21 V18 A8 8 0 0 0 16 4 Z M12 26 H20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Écrit 1<span lang="ko">장</span>, se dit il-jang (<span lang="ko">일장</span>).</span></div>
         <p class="lede">Comme dans le miroir du dojang : le bonhomme est face à toi et son bras gauche est à ta gauche. Pour chaque mouvement, les images fixes (avant, préparation, fin), l'animation entre les deux, et des flèches qui montrent le chemin de chaque poing. Les gestes et les consignes viennent de la vidéo officielle du Kukkiwon.</p>
         <div class="legend" aria-label="Légende">
@@ -278,7 +298,7 @@
           <li><b>Blocage bas (Ale Maki).</b> Le coude du bras qui bloque est presque tendu, le poing deux poings au-dessus du genou. Le tronc et le bras tournent en même temps ; le coude ne descend pas en ligne droite, il décrit un arc. Le bras qui revient : poignet droit, dos de la main vers le bas, posé juste au-dessus de la ceinture. Ne plie pas trop les coudes.</li>
           <li><b>Coup de poing (Montong Jileugui).</b> Le bras frappe tout droit en frôlant la taille, le coude ne s'ouvre pas vers l'extérieur, le poing s'aligne avec le plexus de la cible. La rotation du poignet se termine au contact. L'autre bras revient en frôlant la taille, sans tirer l'épaule en arrière.</li>
           <li><b>Ap Seugui.</b> Un pas entre les pieds, le corps droit, le poids au milieu. Le bord interne du pied avant et l'intérieur du talon arrière sont sur la même ligne ; le pied arrière est ouvert d'environ 30°.</li>
-          <li><b>Ap Koubi Seugui.</b> Un pas et demi entre les pieds, un poing d'écart en largeur (la FFTDA dit : une largeur d'épaule). Genou et pied avant vers l'avant, le genou ne dépasse pas les orteils ; la jambe arrière tendue, le pied arrière ouvert de 30°.</li>
+          <li><b>Ap Koubi Seugui.</b> Un pas et demi de long, une largeur d'épaule de côté. Genou et pied avant vers l'avant, le genou ne dépasse pas les orteils ; la jambe arrière tendue, le pied arrière ouvert de 30°.</li>
         </ul>
       </section>
 

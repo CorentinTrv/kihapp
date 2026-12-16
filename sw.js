@@ -20,7 +20,8 @@
 // 27/10/2026 : v3, la refonte façon Duolingo (Ti, leçon et fin, onglets, accueil, écrans de service, poomsae).
 // 27/10/2026 : v4, fond bleu piscine en clair, textes plus noirs, plus gros et plus gras (choix N1).
 // 27/10/2026 : v5, le guide d'unité (feuille Pour retenir, Phrases clés, Au dojang, bouton « Guide » de la bannière).
-const CACHE_NAME = 'kihapp-v5';
+// 28/10/2026 : v6, les erreurs notées par le jury (contenu/erreurs.js, quatre sources neuves, bloc « Ce que le jury regarde » du guide Taegueug).
+const CACHE_NAME = 'kihapp-v6';
 
 // ---- DEBUT bloc pur ----
 // Pas d'accès à self ici : sw_test.js extrait ce bloc du texte de ce fichier et
@@ -43,15 +44,19 @@ const FICHIERS_COQUILLE = [
   './animation/poses.js',
   './animation/rendu.js',
   './contenu/elements.js',
+  './contenu/erreurs.js',
   './contenu/guides.js',
+  './contenu/images.js',
   './contenu/parcours.js',
   './contenu/sources.js',
   './contenu/taegeuk_il_jang.js',
   './contenu/vocabulaire.js',
   './ecrans/accueil.js',
+  './ecrans/examen.js',
   './ecrans/fin_lecon.js',
   './ecrans/gestes.js',
   './ecrans/guide.js',
+  './ecrans/images.js',
   './ecrans/lecon.js',
   './ecrans/lexique.js',
   './ecrans/moi.js',

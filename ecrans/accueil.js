@@ -11,9 +11,10 @@
 
 import { CEINTURES, UNITES } from '../contenu/parcours.js';
 import { ELEMENTS } from '../contenu/elements.js';
+import { GUIDES } from '../contenu/guides.js';
 import { ajouterJours } from '../moteur/dates.js';
 import { estDu } from '../moteur/leitner.js';
-import { etatUnites, pointsFaibles } from '../moteur/parcours_logique.js';
+import { etatUnites, pointsFaibles, uniteEnCours } from '../moteur/parcours_logique.js';
 import { marquerJour, peutMarquerCours, serieCourante, texteSerie } from '../moteur/serie.js';
 import { demanderStockageProtege } from './reglages.js';
 import { ouvrirGuide } from './guide.js';
@@ -33,6 +34,9 @@ function lancer(mode, unite = null) {
   demarrerLecon(mode, unite);
   location.hash = '#lecon';
 }
+
+// Les unités 1 à 7 ont un guide ; l'unité 8 « Pour aller plus loin » n'en a pas (sa ligne lance la leçon, la bannière n'a pas de bouton « Guide »).
+const aUnGuide = (uniteId) => GUIDES.some((g) => g.unite === uniteId);
 
 // Une unité complète : au moins un élément interrogeable, tous acquis.
 const estFinie = (unite) => unite.total > 0 && unite.acquis === unite.total;
@@ -64,7 +68,9 @@ function etiquetteUnite(unite) {
   const suivi = creer('span', 'unite-suivi');
   suivi.append(barre, creer('span', 'unite-compte', `${unite.acquis} / ${unite.total}`));
   const etiquette = creer('span', 'unite-etiquette');
-  etiquette.append(creer('span', 'unite-titre', unite.titre), suivi);
+  etiquette.append(creer('span', 'unite-titre', unite.titre));
+  if (unite.sousTitre) etiquette.append(creer('span', 'unite-sous-titre', unite.sousTitre));
+  etiquette.append(suivi);
   return etiquette;
 }
 
@@ -81,7 +87,7 @@ function ligneUnite(unite, courante) {
     ligne.type = 'button';
     // Le premier tap sur une unité ouvre son guide (même une unité déjà commencée) ; ensuite, la leçon directement.
     ligne.addEventListener('click', () => {
-      if (guideDejaVu(unite.id)) lancer('unite', unite.id);
+      if (!aUnGuide(unite.id) || guideDejaVu(unite.id)) lancer('unite', unite.id);
       else ouvrirGuide(unite.id, { premiere: true, lancer });
     });
   } else {
@@ -100,13 +106,15 @@ function ligneUnite(unite, courante) {
 // La bannière de l'unité en cours : « Unité n », son titre, et le bouton « Guide » qui rouvre le guide de l'unité.
 function banniere(unites, rang) {
   const unite = unites[rang];
+  const textes = [creer('p', 'acc-banniere-rang', `Unité ${rang + 1}`), creer('p', 'acc-banniere-titre', unite.titre)];
+  if (!aUnGuide(unite.id)) return textes;
   const guide = creer('button', 'acc-banniere-guide');
   guide.type = 'button';
   guide.setAttribute('aria-label', `Guide de l'unité ${unite.titre}`);
   guide.innerHTML = LIVRE; // le dessin est déjà aria-hidden
   guide.append('Guide');
   guide.addEventListener('click', () => ouvrirGuide(unite.id, { premiere: false, lancer }));
-  return [creer('p', 'acc-banniere-rang', `Unité ${rang + 1}`), creer('p', 'acc-banniere-titre', unite.titre), guide];
+  return [...textes, guide];
 }
 
 // Éléments vus et à revoir aujourd'hui (la boîte 1 est due le jour même).
@@ -157,7 +165,7 @@ export function afficherAccueil(racine) {
   afficherBandeaux(racine.querySelector('#acc-bandeaux'));
   racine.querySelector('#acc-ceinture').textContent = CEINTURES[0].titre;
   const unites = etatUnites(etat, ELEMENTS, UNITES);
-  const courante = unites.findLastIndex((u) => u.ouverte); // la première unité est toujours ouverte : jamais -1
+  const courante = uniteEnCours(unites); // la première unité est toujours ouverte : jamais -1 ; l'unité hors grille n'est jamais la courante
   racine.querySelector('#acc-banniere').replaceChildren(...banniere(unites, courante));
   racine.querySelector('#acc-unites').replaceChildren(...unites.map((u, i) => ligneUnite(u, i === courante)));
   racine.querySelector('#acc-actions').replaceChildren(...actions(etat));

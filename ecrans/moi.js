@@ -1,6 +1,6 @@
 // Kihapp, ecrans/moi.js (lot R7a de la refonte) : l'écran #moi, derrière l'onglet Moi.
-// Ti, « Ceinture blanche, vers la jaune », la barre vers la ceinture jaune et « Unité n sur 7 »,
-// puis les lignes de service (rythme, code de sauvegarde, lexique, sources) qui sont du HTML fixe
+// Ti, « Ceinture blanche, vers la jaune », la barre vers la ceinture jaune et « Unité n sur N » (N = le nombre d'unités du parcours),
+// puis les lignes de service (rythme, code de sauvegarde, passage ceinture jaune, lexique, sources) qui sont du HTML fixe
 // (index.html). Ici, seulement ce qui vit : la barre, l'unité en cours et le mot du rythme.
 //
 // resumeMoi et motDuRythme sont purs (moi_test.js les garde) ; afficherMoi(racine) lit l'état
@@ -8,7 +8,7 @@
 
 import { ELEMENTS } from '../contenu/elements.js';
 import { UNITES } from '../contenu/parcours.js';
-import { etatUnites } from '../moteur/parcours_logique.js';
+import { etatUnites, uniteEnCours } from '../moteur/parcours_logique.js';
 import { etatCourant } from './session.js';
 import { svgTi } from './ti.js';
 
@@ -21,16 +21,17 @@ export function motDuRythme(rythme) {
 
 /**
  * Où en est l'élève vers la ceinture jaune : le rang (à partir de 1) de la dernière unité
- * ouverte, le nombre d'unités, et les sommes des éléments acquis et interrogeables de toutes
- * les unités. Lecture seule : l'état n'est pas modifié.
+ * ouverte de la grille, le nombre d'unités de la grille, et les sommes des éléments acquis et interrogeables des unités de la
+ * grille (la barre vers la jaune : l'unité 8 « Pour aller plus loin », `horsGrille`, n'y est pas). Lecture seule : l'état n'est pas modifié.
  */
 export function resumeMoi(etat, elements, unites) {
   const lignes = etatUnites(etat, elements, unites);
+  const grille = lignes.filter((u) => !u.horsGrille); // les unités de la grille : l'unité 8 (hors grille) ne compte nulle part
   return {
-    uniteEnCours: lignes.findLastIndex((u) => u.ouverte) + 1,
-    totalUnites: unites.length,
-    acquis: lignes.reduce((somme, u) => somme + u.acquis, 0),
-    total: lignes.reduce((somme, u) => somme + u.total, 0),
+    uniteEnCours: uniteEnCours(lignes) + 1,
+    totalUnites: grille.length,
+    acquis: grille.reduce((somme, u) => somme + u.acquis, 0),
+    total: grille.reduce((somme, u) => somme + u.total, 0),
   };
 }
 

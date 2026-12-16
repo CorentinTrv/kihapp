@@ -1,12 +1,14 @@
 // Kihapp, contenu/guides.js (lot « guide d'unité »)
 // ====================================================================
-// Les sept guides, un par unité de parcours.js, dans le même ordre. Chaque guide a deux
-// blocs de texte : « Pour retenir » (1 à 3 astuces, écrites par le Jarvis) et « Au dojang »
-// (0 à 2 faits sourcés ; [] = le bloc n'existe pas à l'écran). Le troisième bloc, « Phrases
-// clés », ne s'écrit PAS ici : l'écran le tire d'ELEMENTS (tous les éléments de l'unité).
+// Les sept guides des unités 1 à 7 de parcours.js, dans le même ordre ; l'unité 8 « Pour aller plus loin » n'a pas de guide. Chaque guide a trois
+// blocs de texte : « Pour retenir » (1 à 3 astuces, écrites par le Jarvis), « Au dojang »
+// (0 à 2 faits sourcés) et « Ce que le jury regarde » (ce que la compétition ou le passage de
+// grade note ; seul Taegeuk Il Jang en a, 7 lignes). [] = le bloc n'existe pas à l'écran. Le
+// bloc « Phrases clés » ne s'écrit PAS ici : l'écran le tire d'ELEMENTS (tous les éléments de l'unité).
 //
 // - retenir : { texte, mots } ; `mots` liste les ids du vocabulaire que l'astuce nomme.
 // - dojang : { texte, sources, mots? } ; `sources` sont des clés de SOURCES, jamais J.
+// - jury : { texte, sources } ; mêmes sources que dojang, et aucune ligne ne nomme un mot du vocabulaire.
 // guides_test.js vérifie que chaque mot existe et que son fftda figure tel quel dans le texte.
 //
 // Source des textes : context/import/taekwondo/2026-10-27_kihapp_guides-unite_contenu.md.
@@ -17,7 +19,7 @@ export const GUIDES = [
     unite: "compter",
     retenir: [
       {
-        texte: "Par paires : Hana, Doul ; Set, Net ; Dasot, Yosot. Set et Net ne changent que d'une lettre, Dasot et Yosot finissent pareil.",
+        texte: "Par paires : Hana, Dul ; Set, Net ; Dosot, Yosot. Set et Net ne changent que d'une lettre, Dosot et Yosot finissent pareil.",
         mots: ["hana", "doul", "set", "net", "dasot", "yosot"],
       },
       {
@@ -27,40 +29,34 @@ export const GUIDES = [
     ],
     dojang: [
       {
-        texte: "Le lexique de la FFTDA a une seconde série pour les rangs : Il pour 1er, Yi pour 2e, Sam pour 3e. C'est le Il de Taegueug Il Jang, le premier poomsae.",
+        texte: "Le lexique de la FFTDA a une seconde série pour les rangs : Il pour 1er, Yi pour 2e, Sam pour 3e. C'est le Il de Taegeuk Il Jang, le premier poomsae.",
         sources: ["L", "T1"],
         mots: ["taegueug-il-jang"],
       },
     ],
+    jury: [],
   },
   {
     unite: "commandements",
     retenir: [
       {
-        texte: "Par contraires : Shijak (Commencez) et Keuman (Arrêtez), Tchaliot (Garde à vous) et Chwio (Repos).",
+        texte: "Par contraires : Sijak (Commencez) et Keuman (Arrêtez), Tchalyot (Garde à vous) et Chwio (Repos).",
         mots: ["shijak", "keuman", "tchaliot", "chwio"],
-      },
-      {
-        texte: "Dwiro Dora, c'est Dora (Tournez) avec un mot de plus : le plus long des deux pour le plus grand tour, le demi-tour.",
-        mots: ["dwiro-dora", "dora"],
-      },
-      {
-        texte: "Baro (Revenez) reviendra dans Montong Baro Jileugui avec un autre sens : le poing du côté opposé à la jambe avant.",
-        mots: ["baro", "montong-baro-jileugui"],
       },
     ],
     dojang: [
       {
-        texte: "Avant Taegueug Il Jang : Tchaliot, Kyongnye, Tchoumbi, puis le nom du poomsae et Shijak. À la fin, Baro te ramène en position de départ.",
+        texte: "Avant Taegeuk Il Jang : Tchalyot, Kyongnye, Joumbi, puis le nom du poomsae et Sijak. À la fin, Baro te ramène en position de départ.",
         sources: ["T1"],
         mots: ["taegueug-il-jang", "tchaliot", "kyongnye", "tchoumbi", "shijak", "baro"],
       },
       {
-        texte: "Kihap, le cri, se pousse une seule fois dans Taegueug Il Jang : au dernier coup de poing.",
+        texte: "Kihap, le cri, se pousse une seule fois dans Taegeuk Il Jang : au dernier coup de poing.",
         sources: ["T1", "K"],
         mots: ["kihap", "taegueug-il-jang"],
       },
     ],
+    jury: [],
   },
   {
     unite: "salle",
@@ -69,34 +65,24 @@ export const GUIDES = [
         texte: "Les deux mots en Do vont ensemble : le Dojang, la salle, et le Dobok, la tenue que tu y portes.",
         mots: ["dojang", "dobok"],
       },
-      {
-        texte: "Keup jusqu'à la ceinture noire, Dan à partir d'elle : tu commences en Keup.",
-        mots: ["keup", "dan"],
-      },
-      {
-        texte: "Ti, la ceinture, c'est aussi le nom de la mascotte de Kihapp.",
-        mots: ["ti"],
-      },
     ],
     dojang: [],
+    jury: [],
   },
   {
     unite: "corps",
     retenir: [
       {
-        texte: "Trois étages, de bas en haut : Ale, Montong, Eulgoul. Montre-les sur toi en les disant.",
+        texte: "Trois étages, de bas en haut : Alé, Montong, Eulgoul. Montre-les sur toi en les disant.",
         mots: ["ale", "montong", "eulgoul"],
       },
       {
-        texte: "Ces trois mots reviennent devant les blocages de l'unité 6 : Ale Maki, Montong An Maki, Eulgoul Maki.",
-        mots: ["ale", "montong", "eulgoul", "ale-maki", "montong-an-maki", "eulgoul-maki"],
-      },
-      {
-        texte: "Ap tchouk, Ap Seugui et Ap Tchagui commencent par le même signe coréen, 앞 : regarde le hangeul.",
-        mots: ["ap-tchouk", "ap-seugui", "ap-tchagui"],
+        texte: "Ces trois mots reviennent devant les blocages de l'unité 6 : Ale Maki, Montong Maki, Eulgoul Maki.",
+        mots: ["ale-maki", "montong-an-maki", "eulgoul-maki"],
       },
     ],
     dojang: [],
+    jury: [],
   },
   {
     unite: "positions",
@@ -110,43 +96,34 @@ export const GUIDES = [
         mots: ["ap-seugui", "ap-koubi-seugui"],
       },
       {
-        texte: "Moa Seugui, les pieds se touchent ; Naranhi Seugui, ils se rangent côte à côte, à un pied d'écart.",
-        mots: ["moa-seugui", "naranhi-seugui"],
+        texte: "Jounbi Seugui, les pieds à un pied d'écart ; Naranhi Seugui, à une largeur d'épaules : le plus large des deux, c'est Naranhi.",
+        mots: ["jounbi-seugui", "naranhi-seugui"],
       },
     ],
     dojang: [
       {
-        texte: "Dans Taegueug Il Jang, la FFTDA place le salut en Moa Seugui, pieds joints, et non en Tchaliot Seugui.",
+        texte: "Dans Taegeuk Il Jang, la FFTDA place le salut pieds joints, et non en Tchaliot Seugui.",
         sources: ["T1", "P"],
-        mots: ["taegueug-il-jang", "moa-seugui", "tchaliot-seugui"],
+        mots: ["taegueug-il-jang", "tchaliot-seugui"],
       },
       {
-        texte: "Tchoumbi, la position de départ du poomsae, se prend en Naranhi Seugui.",
+        texte: "Joumbi, la position de départ du poomsae, se prend en Jounbi Seugui.",
         sources: ["T1"],
-        mots: ["tchoumbi", "naranhi-seugui"],
+        mots: ["tchoumbi", "jounbi-seugui"],
       },
     ],
+    jury: [],
   },
   {
     unite: "techniques",
     retenir: [
       {
-        texte: "Le dernier mot dit le geste : Maki bloque, Jileugui frappe du poing, Tchagui frappe du pied. Le premier dit souvent la hauteur, vue dans Le corps.",
+        texte: "Le dernier mot dit le geste : Maki bloque, Jileugui frappe du poing, Tchagui frappe du pied. Le premier dit souvent la hauteur, vue dans Les niveaux.",
         mots: ["maki", "jileugui", "tchagui"],
       },
-      {
-        // Bandé n'est pas un élément du vocabulaire : l'astuce ne nomme aucun mot vérifiable.
-        texte: "Bandé ou Baro : regarde ton pied avant. Poing du même côté, Bandé ; poing du côté opposé, Baro.",
-        mots: [],
-      },
     ],
-    dojang: [
-      {
-        texte: "Les six techniques de cette unité sont toutes dans Taegueug Il Jang, l'unité suivante.",
-        sources: ["T1", "K"],
-        mots: ["taegueug-il-jang"],
-      },
-    ],
+    dojang: [],
+    jury: [],
   },
   {
     unite: "taegeuk-il-jang",
@@ -156,7 +133,7 @@ export const GUIDES = [
         mots: ["ap-seugui", "ale-maki", "ap-koubi-seugui"],
       },
       {
-        texte: "Le blocage monte d'une partie à l'autre : Ale Maki, puis Montong An Maki, puis Eulgoul Maki.",
+        texte: "Le blocage monte d'une partie à l'autre : Ale Maki, puis Montong Maki, puis Eulgoul Maki.",
         mots: ["ale-maki", "montong-an-maki", "eulgoul-maki"],
       },
       {
@@ -166,9 +143,39 @@ export const GUIDES = [
     ],
     dojang: [
       {
-        texte: "La fiche FFTDA du club compte 24 numéros, Kihapp en compte 18 comme le Kukkiwon : le salut et Tchoumbi en ouvrent et en ferment la liste, et le coup de pied et le coup de poing du 14 et du 16 y font deux numéros.",
+        texte: "La fiche FFTDA du club compte 24 numéros, Kihapp en compte 18 comme le Kukkiwon : le salut et Joumbi en ouvrent et en ferment la liste, et le coup de pied et le coup de poing du 14 et du 16 y font deux numéros.",
         sources: ["T1", "K"],
         mots: ["tchoumbi"],
+      },
+    ],
+    jury: [
+      {
+        texte: "En compétition, le règlement World Taekwondo retire 0,3 point quand on s'arrête trois secondes ou plus parce qu'on a oublié le mouvement suivant.",
+        sources: ["WT"],
+      },
+      {
+        texte: "Même retrait quand le regard ne suit pas le côté où part le geste.",
+        sources: ["WT"],
+      },
+      {
+        texte: "Même retrait pour une respiration bruyante.",
+        sources: ["WT"],
+      },
+      {
+        texte: "Recommencer le poomsae coûte 0,6 point, quel que soit le nombre de mouvements déjà faits.",
+        sources: ["WT"],
+      },
+      {
+        texte: "Au passage de la ceinture jaune, la FFTDA note l'ordre des mouvements sur 10 : 0 si tu ne finis pas le poomsae, 1 à 4 si tu te trompes dans plusieurs mouvements, 5 à 9 avec peu d'erreurs, 10 sans erreur.",
+        sources: ["REF"],
+      },
+      {
+        texte: "Elle note aussi sur 10 la ligne cible de tes frappes et de tes blocages : pas du tout, en partie, toujours.",
+        sources: ["REF"],
+      },
+      {
+        texte: "Le passage demande aussi les pas glissés et les pivots, de savoir nouer sa ceinture et de connaître l'intérêt de la licence et du passeport : cela se voit au dojang, pas dans Kihapp.",
+        sources: ["LIV"],
       },
     ],
   },

@@ -63,7 +63,7 @@ function techniqueAffichee(m) {
 
 // Le sous-titre d'un mouvement : graphie FFTDA de la technique, puis de la position. Ni le côté ni la précision.
 // Dans la liste, la ligne 2 ne porte que la position et la précision a sa propre ligne, en petit.
-const nomDuMouvement = (m) => (m.fin ? `${voc('naranhi-seugui').fftda}, retour à la position de départ` : `${techniqueAffichee(m).fftda} · ${voc(m.position).fftda}`);
+const nomDuMouvement = (m) => (m.fin ? `${voc('jounbi-seugui').fftda}, retour à la position de départ` : `${techniqueAffichee(m).fftda} · ${voc(m.position).fftda}`);
 
 export function initialiserPoomsae(racine) {
   if (!ecran || ecran.racine !== racine) ecran = creerEcran(racine);

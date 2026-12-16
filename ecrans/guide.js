@@ -3,7 +3,7 @@
 // navigateur rend le reste de la page inerte, garde le focus dans la feuille et ferme sur Échap.
 //
 // De haut en bas : « Unité n » et le titre « <unité>, guide », la croix (à la relecture seulement),
-// trois blocs (Pour retenir, Phrases clés, Au dojang), puis en bas « C'est parti » (au premier
+// jusqu'à quatre blocs (Pour retenir, Phrases clés, Au dojang, Ce que le jury regarde), puis en bas « C'est parti » (au premier
 // affichage seulement). Les astuces et les faits viennent de contenu/guides.js ; les phrases clés
 // ne sont recopiées nulle part : ce sont les éléments d'ELEMENTS dont `unite` est l'unité.
 //
@@ -21,6 +21,7 @@ import { creer, noterGuideVu } from './session.js';
 const AMPOULE = 'M16 4 A8 8 0 0 1 21 18 V21 H11 V18 A8 8 0 0 1 16 4 Z M12 25 H20 M13.5 28.5 H18.5';
 const BULLE = 'M5 7 H27 V21 H15 L9 27 V21 H5 Z';
 const MAISON = 'M4 14 L16 5 L28 14 M7 12 V27 H25 V12 M13 27 V19 H19 V27';
+const LISTE_COCHEE = 'M4 9 L7 12 L12 6 M16 9 H28 M4 21 L7 24 L12 18 M16 21 H28';
 const FERMER = 'M9 9 L23 23 M23 9 L9 23';
 const CHEVRON = '<svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -101,6 +102,8 @@ function corps(unite, guide, feuille) {
   );
   // Sans fait sourcé, le bloc n'existe pas (il n'est pas seulement caché).
   if (guide.dojang.length > 0) defile.append(bloc('Au dojang', MAISON, liste('guide-faits', guide.dojang.map((d) => typographie(d.texte)))));
+  // Idem pour « Ce que le jury regarde » : seul Taegueug Il Jang en a (les six autres guides ont `jury: []`).
+  if (guide.jury.length > 0) defile.append(bloc('Ce que le jury regarde', LISTE_COCHEE, liste('guide-jury', guide.jury.map((j) => typographie(j.texte)))));
   if (unite.id === 'taegeuk-il-jang') {
     // Le lien ferme la feuille sans marquer le guide lu, puis le navigateur suit l'ancre vers l'onglet Poomsae.
     const lien = creer('a', 'acc-lexique guide-lien');

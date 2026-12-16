@@ -45,7 +45,7 @@ export const TAEGEUK_IL_JANG = {
   avant: ['tchaliot', 'kyongnye', 'tchoumbi', 'taegueug-il-jang', 'shijak'],
   apres: ['baro'],
   depart: P0,
-  departTexte: "<b>Position de départ, Tchoumbi.</b> Pieds parallèles, écartés d'une longueur de pied (Naranhi Seugui), poings fermés devant la ceinture, un poing d'écart entre eux, regard droit devant. Appuie sur Lecture, ou avance temps par temps avec « Temps → ».",
+  departTexte: "<b>Position de départ, Tchoumbi.</b> Pieds parallèles, écartés d'une longueur de pied (Jounbi Seugui), poings fermés devant la ceinture, un poing d'écart entre eux, regard droit devant. Appuie sur Lecture, ou avance temps par temps avec « Temps → ».",
   mouvements: [
     {
       id: 't1-01', numeroKukkiwon: 1, numerosFftda: [3],
@@ -108,7 +108,7 @@ export const TAEGEUK_IL_JANG = {
       txt: {
         B: "<b>La tête et les bras partent ensemble vers l'avant de la salle.</b> Le pied gauche part loin devant, un peu vers le centre : c'est une position longue. Pendant le trajet, le poing gauche monte à l'épaule droite, le bras droit se tend vers le bas.",
         C: "<b>Le pied gauche se pose, genou plié : le bras gauche balaie vers le bas en arc</b>, le poing droit revient à la hanche. Le talon du pied droit, derrière, ne décolle pas.",
-        H: "<b>Ap Koubi Seugui</b> : un pas et demi entre les pieds, un poing d'écart en largeur, genou avant au-dessus des orteils, jambe arrière tendue, pied arrière ouvert d'environ 30°.",
+        H: "<b>Ap Koubi Seugui</b> : un pas et demi de long, une largeur d'épaule de côté, genou avant au-dessus des orteils, jambe arrière tendue, pied arrière ouvert d'environ 30°.",
       },
       verifie: verifie('1:36.3', '1:37.2'),
     },
@@ -292,7 +292,7 @@ export const TAEGEUK_IL_JANG = {
     to: { L: { x: -0.15, z: -0.60, a: 0 }, R: { x: 0.15, z: -0.60, a: 0 }, shift: 0, h: 0.88, th: 0, gaze: 0, LH: JUN_L, RH: JUN_R },
     txt: {
       B: "<b>Le poids passe sur le pied droit. Le pied gauche fait le tour par derrière</b> : demi-tour, face à l'avant de la salle.",
-      C: "<b>Le pied gauche se pose à une longueur de pied du droit</b> : Naranhi Seugui, poings fermés devant la ceinture.",
+      C: "<b>Le pied gauche se pose à une longueur de pied du droit</b> : Jounbi Seugui, poings fermés devant la ceinture.",
       H: "<b>Baro</b> : tu es revenu en position de départ. Le poomsae est fini quand tu es immobile.",
     },
     verifie: verifie('2:00.0', '2:00.8', '2026-10-24'),

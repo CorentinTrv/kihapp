@@ -12,21 +12,55 @@ const BOITE_FRAGILE_MAX = 2;
 const MAX_POINTS_FAIBLES = 10;
 
 /**
- * Une ligne par unité, dans l'ordre : { id, titre, total, acquis, ouverte }.
+ * Une ligne par unité, dans l'ordre : { id, titre, total, acquis, ouverte }, plus `sousTitre` et `horsGrille`
+ * quand l'unité en a (« Hors grille du club » et `horsGrille: true` pour l'unité 8).
  * total : éléments interrogeables (exercice: true) ; acquis : ceux en boîte 2
- * ou plus. La 1re unité est toujours ouverte ; la suivante s'ouvre quand
- * celle-ci est ouverte ET à 80 %. Une unité sans élément interrogeable
+ * ou plus. La 1re unité est toujours ouverte ; une autre s'ouvre quand la
+ * précédente est ouverte ET à 80 %, OU quand l'élève a déjà vu (v > 0) un de ses
+ * éléments interrogeables : une unité commencée ne se referme jamais, même si
+ * du contenu neuf fait baisser le pourcentage de la précédente. Le 80 % se
+ * mesure toujours sur l'unité d'avant. Une unité sans élément interrogeable
  * n'ouvre rien (0 sur 0 n'est pas une réussite).
+ *
+ * Deux chaînes de franchissement tournent côte à côte et `ouverte` est vraie si l'une des deux ouvre l'unité (ou si elle est
+ * commencée) : celle d'aujourd'hui, et celle de la composition d'AVANT le complément 3 du lot grille du club (un mot compte pour
+ * son `uniteAvant` s'il en a un, les mots `seuil: false` n'y sont pas, l'unité 8 n'y est pas). Sans elle, un élève à 10 sur 12 d'avant
+ * en commandements (dont dwiro-dora, dora, ann-ja et jesari, partis en unité 8) tomberait à 6 sur 8 = 75 % et verrait La salle se
+ * refermer. La chaîne d'avant ne peut qu'ouvrir : un élève neuf n'a que Compter.
+ *
+ * Les éléments marqués `seuil: false` (les onze mots du lot « grille du club » et Tchaliot Seugui) comptent dans `total` et
+ * `acquis`, que l'écran affiche, mais pas dans le calcul du 80 % : sinon une unité débloquée, pas encore
+ * commencée, se refermerait quand du contenu neuf fait baisser son pourcentage (Salle 7 sur 7 devenue 7 sur 10).
  */
 export function etatUnites(etat, vocabulaire, unites) {
-  let precedenteFranchie = true; // sert de « ouverte » à la 1re unité
+  const acquisParmi = (ids) => ids.filter((id) => (etat.elements[id]?.b ?? 0) >= BOITE_ACQUISE).length;
+  const franchie = (ouverte, ids) => ouverte && ids.length > 0 && acquisParmi(ids) / ids.length >= SEUIL_OUVERTURE;
+  let precedenteFranchie = true; // chaîne d'aujourd'hui ; sert de « ouverte » à la 1re unité
+  let precedenteFranchieAvant = true; // chaîne d'avant le complément 3 du lot grille du club
   return unites.map((unite) => {
     const ids = vocabulaire.filter((e) => e.unite === unite.id && e.exercice).map((e) => e.id);
-    const acquis = ids.filter((id) => (etat.elements[id]?.b ?? 0) >= BOITE_ACQUISE).length;
-    const ouverte = precedenteFranchie;
-    precedenteFranchie = ouverte && ids.length > 0 && acquis / ids.length >= SEUIL_OUVERTURE;
-    return { id: unite.id, titre: unite.titre, total: ids.length, acquis, ouverte };
+    const acquis = acquisParmi(ids);
+    const pourLeSeuil = vocabulaire.filter((e) => e.unite === unite.id && e.exercice && e.seuil !== false).map((e) => e.id);
+    // Composition d'avant : un mot compte pour `uniteAvant ?? unite`, interrogeable d'avant (donc hors `seuil: false`).
+    const pourLeSeuilAvant = vocabulaire.filter((e) => (e.uniteAvant ?? e.unite) === unite.id && e.exercice && e.seuil !== false).map((e) => e.id);
+    const commencee = ids.some((id) => (etat.elements[id]?.v ?? 0) > 0);
+    const ouverteAujourdhui = precedenteFranchie || commencee;
+    // Une unité sans mot d'avant (l'unité 8) ne s'ouvre jamais par la chaîne d'avant : elle s'ouvre par la chaîne d'aujourd'hui ou si commencée.
+    const ouverteAvant = pourLeSeuilAvant.length > 0 && (precedenteFranchieAvant || commencee);
+    const ouverte = ouverteAujourdhui || ouverteAvant;
+    precedenteFranchie = franchie(ouverteAujourdhui, pourLeSeuil);
+    precedenteFranchieAvant = franchie(ouverteAvant, pourLeSeuilAvant);
+    return { id: unite.id, titre: unite.titre, ...(unite.sousTitre ? { sousTitre: unite.sousTitre } : {}), ...(unite.horsGrille ? { horsGrille: true } : {}), total: ids.length, acquis, ouverte };
   });
+}
+
+/**
+ * L'index (à partir de 0) de l'unité en cours : la dernière unité ouverte DE LA GRILLE, c'est-à-dire sans
+ * `horsGrille: true` (l'unité 8 « Pour aller plus loin », hors grille du club, ne compte jamais comme « en cours » ; un sous-titre seul n'exclut rien).
+ * -1 si aucune. `lignes` est le résultat de etatUnites.
+ */
+export function uniteEnCours(lignes) {
+  return lignes.findLastIndex((u) => u.ouverte && !u.horsGrille);
 }
 
 /**

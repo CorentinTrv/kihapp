@@ -62,3 +62,12 @@ export const TCHAGUI_ARME_R = [0.09, -0.37, 0.33];
 // La vidéo monte plus haut (au-dessus de la tête à 1:49.4) ; c'est un schéma, la hauteur du coup
 // de pied n'est pas une règle du Taegueug.
 export const TCHAGUI_EXTENSION_R = [0.05, 0.30, 0.72];
+
+/* Lot I1 (lexique en images) : les bras des deux positions qui ne viennent pas d'Il Jang. Ils ne sortent pas de la grille du club,
+   qui ne décrit que les pieds : l'écran le dit (« à faire valider par ton professeur »). Même repère que les poings ci-dessus. */
+// Tchaliot Seugui : les poings fermés le long des cuisses, bras presque tendus (l'épaule est à 0,19 m de l'axe, à 0,5 m au-dessus du bassin).
+export const COTE_L = [-0.21, -0.04, 0.0];
+export const COTE_R = mir(COTE_L);
+// Kyorugui Jounbi Seugui : la garde. Poing avant (le gauche) à hauteur du menton, loin devant ; poing arrière près du menton.
+export const GARDE_L = [-0.10, 0.56, 0.32];
+export const GARDE_R = [0.12, 0.54, 0.20];

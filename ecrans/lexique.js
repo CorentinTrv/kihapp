@@ -40,18 +40,20 @@ function ligneMot(mot, etat) {
   return li;
 }
 
-function groupe(titre, mots, etat) {
+function groupe(titre, mots, etat, sousTitre = '') {
   const liste = creer('ul', 'lex-liste');
   liste.append(...mots.map((m) => ligneMot(m, etat)));
   const section = creer('section', 'lex-groupe');
-  section.append(creer('h3', '', titre), liste);
+  section.append(creer('h3', '', titre));
+  if (sousTitre) section.append(creer('p', 'lex-sous-titre', sousTitre));
+  section.append(liste);
   return section;
 }
 
 export function afficherLexique(racine) {
   const etat = etatCourant();
   const interrogeables = VOCABULAIRE.filter((m) => m.exercice);
-  const parUnite = UNITES.map((u) => groupe(u.titre, interrogeables.filter((m) => m.unite === u.id), etat));
+  const parUnite = UNITES.map((u) => groupe(u.titre, interrogeables.filter((m) => m.unite === u.id), etat, u.sousTitre));
   const familles = groupe('Les familles de mots', VOCABULAIRE.filter((m) => m.categorie === 'famille'), etat);
   racine.querySelector('#lex-groupes').replaceChildren(...parUnite, familles);
 }
