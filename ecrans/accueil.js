@@ -38,14 +38,14 @@ function lancer(mode, unite = null) {
 // Les unités 1 à 7 ont un guide ; l'unité 8 « Pour aller plus loin » n'en a pas (ni lien « Guide » sur son étape, ni bouton sur la bannière).
 const aUnGuide = (uniteId) => GUIDES.some((g) => g.unite === uniteId);
 
-// Le bouton « Guide » (livre + mot) qui rouvre le guide de l'unité : celui de la bannière et celui de chaque étape. Toujours en relecture (croix, pas de « C'est parti »).
+// Le bouton « Guide » (livre + mot) qui rouvre le guide de l'unité : celui de la bannière et celui de chaque étape. La feuille a toujours sa croix.
 function boutonGuide(unite, classe) {
   const guide = creer('button', classe);
   guide.type = 'button';
   guide.setAttribute('aria-label', `Guide de l'unité ${unite.titre}`);
   guide.innerHTML = LIVRE; // le dessin est déjà aria-hidden
   guide.append('Guide');
-  guide.addEventListener('click', () => ouvrirGuide(unite.id, { premiere: false, lancer }));
+  guide.addEventListener('click', () => ouvrirGuide(unite.id));
   return guide;
 }
 

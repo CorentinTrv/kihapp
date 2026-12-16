@@ -1,6 +1,7 @@
 // Kihapp, ecrans/lexique.js (lot K9) : l'écran #lexique.
 // Tous les mots que Kihapp interroge, groupés par unité dans l'ordre du parcours,
-// puis les mots de famille (Seugui, Maki...) qui ne sont jamais interrogés.
+// puis les mots de famille (Seugui, Maki...) qui ne sont jamais interrogés. Chaque groupe est un menu déroulant
+// fermé (v9) : son titre et son nombre de mots se lisent sans l'ouvrir, plusieurs peuvent l'être ensemble.
 // Chaque mot : graphie FFTDA, français, hangeul en petit, et la boîte atteinte
 // en clair. Pas de bouton son : l'audio est en pause (lot K8).
 //
@@ -9,7 +10,7 @@
 
 import { UNITES } from '../contenu/parcours.js';
 import { VOCABULAIRE } from '../contenu/vocabulaire.js';
-import { creer, etatCourant } from './session.js';
+import { creer, creerMenu, etatCourant } from './session.js';
 
 // Le nom d'une boîte, le même ici et sur l'écran de fin de leçon (qui l'importe) :
 // 1 « À revoir » (un mot raté retombe là, il ne peut pas se lire « Bien parti »),
@@ -40,14 +41,15 @@ function ligneMot(mot, etat) {
   return li;
 }
 
+// « 10 mots », « 1 mot » (en français zéro et un restent au singulier).
+const nombreDeMots = (n) => `${n} mot${n > 1 ? 's' : ''}`;
+
 function groupe(titre, mots, etat, sousTitre = '') {
   const liste = creer('ul', 'lex-liste');
   liste.append(...mots.map((m) => ligneMot(m, etat)));
-  const section = creer('section', 'lex-groupe');
-  section.append(creer('h3', '', titre));
-  if (sousTitre) section.append(creer('p', 'lex-sous-titre', sousTitre));
-  section.append(liste);
-  return section;
+  const menu = creerMenu('lex-groupe', titre, nombreDeMots(mots.length), sousTitre);
+  menu.append(liste);
+  return menu;
 }
 
 export function afficherLexique(racine) {

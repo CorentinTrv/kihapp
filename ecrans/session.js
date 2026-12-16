@@ -9,7 +9,6 @@
 import { creerAlea } from '../moteur/aleatoire.js';
 import { jourLocal } from '../moteur/dates.js';
 import { cacher, compteurNeuf, montrer, tempsAuPremierPlan } from '../moteur/duree.js';
-import { guidesVus, marquerGuideVu } from '../moteur/guides_vus.js';
 import { composerLecon } from '../moteur/lecon_composer.js';
 import { pointsFaibles } from '../moteur/parcours_logique.js';
 import { marquerJour } from '../moteur/serie.js';
@@ -93,6 +92,23 @@ export function creer(balise, classe, texte = '') {
   return e;
 }
 
+/**
+ * Un menu déroulant fermé (Lexique et Lexique en images) : un <details> natif, donc clavier, VoiceOver et état ouvert ou fermé
+ * viennent du navigateur. Le <summary> porte le titre (h3), le nombre d'éléments (« 10 mots », ou rien) et un sous-titre éventuel ;
+ * le chevron est dessiné par le CSS. L'appelant ajoute le contenu au menu retourné. `classe` : le nom de la catégorie (lex-groupe...).
+ */
+export function creerMenu(classe, titre, nombre = '', sousTitre = '') {
+  const texte = creer('span', 'menu-texte');
+  texte.append(creer('h3', '', titre));
+  if (nombre) texte.append(creer('span', 'menu-nombre', nombre));
+  if (sousTitre) texte.append(creer('span', 'lex-sous-titre', sousTitre));
+  const resume = creer('summary', 'menu-resume');
+  resume.append(texte);
+  const menu = creer('details', `menu ${classe}`);
+  menu.append(resume);
+  return menu;
+}
+
 /** Remplit le conteneur avec un bandeau par message de la session (et le vide s'il n'y en a pas). */
 export function afficherBandeaux(conteneur) {
   conteneur.replaceChildren(...messagesSession().map((m) => {
@@ -152,9 +168,3 @@ export function terminerLecon() {
 
 /** La leçon qui vient de finir : { lecon, avant, duree, jour }, ou null. */
 export const leconTerminee = () => derniere;
-
-/** Le guide de cette unité a-t-il déjà été lu ? Mémoire à part de l'état sauvegardé (moteur/guides_vus.js). */
-export const guideDejaVu = (unite) => guidesVus(magasin).has(unite);
-
-/** Note ce guide comme lu (« C'est parti » touché). Ne lève jamais. */
-export const noterGuideVu = (unite) => marquerGuideVu(magasin, unite);

@@ -1,10 +1,15 @@
-// Kihapp, ecrans/images.js (lots I1 et I1b) : l'écran #images, « Lexique en images ».
-// Les positions de la grille du club, par famille. Chaque fiche : le nom (fftda) en titre, la définition (fr) dessous, puis deux
-// vues carrées côte à côte, de face et de dessus. Rien ne bouge : chaque dessin est fait une fois, à l'ouverture de l'écran
-// (aucune boucle, aucun minuteur). Les poses, les familles et les textes sont dans contenu/images.js ; index.html ne fournit que le conteneur.
+// Kihapp, ecrans/images.js (lots I1, I1b et I2a) : l'écran #images, « Lexique en images ».
+// Les positions et les gestes de la grille du club, par famille, chaque famille étant un menu déroulant fermé (v9). Chaque fiche : le nom (fftda)
+// en titre, la définition (fr) dessous, puis
+// - pour une position : deux vues carrées côte à côte, de face et de dessus, immobiles ;
+// - pour un geste (I2a) : le bonhomme qui fait le mouvement d'Il Jang en boucle, avec son « Rejouer » (ecrans/gestes.js, cadreEnBoucle).
+// Rien n'est dessiné et rien ne tourne tant que le menu est fermé : à chaque ouverture ses fiches se dessinent, à chaque fermeture elles
+// partent du DOM, ce qui éteint leurs boucles (une boucle ne sait pas qu'un <details> fermé la cache, mais elle s'arrête dès que son
+// cadre quitte la page). Les poses, les familles et les textes sont dans contenu/images.js ; index.html ne fournit que le conteneur.
 //
-// Le bonhomme est celui de l'onglet Poomsae (animation/rendu.js : makeProj, figureSvg), mais la scène n'est pas celle de renderScene,
-// qui dessine aussi les barres du dojang et la flèche du regard : ici ni barres, ni flèche, ni fantôme, ni libellés.
+// Les positions : le bonhomme est celui de l'onglet Poomsae (animation/rendu.js : makeProj, figureSvg), mais la scène n'est pas celle de
+// renderScene, qui dessine aussi les barres du dojang et la flèche du regard : ici ni barres, ni flèche, ni fantôme, ni libellés.
+// (Les gestes animés, eux, passent par renderScene via cadreEnBoucle, comme en leçon : le CSS masque seulement le pied fantôme.)
 // - De face : le bonhomme entier et ses deux pieds, un trait de sol fin dessous.
 // - De dessus : les PIEDS et le trait des épaules, rien d'autre (ni tête, ni torse, ni bras, qui couvriraient les pieds). Le trait des
 //   épaules est ce qui fait lire « une largeur d'épaules » contre « un pied d'écart ».
@@ -12,9 +17,11 @@
 import { f1, footPts, joints } from '../animation/geometrie.js';
 import { cameraDe, figureSvg, makeProj } from '../animation/rendu.js';
 import {
-  CAMERA_TROIS_QUARTS, FAMILLES, LEGENDE_DESSUS, LEGENDE_FACE, LEGENDE_TROIS_QUARTS, MENTION_BIENTOT, MENTION_BRAS, motDeLaFiche, POSES,
+  CAMERA_TROIS_QUARTS, FAMILLES, LEGENDE_DESSUS, LEGENDE_FACE, LEGENDE_TROIS_QUARTS, ligneBientot, MENTION_BRAS, MENTION_PAS_COMPRIS, motDeLaFiche,
+  nombreDeFiches, POSES,
 } from '../contenu/images.js';
-import { creer } from './session.js';
+import { cadreEnBoucle } from './gestes.js';
+import { creer, creerMenu } from './session.js';
 
 // Le cadrage de chaque vue dans la scène de 600 x 400 (centrée sur le bassin). De face : celui des images fixes de l'onglet Poomsae.
 // De dessus : un carré plus serré, pour que les pieds se lisent sur un téléphone.
@@ -62,7 +69,14 @@ function vue(nom, scene, cadrage, legende, note = null) {
   return figure;
 }
 
-function carteDeFiche(f) {
+// Le nom (fftda) et la définition (fr) d'une fiche, dans une carte vide.
+function carteNommee(mot) {
+  const carte = creer('article', 'img-fiche');
+  carte.append(creer('h4', 'img-nom', mot.fftda), creer('p', 'img-definition', mot.fr));
+  return carte;
+}
+
+function carteDePosition(f) {
   const mot = motDeLaFiche(f);
   const frame = POSES[f.mot];
   const vues = creer('div', 'img-vues');
@@ -70,18 +84,34 @@ function carteDeFiche(f) {
     vue(mot.fftda, sceneDeFace(frame, f.troisQuarts ? CAMERA_TROIS_QUARTS : MIROIR), CADRAGE_FACE, f.troisQuarts ? LEGENDE_TROIS_QUARTS : LEGENDE_FACE),
     vue(mot.fftda, sceneDessus(frame), CADRAGE_DESSUS, LEGENDE_DESSUS, f.noteDessus),
   );
-  const carte = creer('article', 'img-fiche');
-  carte.append(creer('h4', 'img-nom', mot.fftda), creer('p', 'img-definition', mot.fr), vues);
+  const carte = carteNommee(mot);
+  carte.append(vues);
   if (f.brasAValider) carte.append(creer('p', 'img-mention', MENTION_BRAS));
   return carte;
 }
 
+// Une fiche de geste : le cadre en boucle du mouvement d'Il Jang, avec son « Rejouer ».
+function carteDeGeste(f) {
+  const mot = motDeLaFiche(f);
+  const carte = carteNommee(mot);
+  carte.append(cadreEnBoucle(f.geste, mot.fftda).tapis);
+  if (f.pasCompris) carte.append(creer('p', 'img-mention', MENTION_PAS_COMPRIS));
+  return carte;
+}
+
+// Un menu de famille : fermé, il ne contient que son résumé. L'événement toggle suit chaque ouverture et chaque fermeture : on vide le menu
+// (les boucles de l'ouverture précédente s'éteignent avec leurs cadres), puis, s'il est ouvert, on dessine ses fiches et la ligne « Bientôt ».
 function famille(f) {
-  const section = creer('section', 'img-famille');
-  section.append(creer('h3', '', f.titre));
-  if (f.fiches.length === 0) section.append(creer('p', 'img-bientot', MENTION_BIENTOT));
-  else section.append(...f.fiches.map(carteDeFiche));
-  return section;
+  const menu = creerMenu('img-famille', f.titre, nombreDeFiches(f));
+  const resume = menu.firstElementChild;
+  menu.addEventListener('toggle', () => {
+    menu.replaceChildren(resume);
+    if (!menu.open) return;
+    menu.append(...f.fiches.map((x) => (x.geste === undefined ? carteDePosition(x) : carteDeGeste(x))));
+    const bientot = ligneBientot(f);
+    if (bientot !== null) menu.append(creer('p', 'img-bientot', bientot));
+  });
+  return menu;
 }
 
 export function afficherImages(racine) {

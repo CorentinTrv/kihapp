@@ -402,8 +402,7 @@ main {
 }
 .acc-banniere-guide:focus-visible { outline: 2px solid var(--k-banniere-texte); outline-offset: 2px; }
 
-/* La feuille : un <dialog> modal posé en bas, qui laisse voir le haut du chemin (118 px, comme la maquette) ; l'en-tête et le
-   « C'est parti » restent en place, le contenu défile entre les deux. Pendant qu'elle est ouverte, la page derrière ne défile pas.
+/* La feuille : un <dialog> modal posé en bas, qui laisse voir le haut du chemin (118 px, comme la maquette) ; l'en-tête reste en place, le contenu défile dessous. Pendant qu'elle est ouverte, la page derrière ne défile pas.
    Le voile est --k-voile : un navigateur trop ancien pour hériter des variables jusqu'au ::backdrop n'en montre pas, la feuille marche quand même. */
 .guide-feuille[open] {
   display: flex; flex-direction: column;
@@ -427,9 +426,8 @@ body:has(.guide-feuille[open]) { overflow: hidden; }
 }
 .guide-croix:focus-visible { outline: 2px solid var(--k-id); outline-offset: 2px; }
 
-.guide-defile { flex: 1 1 auto; min-height: 0; padding: 0 20px 20px; overflow-y: auto; overscroll-behavior: contain; }
-/* Sans « C'est parti » en bas (la relecture), le contenu respecte lui-même la zone sûre. */
-.guide-feuille:not(:has(.guide-pied)) .guide-defile { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+/* Le contenu respecte lui-même la zone sûre en bas : rien d'autre sous lui. */
+.guide-defile { flex: 1 1 auto; min-height: 0; padding: 0 20px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
 .guide-bloc { margin-top: 22px; }
 .guide-bloc-titre { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 900 22px/1.2 var(--k-police); color: var(--k-texte); }
 .guide-icone { display: inline-flex; flex: none; color: var(--k-id-texte); }
@@ -443,9 +441,6 @@ body:has(.guide-feuille[open]) { overflow: hidden; }
 .guide-fr { font: var(--k-t-courant); color: var(--k-texte2); }
 /* Le lien vers le poomsae a l'habit du lien Lexique (.acc-lexique) ; ici seulement la place qui lui manque. */
 .guide-lien { margin-top: 22px; }
-
-.guide-pied { flex: none; padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); background: var(--k-fond); border-top: 2px solid var(--k-surface); }
-.guide-pied .bouton { width: 100%; }
 
 .lecon-tete { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
 .lecon-tete .barre { flex: 1; }
@@ -636,8 +631,35 @@ p.geste-fr { margin: 4px 0 0; }
 }
 .lien-retour a:focus-visible { outline: 2px solid var(--k-id); outline-offset: 2px; }
 
-.lex-sous-titre { margin: -4px 0 8px; color: var(--k-texte2); font: 800 15px/1.3 var(--k-police); }
-.lex-groupe h3, .img-famille h3, #sources h3, .reglage h3 { margin: 24px 0 8px; font: 900 16px/1 var(--k-police); letter-spacing: .06em; text-transform: uppercase; color: var(--k-texte); }
+.lex-sous-titre { flex-basis: 100%; margin: 0; color: var(--k-texte2); font: 800 15px/1.3 var(--k-police); }
+#sources h3, .reglage h3 { margin: 24px 0 8px; font: 900 16px/1 var(--k-police); letter-spacing: .06em; text-transform: uppercase; color: var(--k-texte); }
+
+/* Les menus déroulants du Lexique et du Lexique en images (v9) : un <details> natif par catégorie, fermé à l'ouverture. Le summary est une
+   ligne en relief (le habit des boutons : trait de 2 px, 5 px en bas), le titre et son nombre à gauche, le chevron à droite. Le marqueur
+   natif est masqué (list-style, puis ::-webkit-details-marker pour Safari, qui sinon en dessine deux). Le chevron est une équerre de
+   bordure qui tourne à l'ouverture ; en mouvement réduit elle change d'état sans tourner doucement. */
+.menu { margin-bottom: 10px; }
+.menu-resume {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  box-sizing: border-box; min-height: 52px; padding: 8px 16px; list-style: none; cursor: pointer;
+  background: var(--k-fond); border: 2px solid var(--k-trait); border-bottom-width: 5px; border-radius: var(--k-rayon-tuile);
+}
+.menu-resume::-webkit-details-marker { display: none; }
+.menu-resume::after {
+  content: ""; flex: none; width: 9px; height: 9px; margin: -4px 4px 0 0;
+  border-right: 3px solid var(--k-texte2); border-bottom: 3px solid var(--k-texte2); border-radius: 2px;
+  transform: rotate(45deg); transition: transform .18s ease;
+}
+.menu[open] > .menu-resume::after { margin: 4px 4px 0 0; transform: rotate(225deg); }
+.menu-resume:focus-visible { outline: 2px solid var(--k-id); outline-offset: 2px; }
+.menu-texte { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
+.menu-texte h3 { margin: 0; font: 900 16px/1.25 var(--k-police); letter-spacing: .06em; text-transform: uppercase; color: var(--k-texte); overflow-wrap: anywhere; }
+.menu-nombre { font: 800 15px/1.25 var(--k-police); color: var(--k-texte2); }
+.menu-resume + * { margin-top: 10px; }
+.menu .lex-liste, .menu .img-bientot { padding: 0 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .menu-resume::after { transition: none; }
+}
 
 .reglage { margin-bottom: 12px; padding: 4px 16px 16px; background: var(--k-fond); border: 2px solid var(--k-trait); border-bottom-width: 5px; border-radius: var(--k-rayon-carte); }
 .reglage h3 { margin-top: 12px; }
@@ -690,6 +712,16 @@ p.geste-fr { margin: 4px 0 0; }
 #images svg .hd { fill: var(--k-fond); stroke: var(--k-texte); stroke-width: 3; }
 #images svg .footl { fill: var(--k-gauche); opacity: .85; }
 #images svg .footr { fill: var(--k-droite); opacity: .85; }
+/* Lot I2a : les gestes animés sont dessinés par renderScene comme dans la leçon : la grille du sol, les barres du dojang et la flèche du regard
+   (allumée quand la tête tourne) en plus du bonhomme. Mêmes règles que « :is(#poomsae, #lecon) svg », répétées pour #images. */
+#images svg .grid { stroke: var(--k-tapis-grille); stroke-width: 1; }
+#images svg .mark { stroke: var(--k-marque); stroke-linecap: round; fill: none; }
+#images svg .gz { stroke: var(--k-texte); stroke-width: 2; stroke-dasharray: 6 6; opacity: .3; fill: none; }
+#images svg .gz.on { opacity: .85; stroke-width: 3; }
+#images svg .gzh { fill: var(--k-texte); opacity: .3; }
+#images svg .gzh.on { opacity: .85; }
+/* renderScene dessine aussi le pied fantôme quand un pas se pose (sans règle, il sort noir) : ici on ne le montre pas, le geste suffit. */
+#images svg :is(.ghostl, .ghostr) { display: none; }
 .img-fiche { margin-bottom: 12px; padding: 12px; background: var(--k-fond); border: 2px solid var(--k-trait); border-bottom-width: 5px; border-radius: var(--k-rayon-carte); }
 .img-nom { margin: 0; font: 900 19px/1.25 var(--k-police); color: var(--k-texte); overflow-wrap: anywhere; }
 .img-definition { margin: 2px 0 10px; font: 800 16px/1.3 var(--k-police); color: var(--k-texte2); overflow-wrap: anywhere; }
@@ -700,6 +732,7 @@ p.geste-fr { margin: 4px 0 0; }
 .img-vue figcaption { font: 800 15px/1.3 var(--k-police); color: var(--k-texte2); text-align: center; }
 .img-note { display: block; font-size: 14px; }
 .img-mention { margin: 8px 0 0; font: 800 15px/1.35 var(--k-police); color: var(--k-texte2); }
+.img-fiche .geste-tapis { margin-bottom: 0; }
 .img-bientot { margin: 0 0 12px; font: 800 16px/1.3 var(--k-police); color: var(--k-texte2); }
 
 /* Sources : les documents en une carte de lignes, les doutes en cartes numérotées (le numéro est celui de li.value, dans la marge). */

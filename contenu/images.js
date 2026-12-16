@@ -1,7 +1,11 @@
-// Kihapp, contenu/images.js (lots I1 et I1b) : le lexique en images, les six positions de la grille du club.
+// Kihapp, contenu/images.js (lots I1, I1b et I2a) : le lexique en images, les six positions de la grille du club et cinq gestes animés.
 // Données pures : les familles, leurs fiches et la pose du bonhomme de chaque fiche. Une fiche ne porte AUCUN texte de mot :
 // elle cite un id de vocabulaire.js, et l'écran en tire le nom (fftda) et la définition (fr). Le personnage est celui de
 // l'onglet Poomsae (animation/*), jamais une image d'Internet.
+//
+// Les gestes (I2a) : une fiche de geste cite en plus l'id d'un mouvement de Taegeuk Il Jang (« t1-01 »), que ecrans/gestes.js rejoue
+// en boucle, tel quel, avec son « Rejouer ». Les gestes de la grille pas encore animés (comparés à la vidéo du Kukkiwon d'abord) ne
+// sont que nommés, dans `bientot` de leur famille, par id de vocabulaire.
 //
 // Une pose est une frame (pieds, bassin, poings, cap) que animation/geometrie.js sait mettre en articulations. Toutes regardent
 // vers l'avant de la vue (th = 0), sauf Kyorugui Jounbi dont le buste est tourné de 40° :
@@ -22,7 +26,7 @@ export const LEGENDE_FACE = 'De face';
 export const LEGENDE_TROIS_QUARTS = 'De trois quarts';
 export const LEGENDE_DESSUS = 'De dessus';
 export const MENTION_BRAS = 'Bras : à faire valider par ton professeur.';
-export const MENTION_BIENTOT = 'Bientôt, en petites animations.';
+export const MENTION_PAS_COMPRIS = 'Tiré du Taegeuk Il Jang : le pas du poomsae est compris.';
 
 // Sous la vue de dessus de deux fiches : ce que le trait des épaules permet de lire.
 const NOTE_JOUNBI = "Un pied d'écart";
@@ -118,15 +122,22 @@ export const POSES = {
   'ap-koubi-seugui': ramenerDeFace(poseFinale('t1-05')),
 };
 
-// Une fiche : { mot, troisQuarts, brasAValider, noteDessus }. `mot` est l'id de vocabulaire.js. `troisQuarts` : la vue « De face » est prise de
+// Une fiche de position : { mot, troisQuarts, brasAValider, noteDessus }. `mot` est l'id de vocabulaire.js. `troisQuarts` : la vue « De face » est prise de
 // trois quarts (Kyorugui Jounbi seul). `noteDessus` : la ligne sous la légende de la vue de dessus, ou null.
 const fiche = (mot, { troisQuarts = false, brasAValider = false, noteDessus = null } = {}) => ({ mot, troisQuarts, brasAValider, noteDessus });
 
-// Les quatre familles de la grille, dans l'ordre. Dans ce lot seules les Positions ont des fiches, dans l'ordre de la grille.
+// Une fiche de geste : { mot, geste, pasCompris }. `geste` est l'id du mouvement d'Il Jang (taegeuk_il_jang.js). `pasCompris` : le mouvement
+// du poomsae est un geste suivi d'un pas (Montong Jileugui, Ap Tchagui), la fiche le dit en une ligne.
+const ficheGeste = (mot, geste, pasCompris = false) => ({ mot, geste, pasCompris });
+
+// Les quatre familles de la grille, dans l'ordre. `singulier` : le nom d'une fiche seule dans le résumé du menu (« 1 coup de poing »,
+// le pluriel est le titre en minuscules). `bientot` : les ids de vocabulaire des gestes de la grille pas encore animés.
 export const FAMILLES = [
   {
     id: 'positions',
     titre: 'Positions',
+    singulier: 'position',
+    bientot: [],
     fiches: [
       fiche('tchaliot-seugui', { brasAValider: true }),
       fiche('jounbi-seugui', { noteDessus: NOTE_JOUNBI }),
@@ -136,14 +147,54 @@ export const FAMILLES = [
       fiche('ap-koubi-seugui'),
     ],
   },
-  { id: 'blocages', titre: 'Blocages', fiches: [] },
-  { id: 'coups-de-poing', titre: 'Coups de poing', fiches: [] },
-  { id: 'coups-de-pied', titre: 'Coups de pied', fiches: [] },
+  {
+    id: 'blocages',
+    titre: 'Blocages',
+    singulier: 'blocage',
+    bientot: [],
+    fiches: [ficheGeste('ale-maki', 't1-01'), ficheGeste('montong-an-maki', 't1-07'), ficheGeste('eulgoul-maki', 't1-13')],
+  },
+  {
+    id: 'coups-de-poing',
+    titre: 'Coups de poing',
+    singulier: 'coup de poing',
+    bientot: ['ale-jileugui', 'eulgoul-jileugui'],
+    fiches: [ficheGeste('montong-jileugui', 't1-02', true)],
+  },
+  {
+    id: 'coups-de-pied',
+    titre: 'Coups de pied',
+    singulier: 'coup de pied',
+    bientot: ['bandal-tchagui', 'nelyeu-tchagui', 'mireu-tchagui'],
+    fiches: [ficheGeste('ap-tchagui', 't1-14', true)],
+  },
 ];
 
-/** Le mot de vocabulaire d'une fiche : son nom est mot.fftda, sa définition mot.fr. */
-export function motDeLaFiche(f) {
-  const mot = VOCABULAIRE.find((m) => m.id === f.mot);
-  if (mot === undefined) throw new Error(`images : « ${f.mot} » n'est pas un id de vocabulaire`);
+const motDeLId = (id) => {
+  const mot = VOCABULAIRE.find((m) => m.id === id);
+  if (mot === undefined) throw new Error(`images : « ${id} » n'est pas un id de vocabulaire`);
   return mot;
+};
+
+/** Le mot de vocabulaire d'une fiche : son nom est mot.fftda, sa définition mot.fr. */
+export const motDeLaFiche = (f) => motDeLId(f.mot);
+
+/** Le résumé du menu d'une famille : « 6 positions », « 3 blocages », « 1 coup de poing ». */
+export const nombreDeFiches = (f) => `${f.fiches.length} ${f.fiches.length > 1 ? f.titre.toLowerCase() : f.singulier}`;
+
+/**
+ * La ligne « Bientôt : … » sous les fiches d'une famille incomplète, ou null si elle est complète. Les noms viennent du vocabulaire.
+ * À trois noms ou plus qui finissent par le même mot (les trois Tchagui), ce mot n'est dit qu'une fois, à la fin :
+ * « Bandal, Nelyeu et Mireu Tchagui ». Sinon les noms entiers se suivent : « Ale Jileugui, Eulgoul Jileugui ».
+ */
+export function ligneBientot(f) {
+  if (f.bientot.length === 0) return null;
+  const noms = f.bientot.map((id) => motDeLId(id).fftda);
+  const mots = noms.map((n) => n.split(' '));
+  const fin = mots[0].at(-1);
+  if (noms.length >= 3 && mots.every((m) => m.length === 2 && m[1] === fin)) {
+    const debuts = mots.map((m) => m[0]);
+    return `Bientôt : ${debuts.slice(0, -1).join(', ')} et ${debuts.at(-1)} ${fin}.`;
+  }
+  return `Bientôt : ${noms.join(', ')}.`;
 }

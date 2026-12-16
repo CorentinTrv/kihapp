@@ -92,8 +92,11 @@ function boutonRejouer() {
 /**
  * Le geste du cadre de G1 : un tapis qui porte le cadre animé et son bouton « Rejouer ».
  * Rend { tapis, arreter } : `tapis` est à poser dans la page, `arreter` coupe la boucle.
+ * `nom` est le nom accessible du cadre : en G1 il ne donne pas la réponse, le Lexique en images y met le nom du geste.
+ * La boucle ne sait pas qu'un menu <details> fermé la cache : qui la range dans un menu en retire le cadre à la fermeture, et elle s'éteint
+ * d'elle-même (cadre hors de la page, voir tick ; ecrans/images.js).
  */
-export function cadreEnBoucle(id) {
+export function cadreEnBoucle(id, nom = 'Le geste à reconnaître') {
   const m = mouvementDe(id);
   const fin = m.t1 - AVANT_T1;
   const duree = fin - m.t0;
@@ -101,7 +104,7 @@ export function cadreEnBoucle(id) {
   const reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cadre = creer('span', 'geste-image geste-cadre');
   cadre.setAttribute('role', 'img');
-  cadre.setAttribute('aria-label', reduit ? 'Le geste à reconnaître' : 'Le geste à reconnaître, en boucle');
+  cadre.setAttribute('aria-label', reduit ? nom : `${nom}, en boucle`);
   const bouton = boutonRejouer();
   const tapis = creer('div', 'geste-tapis');
   tapis.append(cadre, bouton);

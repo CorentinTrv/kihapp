@@ -22,7 +22,8 @@
 // 27/10/2026 : v5, le guide d'unité (feuille Pour retenir, Phrases clés, Au dojang, bouton « Guide » de la bannière).
 // 28/10/2026 : v6, les erreurs notées par le jury (contenu/erreurs.js, quatre sources neuves, bloc « Ce que le jury regarde » du guide Taegueug).
 // 16/12/2026 : v8, l'onglet Réviser (Passage ceinture jaune, Lexique, Lexique en images, Sources et doutes) ; Moi ne garde que les réglages.
-const CACHE_NAME = 'kihapp-v8';
+// 16/12/2026 : v9, le Lexique et le Lexique en images en menus déroulants ; le code du guide ouvert au premier toucher (mort depuis la v7) retiré.
+const CACHE_NAME = 'kihapp-v9';
 
 // ---- DEBUT bloc pur ----
 // Pas d'accès à self ici : sw_test.js extrait ce bloc du texte de ce fichier et
@@ -72,7 +73,6 @@ const FICHIERS_COQUILLE = [
   './moteur/dictee_plan.js',
   './moteur/duree.js',
   './moteur/exercices.js',
-  './moteur/guides_vus.js',
   './moteur/lecon_composer.js',
   './moteur/leitner.js',
   './moteur/parcours_logique.js',
