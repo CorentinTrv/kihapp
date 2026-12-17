@@ -1,6 +1,7 @@
 // Kihapp, ecrans/accueil.js (lot K6, refait au lot R7b d'après E2-Accueil) : l'écran #accueil.
 // La barre du haut (la série), la bannière de l'unité en cours, le chemin (un rond par
-// unité : coche si finie, étoile si ouverte, cadenas si fermée, Ti à côté de la courante,
+// unité : coche si finie, étoile si ouverte, cadenas si fermée (étoile en mandarine douce si « Tout ouvrir » l'a rendue
+// accessible sans que le parcours l'ait ouverte), Ti à côté de la courante,
 // une barre de progression), « Réviser », « Mes points faibles », la série et « J'étais au
 // cours ». La barre du haut (la ceinture) et sa mise en page sont du HTML
 // fixe (index.html) ; les ronds sont dessinés par le CSS.
@@ -52,10 +53,10 @@ function boutonGuide(unite, classe) {
 // Une unité complète : au moins un élément interrogeable, tous acquis.
 const estFinie = (unite) => unite.total > 0 && unite.acquis === unite.total;
 
-// Le rond de l'unité : cadenas si fermée, coche si finie, étoile sinon (le CSS donne les couleurs et la taille).
+// Le rond de l'unité : cadenas si inaccessible, coche si finie, étoile sinon (le CSS donne les couleurs et la taille).
 function rondUnite(unite) {
   const rond = creer('span', 'unite-rond');
-  if (!unite.ouverte) {
+  if (!unite.accessible) {
     const cadenas = creer('span', 'cadenas');
     cadenas.innerHTML = CADENAS;
     rond.append(cadenas);
@@ -85,15 +86,16 @@ function etiquetteUnite(unite) {
   return etiquette;
 }
 
-// `courante` : la dernière unité ouverte, celle où l'élève en est (une seule, avec Ti à côté de son rond).
+// `courante` : la dernière unité ouverte par le parcours, celle où l'élève en est (une seule, avec Ti à côté de son rond).
+// `libre` : fermée par le parcours mais accessible parce que « Tout ouvrir » est allumé ; elle se lance comme une ouverte.
 function ligneUnite(unite, courante) {
-  const classes = ['unite', unite.ouverte ? 'ouverte' : 'fermee'];
+  const classes = ['unite', unite.ouverte ? 'ouverte' : unite.accessible ? 'libre' : 'fermee'];
   if (estFinie(unite)) classes.push('finie');
   if (courante) classes.push('courante');
   const li = creer('li', classes.join(' '));
-  // Ouverte : toute la ligne (rond et étiquette) est un seul bouton. Fermée : la même ligne, sans bouton.
+  // Accessible : toute la ligne (rond et étiquette) est un seul bouton. Fermée : la même ligne, sans bouton.
   let ligne;
-  if (unite.ouverte) {
+  if (unite.accessible) {
     ligne = creer('button', 'unite-ligne unite-bouton');
     ligne.type = 'button';
     ligne.addEventListener('click', () => lancer('unite', unite.id)); // le rond lance la leçon ; le guide a son lien au-dessus

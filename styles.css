@@ -355,6 +355,7 @@ main {
 }
 .unite.courante .unite-rond { width: 80px; height: 80px; box-shadow: 0 6px 0 var(--k-id-relief), 0 0 0 8px var(--k-id-doux); }
 .unite.fermee .unite-rond { color: var(--k-verrou-icone); background: var(--k-verrou); box-shadow: 0 6px 0 var(--k-verrou-relief); }
+.unite.libre .unite-rond { color: var(--k-id-texte); background: var(--k-id-doux); box-shadow: 0 6px 0 var(--k-id-bord); } /* accessible par « Tout ouvrir », pas conseillée : la mandarine douce, ni le cadenas ni l'orange de la courante */
 .unite-ti { display: flex; grid-column: 1; grid-row: 2; margin-right: 6px; }
 /* Le lien « Guide » d'une étape : sans fond ni trait, le livre et le mot en --k-id-texte (4,5:1 sur le fond du chemin, clair et
    sombre), sur une cible de 44 px de haut au moins. Sur une étape fermée il reste de cette couleur : seul le rond est grisé. */
@@ -476,6 +477,12 @@ body:has(.guide-feuille[open]) { overflow: hidden; }
 .reponse.juste { color: var(--k-juste-texte); background: var(--k-juste-doux); border-color: var(--k-juste); }
 .reponse.faux { color: var(--k-faux-texte); background: var(--k-faux-doux); border-color: var(--k-faux); }
 .reponse.reponse-mot { font: var(--k-t-courant); font-weight: 900; text-align: center; }
+
+/* Lot O2, la leçon à voix haute : la réponse est une carte ; les trois notes restent neutres (ni rouge, réservé à la droite, ni bleu, réservé à la gauche), la note choisie est « enfoncée » et mandarine. */
+.oral-reponse { margin: 0 0 6px; padding: 14px 18px; font: var(--k-t-mot); text-align: center; background: var(--k-fond); border: 2px solid var(--k-trait); border-radius: var(--k-rayon-carte); overflow-wrap: anywhere; }
+.oral-hangeul { display: block; margin-top: 4px; font: 800 19px/1.3 var(--k-police); color: var(--k-texte2); }
+.reponse.reponse-note { text-align: center; font: var(--k-t-courant); font-weight: 900; }
+.reponse-note[aria-pressed="true"] { color: var(--k-id-texte); background: var(--k-id-doux); border-color: var(--k-id); border-width: 2px; }
 
 /* Le bandeau de correction (KIT §5) : collé en bas de l'écran, de la largeur de la page (40 rem au plus),
    vert doux si juste, framboise doux si faux. Il porte sa propre hauteur : lecon.js la réserve en bas de
@@ -668,6 +675,24 @@ p.geste-fr { margin: 4px 0 0; }
 .reglage h3 { margin-top: 12px; }
 .reglage p { margin: 0 0 8px; }
 .reglage-aide { display: block; margin: 0 0 8px; color: var(--k-texte2); font: 800 15px/1.4 var(--k-police); }
+/* « Tout ouvrir » : le titre à gauche, l'interrupteur à droite (cible de 60 x 44 px, la piste dessinée de 52 x 32 px dedans). */
+.reglage-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.reglage-ligne h3 { margin-bottom: 4px; }
+.interrupteur { position: relative; flex: none; width: 60px; height: var(--k-tactile); padding: 0; background: none; border: 0; border-radius: 22px; cursor: pointer; }
+.interrupteur::before {
+  content: ""; position: absolute; top: 6px; left: 4px; box-sizing: border-box; width: 52px; height: 32px;
+  background: var(--k-verrou); border: 2px solid var(--k-trait); border-radius: 16px; transition: background-color .15s ease, border-color .15s ease;
+}
+.interrupteur::after {
+  content: ""; position: absolute; top: 12px; left: 10px; width: 20px; height: 20px;
+  background: var(--k-verrou-icone); border-radius: 50%; transition: transform .15s ease, background-color .15s ease;
+}
+.interrupteur[aria-checked="true"]::before { background: var(--k-id); border-color: var(--k-id-relief); }
+.interrupteur[aria-checked="true"]::after { background: var(--k-id-sur); transform: translateX(20px); }
+.interrupteur:focus-visible { outline: 2px solid var(--k-id); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .interrupteur::before, .interrupteur::after { transition: none; }
+}
 .reglage-retour { margin: 8px 0 0; font-weight: 900; }
 .reglage-retour:empty { margin: 0; }
 .reglage .bouton { width: 100%; }

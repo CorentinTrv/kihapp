@@ -12,7 +12,7 @@ const BOITE_FRAGILE_MAX = 2;
 const MAX_POINTS_FAIBLES = 10;
 
 /**
- * Une ligne par unité, dans l'ordre : { id, titre, total, acquis, ouverte }, plus `sousTitre` et `horsGrille`
+ * Une ligne par unité, dans l'ordre : { id, titre, total, acquis, ouverte, accessible }, plus `sousTitre` et `horsGrille`
  * quand l'unité en a (« Hors grille du club » et `horsGrille: true` pour l'unité 8).
  * total : éléments interrogeables (exercice: true) ; acquis : ceux en boîte 2
  * ou plus. La 1re unité est toujours ouverte ; une autre s'ouvre quand la
@@ -21,6 +21,10 @@ const MAX_POINTS_FAIBLES = 10;
  * du contenu neuf fait baisser le pourcentage de la précédente. Le 80 % se
  * mesure toujours sur l'unité d'avant. Une unité sans élément interrogeable
  * n'ouvre rien (0 sur 0 n'est pas une réussite).
+ *
+ * `ouverte` est le parcours conseillé (c'est lui que uniteEnCours lit). `accessible` dit si l'élève peut lancer l'unité : vrai si elle
+ * est ouverte, ou pour toutes les unités quand le réglage « Tout ouvrir » est allumé (`etat.reglages.toutOuvrir === true` ; absent
+ * ou faux, `accessible` suit `ouverte`). Allumer le réglage ne change donc jamais l'unité en cours.
  *
  * Deux chaînes de franchissement tournent côte à côte et `ouverte` est vraie si l'une des deux ouvre l'unité (ou si elle est
  * commencée) : celle d'aujourd'hui, et celle de la composition d'AVANT le complément 3 du lot grille du club (un mot compte pour
@@ -33,6 +37,7 @@ const MAX_POINTS_FAIBLES = 10;
  * commencée, se refermerait quand du contenu neuf fait baisser son pourcentage (Salle 7 sur 7 devenue 7 sur 10).
  */
 export function etatUnites(etat, vocabulaire, unites) {
+  const toutOuvrir = etat.reglages?.toutOuvrir === true;
   const acquisParmi = (ids) => ids.filter((id) => (etat.elements[id]?.b ?? 0) >= BOITE_ACQUISE).length;
   const franchie = (ouverte, ids) => ouverte && ids.length > 0 && acquisParmi(ids) / ids.length >= SEUIL_OUVERTURE;
   let precedenteFranchie = true; // chaîne d'aujourd'hui ; sert de « ouverte » à la 1re unité
@@ -50,7 +55,7 @@ export function etatUnites(etat, vocabulaire, unites) {
     const ouverte = ouverteAujourdhui || ouverteAvant;
     precedenteFranchie = franchie(ouverteAujourdhui, pourLeSeuil);
     precedenteFranchieAvant = franchie(ouverteAvant, pourLeSeuilAvant);
-    return { id: unite.id, titre: unite.titre, ...(unite.sousTitre ? { sousTitre: unite.sousTitre } : {}), ...(unite.horsGrille ? { horsGrille: true } : {}), total: ids.length, acquis, ouverte };
+    return { id: unite.id, titre: unite.titre, ...(unite.sousTitre ? { sousTitre: unite.sousTitre } : {}), ...(unite.horsGrille ? { horsGrille: true } : {}), total: ids.length, acquis, ouverte, accessible: ouverte || toutOuvrir };
   });
 }
 

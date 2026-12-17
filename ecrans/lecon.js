@@ -4,13 +4,22 @@
 // Depuis K19b l'écran montre aussi les exercices de gestes (G1 à G4, voir gestes.js) :
 // la boucle animée de G1 (avec son bouton Rejouer), les images fixes de G4 et G2, la
 // remise en ordre de G3 (quatre places en colonne, une tuile avec son nom par geste).
+// Depuis le lot O2 il montre aussi les exercices oraux (O1, O2 : un mot en boîte 3 ou plus) : la question, un seul bouton
+// « Voir la réponse », puis la réponse et trois notes (« Je savais », « J'ai hésité », « Je ne savais pas ») l'une sous
+// l'autre. La note suit le même chemin d'écriture que les choix multiples, puis l'exercice suivant s'affiche tout de suite :
+// la réponse vient d'être lue, un bandeau de correction n'apprendrait rien. La réponse n'est dans la page qu'après
+// « Voir la réponse » ; un toucher arrivé moins de 300 ms après l'affichage de la question ou de la réponse est ignoré, et
+// il l'est aussi sur l'exercice qui SUIT un oral, de n'importe quel type : ses boutons arrivent sous le doigt qui vient de noter
+// (un double toucher ne note pas l'exercice sous le doigt). La page revient en haut à ce moment-là.
 //
 // L'ordre est ce qui compte (un banc Chromium le garde) :
 //   1. au premier toucher, TOUS les boutons se désactivent (un double toucher ne
 //      compte qu'une fois : noterReponse refuse aussi un second appel) ;
 //   2. noterReponse met la leçon à jour ;
-//   3. enregistrer(...) tout de suite : un iPhone peut tuer la PWA sans prévenir ;
-//   4. la correction s'affiche (le bandeau, Ti, la réserve de place en bas).
+//   3. enregistrer(...) tout de suite : un iPhone peut tuer la PWA sans prévenir. La leçon n'écrit que le mot qu'elle
+//      vient de changer, posé sur l'état courant (moteur/fusion_lecon.js) : un examen blanc ou un record écrit pendant
+//      qu'elle était laissée ouverte n'est jamais effacé ;
+//   4. la correction s'affiche (le bandeau, Ti, la réserve de place en bas) ; pour un oral, l'exercice suivant.
 // Après le dernier exercice (les rattrapages sont ajoutés en fin de leçon par
 // noterReponse, donc le total peut grandir), le jour est marqué et l'écran de
 // fin s'ouvre.
@@ -20,9 +29,11 @@
 
 import { VOCABULAIRE } from '../contenu/vocabulaire.js';
 import { noterReponse } from '../moteur/exercices.js';
+import { fusionnerLecon } from '../moteur/fusion_lecon.js';
+import { tropTotPourSuivant } from './examen_blanc.js';
 import { blocNom, boutonImage, boutonNom, boutonOrdre, cadreEnBoucle, imageDuGeste, nomDuMouvement } from './gestes.js';
 import { svgTi } from './ti.js';
-import { creer, enregistrer, estNouveauDansLaLecon, leconCourante, quitterLecon, terminerLecon } from './session.js';
+import { creer, enregistrer, estNouveauDansLaLecon, etatCourant, leconCourante, quitterLecon, terminerLecon } from './session.js';
 
 // Les exercices d'écoute (V3, V4) n'existent pas sans son : ils n'ont pas de consigne ici.
 const CONSIGNES = {
@@ -32,7 +43,15 @@ const CONSIGNES = {
   G4: 'Quelle image montre ce geste ?',
   G2: 'Après ce geste, lequel ?',
   G3: "Remets ces gestes dans l'ordre",
+  O1: 'Dis ce que ça veut dire, à voix haute',
+  O2: 'Dis-le en coréen, à voix haute',
 };
+// Les trois notes d'un oral, dans l'ordre de l'écran : la valeur est celle de noterReponse (2 savais, 1 hésité, 0 pas su).
+const NOTES = [
+  { note: 2, texte: 'Je savais' },
+  { note: 1, texte: "J'ai hésité" },
+  { note: 0, texte: 'Je ne savais pas' },
+];
 
 let racineBranchee = null;
 let affichee = null; // la leçon dont on montre un exercice
@@ -40,11 +59,13 @@ let index = 0; // l'exercice montré
 let arretBoucle = null; // coupe la boucle animée de l'exercice montré (G1)
 let imagesOrdre = []; // G3 : une tuile par choix, dans l'ordre de exercice.choix
 let rangees = []; // G3 : les index de exercice.choix rangés dans la ligne, dans l'ordre touché
+let depuis = null; // l'heure (performance.now) où s'est affiché une question orale, sa réponse, ou l'exercice qui suit un oral ; null sinon
 
 const TAILLE_TI = 72;
 
 const hangeulDe = (id) => VOCABULAIRE.find((e) => e.id === id).hangeul;
 const estGeste = (exercice) => exercice.type.startsWith('G');
+const estOral = (exercice) => exercice.type.startsWith('O');
 // Les réponses à indexer par exercice.choix (hors G3, dont les images bougent entre la ligne et le bas).
 const boutonsDeReponse = (racine) => [...racine.querySelectorAll('#lecon-choix button')];
 // « Rejouer » n'est pas une réponse : il reste actif pendant la correction (on peut revoir le geste).
@@ -124,15 +145,18 @@ function corriger(racine, lecon, exercice) {
   majProgression(racine, lecon, exercice);
 }
 
+// `choix` : l'index touché (ou la suite d'un G3), ou la note d'un oral (2, 1, 0).
 function toucher(racine, choix) {
   const lecon = leconCourante();
   const exercice = lecon?.exercices[index];
-  if (!exercice || exercice.repondu) return;
+  if (!exercice || exercice.repondu || tropTotPourSuivant(depuis, performance.now())) return;
   for (const b of tousLesBoutons(racine)) b.disabled = true;
+  const avantReponse = lecon.etat;
   noterReponse(lecon, index, choix);
   exercice.choisi = choix;
-  enregistrer(lecon.etat);
-  corriger(racine, lecon, exercice);
+  enregistrer(fusionnerLecon(etatCourant(), avantReponse, lecon.etat));
+  if (estOral(exercice)) avancer(racine, lecon);
+  else corriger(racine, lecon, exercice);
 }
 
 // G3 : les quatre places numérotées en colonne, puis la réserve en grille 2 x 2. Chaque tuile a sa place dans la
@@ -159,7 +183,7 @@ function dessinerOrdre(racine) {
 // Toucher une tuile la range ; toucher une tuile rangée la remet dans la réserve (tant que la réponse n'est pas vérifiée).
 function deplacerImage(racine, i) {
   const exercice = leconCourante()?.exercices[index];
-  if (!exercice || exercice.repondu) return;
+  if (!exercice || exercice.repondu || tropTotPourSuivant(depuis, performance.now())) return;
   rangees = rangees.includes(i) ? rangees.filter((x) => x !== i) : [...rangees, i];
   dessinerOrdre(racine);
   imagesOrdre[i].focus(); // la tuile a changé de place dans la page : le clavier ne la perd pas
@@ -222,8 +246,63 @@ function afficherMot(racine, exercice) {
   })));
 }
 
+// Oral : la réponse (en role="status", elle prend le focus : un lecteur d'écran la lit), puis les trois notes l'une sous l'autre.
+// Un oral déjà noté (garde défensive : la note fait passer à l'exercice suivant, aucun chemin de l'app n'y ramène aujourd'hui)
+// les montre désactivées, la note choisie en aria-pressed, et « Continuer » : jamais corrigerChoix, qui chercherait un `bonne` absent.
+function montrerNotes(racine, exercice) {
+  const reponse = creer('p', 'oral-reponse');
+  reponse.setAttribute('role', 'status');
+  reponse.tabIndex = -1;
+  reponse.append(exercice.reponse);
+  if (exercice.type === 'O2') {
+    const hangeul = creer('span', 'oral-hangeul', exercice.hangeul);
+    hangeul.lang = 'ko';
+    reponse.append(' ', hangeul);
+  }
+  const notes = NOTES.map(({ note, texte }) => {
+    const b = creer('button', 'reponse reponse-note', texte);
+    b.type = 'button';
+    b.addEventListener('click', () => toucher(racine, note));
+    if (exercice.repondu) {
+      b.disabled = true;
+      b.setAttribute('aria-pressed', String(exercice.note === note));
+    }
+    return b;
+  });
+  const choix = racine.querySelector('#lecon-choix');
+  choix.replaceChildren(reponse, ...notes);
+  depuis = performance.now();
+  if (!exercice.repondu) {
+    reponse.focus({ preventScroll: true });
+    return;
+  }
+  const suite = creer('button', 'bouton principal', 'Continuer');
+  suite.type = 'button';
+  suite.addEventListener('click', () => continuer(racine));
+  choix.append(suite);
+  suite.focus({ preventScroll: true });
+}
+
+function afficherOral(racine, exercice) {
+  racine.querySelector('#lecon-question').textContent = exercice.question;
+  racine.querySelector('#lecon-hangeul').textContent = exercice.type === 'O1' ? exercice.hangeul : ''; // en O2 le hangeul est la réponse
+  if (exercice.repondu) {
+    montrerNotes(racine, exercice);
+    return;
+  }
+  const voir = creer('button', 'bouton principal', 'Voir la réponse');
+  voir.type = 'button';
+  voir.addEventListener('click', () => {
+    if (!tropTotPourSuivant(depuis, performance.now())) montrerNotes(racine, exercice); // sinon : un double toucher
+  });
+  racine.querySelector('#lecon-choix').replaceChildren(voir);
+  depuis = performance.now();
+  voir.focus({ preventScroll: true });
+}
+
 function afficherExercice(racine, lecon) {
   arreterBoucle(); // une seule boucle à la fois, et aucune pour un exercice de mots
+  depuis = null;
   const exercice = lecon.exercices[index];
   const consigne = CONSIGNES[exercice.type];
   if (!consigne) throw new Error(`L'exercice ${exercice.type} demande le son, indisponible dans ce lot`);
@@ -246,6 +325,7 @@ function afficherExercice(racine, lecon) {
   racine.querySelector('#lecon-choix').className = 'choix';
   racine.querySelector('#lecon-verifier').hidden = true;
   if (geste) afficherGeste(racine, exercice);
+  else if (estOral(exercice)) afficherOral(racine, exercice);
   else afficherMot(racine, exercice);
   const bandeau = racine.querySelector('#lecon-correction');
   bandeau.hidden = true;
@@ -255,20 +335,32 @@ function afficherExercice(racine, lecon) {
   racine.querySelector('#lecon-continuer').hidden = true;
   reserverLaPlace(racine);
   majProgression(racine, lecon, exercice);
-  if (exercice.repondu) corriger(racine, lecon, exercice); // retour sur l'écran par la flèche arrière
+  if (exercice.repondu && !estOral(exercice)) corriger(racine, lecon, exercice); // retour sur l'écran par la flèche arrière
 }
 
-function continuer(racine) {
-  const lecon = leconCourante();
-  if (!lecon || !lecon.exercices[index].repondu) return; // double toucher sur « Continuer »
+// L'exercice suivant, ou la fin : après « Continuer » (choix, gestes), ou tout de suite après la note d'un oral.
+// Après un oral, l'exercice suivant (de tout type) ignore un toucher trop tôt (le second d'un double toucher) et s'ouvre en haut de page :
+// l'oral, avec sa carte de réponse et ses trois notes, a pu la laisser défilée.
+function avancer(racine, lecon) {
   if (index + 1 < lecon.exercices.length) {
+    const apresUnOral = estOral(lecon.exercices[index]);
     index += 1;
     afficherExercice(racine, lecon);
+    if (apresUnOral) {
+      depuis = performance.now();
+      window.scrollTo(0, 0);
+    }
     return;
   }
   arreterBoucle();
   terminerLecon();
   location.hash = '#fin';
+}
+
+function continuer(racine) {
+  const lecon = leconCourante();
+  if (!lecon || !lecon.exercices[index].repondu) return; // double toucher sur « Continuer »
+  avancer(racine, lecon);
 }
 
 function brancher(racine) {

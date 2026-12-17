@@ -26,7 +26,8 @@
 // 16/12/2026 : v10, l'onglet Défis (Chrono 60 secondes et Sans-faute, records et médailles, moteur/defi.js) ; l'état passe au schéma 2.
 // 16/12/2026 : v11, le Défi du jour, le partage d'un score et d'un lien qui rejoue la même série (moteur/defi_lien.js) ; « Sur quoi ? » passe au-dessus des cartes.
 // 16/12/2026 : v12, l'examen blanc de lexique (deux départs, « Sur ce que j'ai vu » et « Comme le jour J », notation sur 10) ; l'état passe au schéma 3.
-const CACHE_NAME = 'kihapp-v12';
+// 16/12/2026 : v13, les leçons à voix haute à partir de la boîte 3 (« Voir la réponse », puis « Je savais », « J'ai hésité », « Je ne savais pas »), le réglage « Tout ouvrir », la leçon qui n'écrase plus un examen blanc.
+const CACHE_NAME = 'kihapp-v13';
 
 // ---- DEBUT bloc pur ----
 // Pas d'accès à self ici : sw_test.js extrait ce bloc du texte de ce fichier et
@@ -83,6 +84,7 @@ const FICHIERS_COQUILLE = [
   './moteur/duree.js',
   './moteur/examen_blanc.js',
   './moteur/exercices.js',
+  './moteur/fusion_lecon.js',
   './moteur/lecon_composer.js',
   './moteur/leitner.js',
   './moteur/parcours_logique.js',

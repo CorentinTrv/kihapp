@@ -1,6 +1,6 @@
 // Kihapp, ecrans/reglages.js (lot K9) : l'écran #reglages.
 // Copier mon code, coller un code (avec confirmation avant de remplacer), le
-// rythme de dictée par défaut, le stockage protégé, la version servie.
+// rythme de dictée par défaut, « Tout ouvrir » (lot U1), le stockage protégé, la version servie.
 //
 // afficherReglages(racine) est appelé à chaque affichage : l'écran repart propre
 // (zone de collage vidée, confirmation cachée). Les gestes sont branchés une
@@ -116,6 +116,19 @@ function choisirLeRythme(racine, rythme) {
   marquerLeRythme(racine);
 }
 
+// « Tout ouvrir » (lot U1) : un interrupteur, éteint par défaut (absent vaut faux). Allumé, l'accueil rend toutes les unités
+// accessibles ; le parcours conseillé ne bouge pas (moteur/parcours_logique.js).
+function marquerToutOuvrir(racine) {
+  racine.querySelector('#reg-tout-ouvrir').setAttribute('aria-checked', String(etatCourant().reglages?.toutOuvrir === true));
+}
+
+function basculerToutOuvrir(racine) {
+  const etat = etatCourant();
+  const toutOuvrir = etat.reglages?.toutOuvrir !== true;
+  enregistrer({ ...etat, reglages: { ...etat.reglages, toutOuvrir } });
+  marquerToutOuvrir(racine);
+}
+
 async function texteStockage() {
   if (!navigator.storage?.persisted) return INCONNU;
   try {
@@ -154,6 +167,7 @@ function brancher(racine) {
   for (const b of racine.querySelectorAll('[data-rythme]')) {
     b.addEventListener('click', () => choisirLeRythme(racine, Number(b.dataset.rythme)));
   }
+  racine.querySelector('#reg-tout-ouvrir').addEventListener('click', () => basculerToutOuvrir(racine));
 }
 
 export function afficherReglages(racine) {
@@ -167,6 +181,7 @@ export function afficherReglages(racine) {
   racine.querySelector('#reg-copie').textContent = '';
   racine.querySelector('#reg-code-affiche').hidden = true;
   marquerLeRythme(racine);
+  marquerToutOuvrir(racine);
   texteStockage().then((t) => { racine.querySelector('#reg-stockage').textContent = t; });
   texteVersion().then((t) => { racine.querySelector('#reg-version').textContent = t; });
 }

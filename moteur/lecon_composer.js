@@ -11,8 +11,10 @@
 //   4. un exercice par élément ; puis un second, d'un autre type, pour les
 //      nouveaux et la boîte 1 ; puis un troisième s'il manque encore des
 //      exercices pour atteindre 10. Jamais plus de 15 au départ. Quand les types
-//      possibles sont épuisés (sans audio il n'y en a que deux), la leçon reste
-//      courte (court: true) au lieu de répéter à l'infini.
+//      possibles sont épuisés (un mot n'a que V1 et V2, le son n'y change rien), la
+//      leçon reste courte (court: true) au lieu de répéter à l'infini.
+//   Un mot en boîte 3 ou plus a un seul exercice, oral (O1 ou O2, lot O1). Les tours
+//   2 et 3 ne donnent jamais d'oral : pour un mot ils jouent la boîte 2 au plus (choix multiples).
 
 import { melanger } from "./aleatoire.js";
 import { genererExercice, typePour } from "./exercices.js";
@@ -79,11 +81,15 @@ export function composerLecon({
   for (const e of base) exercices.push(ajouter(e, typePour(e, etat.elements[e.id], audioDisponible)));
 
   // Tours suivants : second (puis troisième) exercice pour les nouveaux et la boîte 1.
+  // Pour un mot, la boîte passée à typePour ne dépasse pas 2 : sans ça le troisième tour
+  // donnerait un oral à un mot vu pour la première fois il y a deux questions. Un geste n'a
+  // jamais d'oral : il garde son échelle d'avant (G2 ou G3 au troisième tour).
+  const boiteDuTour = (e, numero) => (e.categorie === "mouvement" ? numero : Math.min(numero, 2));
   const fragiles = [...nouveaux, ...base.filter((e) => !nouveaux.includes(e) && boiteDe(e) === 1)];
   const tour = (numero) => {
     const lot = [];
     for (const e of fragiles.slice(0, MAX - exercices.length)) {
-      const type = typePour(e, { b: numero, v: vuesDe(e) }, audioDisponible, types[e.id]);
+      const type = typePour(e, { b: boiteDuTour(e, numero), v: vuesDe(e) }, audioDisponible, types[e.id]);
       if (type !== null) lot.push(ajouter(e, type));
     }
     exercices.push(...melanger(lot, alea));

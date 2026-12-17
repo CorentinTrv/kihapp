@@ -160,13 +160,15 @@ export function quitterLecon() {
 /**
  * Fin de la leçon : le jour compte, puis la leçon passe à l'écran de fin. Le jour est calculé UNE fois et gardé :
  * l'écran de fin, rouvert après minuit, parle toujours du jour que la leçon a fait compter.
+ * Le jour se pose sur l'état courant, qui porte déjà chaque mot de la leçon (écrit réponse par réponse, voir
+ * moteur/fusion_lecon.js) : relire `lecon.etat` ici effacerait ce qui a été écrit pendant que la leçon était laissée ouverte.
  */
 export function terminerLecon() {
   const { lecon, avant, debut, pauses } = courante;
   const jour = aujourdhui();
   derniere = { lecon, avant, duree: tempsAuPremierPlan(debut, Date.now(), pauses), jour };
   courante = null;
-  enregistrer(marquerJour(lecon.etat, jour, 'l'));
+  enregistrer(marquerJour(etat, jour, 'l'));
 }
 
 /** La leçon qui vient de finir : { lecon, avant, duree, jour }, ou null. */
