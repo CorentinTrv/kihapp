@@ -11,6 +11,7 @@
 // cachée comme sur #lecon et #fin, et quitter #defi, par quelque chemin que ce soit, arrête son horloge (arreterDefi).
 // E2 : #examen-blanc montre toujours son écran de départ (rien à rouvrir) ; en le quittant, oublierExamenBlanc vide ses réponses ; la barre
 // d'onglets et le bandeau de mise à jour y sont cachés comme en leçon.
+// P2 : #pret (« Prêt pour l'examen ») s'ouvre depuis le résumé de l'accueil et reste sous l'onglet Apprendre.
 // R7a : le corps de la page porte l'écran montré (data-ecran, que styles.css lit pour cacher la barre
 // d'onglets pendant une leçon et sur la fin), et la barre marque d'un aria-current l'onglet de cet écran.
 
@@ -26,6 +27,7 @@ import { afficherLecon } from "./ecrans/lecon.js";
 import { afficherLexique } from "./ecrans/lexique.js";
 import { afficherMoi } from "./ecrans/moi.js";
 import { arreterPoomsae, initialiserPoomsae } from "./ecrans/poomsae.js";
+import { afficherPret } from "./ecrans/pret.js";
 import { afficherReglages } from "./ecrans/reglages.js";
 import { leconCourante, leconTerminee } from "./ecrans/session.js";
 import { afficherSources } from "./ecrans/sources.js";
@@ -34,7 +36,7 @@ const ECRAN_PAR_DEFAUT = "accueil";
 
 // L'onglet de chaque écran de la barre ; #lecon, #fin, #defi et #defi-fin n'en ont pas (la barre y est cachée).
 const ONGLET_DE = {
-  accueil: "accueil", dictee: "accueil",
+  accueil: "accueil", dictee: "accueil", pret: "accueil",
   poomsae: "poomsae",
   defis: "defis",
   reviser: "reviser", examen: "reviser", "examen-blanc": "reviser", lexique: "reviser", images: "reviser", sources: "reviser",
@@ -62,6 +64,7 @@ function afficherEcran() {
   if (cible === "accueil") afficherAccueil(racine);
   if (cible === "lecon") afficherLecon(racine);
   if (cible === "fin") afficherFin(racine);
+  if (cible === "pret") afficherPret(racine);
   if (cible === "lexique") afficherLexique(racine);
   if (cible === "images") afficherImages(racine);
   if (cible === "moi") afficherMoi(racine);

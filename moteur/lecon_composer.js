@@ -15,6 +15,12 @@
 //      leçon reste courte (court: true) au lieu de répéter à l'infini.
 //   Un mot en boîte 3 ou plus a un seul exercice, oral (O1 ou O2, lot O1). Les tours
 //   2 et 3 ne donnent jamais d'oral : pour un mot ils jouent la boîte 2 au plus (choix multiples).
+//
+// Mode « ciblee » (lot M1, v14) : la leçon porte sur les ids donnés, ni plus ni moins (c'est la branche
+// des points faibles SANS le complément à 10) ; la case « À voix haute » de la mission du jour s'en sert.
+//
+// dusDuJour et premiersNouveaux sont exportés pour que la mission du jour (moteur/mission.js) retienne
+// EXACTEMENT les ids que la leçon lancée traitera : une seule source pour « dû » et « nouveau ».
 
 import { melanger } from "./aleatoire.js";
 import { genererExercice, typePour } from "./exercices.js";
@@ -22,11 +28,37 @@ import { estDu } from "./leitner.js";
 import { ELEMENTS } from "../contenu/elements.js";
 
 const MIN = 10;
-const MAX = 15;
-const NOUVEAUX_MAX = 4;
-const MODES = ["unite", "revision", "points-faibles"];
+/** Le plafond d'une leçon au départ (la case « Réviser » de la mission ne retient jamais plus d'ids). */
+export const MAX = 15;
+/** Combien de nouveaux au plus une leçon d'unité présente. */
+export const NOUVEAUX_MAX = 4;
+const MODES = ["unite", "revision", "points-faibles", "ciblee"];
+// Les modes dont la liste d'éléments reçue est une liste d'ids (et non le vocabulaire).
+const MODES_SUR_IDS = ["points-faibles", "ciblee"];
 
 const comparer = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+// Le tri des éléments vus : boîte croissante, puis prochaine revue, puis id.
+const parBoiteDe = (etat) => (a, b) => {
+  const ea = etat.elements[a.id];
+  const eb = etat.elements[b.id];
+  return ea.b - eb.b || comparer(ea.p, eb.p) || comparer(a.id, b.id);
+};
+
+/**
+ * Les éléments interrogeables vus et dus ce jour (revue arrivée), triés boîte, date, id. `elements` : un vocabulaire (ou
+ * déjà un cadre d'unité). Lecture seule.
+ */
+export function dusDuJour(elements, etat, jour) {
+  return elements
+    .filter((e) => e.exercice && etat.elements[e.id] !== undefined && estDu(etat.elements[e.id], jour))
+    .sort(parBoiteDe(etat));
+}
+
+/** Les NOUVEAUX_MAX premiers éléments interrogeables de l'unité jamais vus, dans l'ordre du contenu. Lecture seule. */
+export function premiersNouveaux(elements, etat, unite) {
+  return elements.filter((e) => e.exercice && e.unite === unite && etat.elements[e.id] === undefined).slice(0, NOUVEAUX_MAX);
+}
 
 /**
  * Compose une leçon. `elements` : le vocabulaire (en mode « points-faibles », la
@@ -48,21 +80,20 @@ export function composerLecon({
   if (!MODES.includes(mode)) throw new Error(`Mode de leçon inconnu : ${mode}`);
   if (mode === "unite" && unite === null) throw new Error("Le mode unité demande une unité");
 
-  const voc = mode === "points-faibles" ? ELEMENTS : elements;
+  const surIds = MODES_SUR_IDS.includes(mode);
+  const voc = surIds ? ELEMENTS : elements;
   const cadre = voc.filter((e) => e.exercice && (unite === null || e.unite === unite));
   const vu = (e) => etat.elements[e.id] !== undefined;
-  const parBoite = (a, b) => {
-    const ea = etat.elements[a.id];
-    const eb = etat.elements[b.id];
-    return ea.b - eb.b || comparer(ea.p, eb.p) || comparer(a.id, b.id);
-  };
+  const parBoite = parBoiteDe(etat);
 
-  const demandes = mode === "points-faibles" ? choisirDemandes(elements, voc) : [];
-  const dus = cadre.filter((e) => vu(e) && estDu(etat.elements[e.id], aujourdhui)).sort(parBoite);
-  const nouveaux = mode === "unite" ? cadre.filter((e) => !vu(e)).slice(0, NOUVEAUX_MAX) : [];
-  const base = (mode === "points-faibles" ? demandes : [...dus, ...nouveaux]).slice(0, MAX);
+  const demandes = surIds ? choisirDemandes(elements, voc, mode) : [];
+  if (mode === "ciblee" && demandes.length === 0) throw new Error("Une leçon ciblée demande au moins un élément");
+  const dus = dusDuJour(cadre, etat, aujourdhui);
+  const nouveaux = mode === "unite" ? premiersNouveaux(cadre, etat, unite) : [];
+  const base = (surIds ? demandes : [...dus, ...nouveaux]).slice(0, MAX);
 
-  if (base.length < MIN) {
+  // La leçon ciblée fait exactement les ids demandés : pas de complément.
+  if (mode !== "ciblee" && base.length < MIN) {
     const complement = cadre.filter((e) => vu(e) && !base.includes(e)).sort(parBoite);
     base.push(...complement.slice(0, MIN - base.length));
   }
@@ -108,10 +139,11 @@ export function composerLecon({
 }
 
 /** Les éléments demandés par leurs ids, sans doublon ni exercice faux. */
-function choisirDemandes(ids, voc) {
+function choisirDemandes(ids, voc, mode) {
+  if (!Array.isArray(ids)) throw new Error(`Le mode ${mode} demande une liste d'ids`);
   const trouves = ids.map((id) => {
     const e = voc.find((v) => v.id === id);
-    if (e === undefined) throw new Error(`Élément inconnu pour les points faibles : ${id}`);
+    if (e === undefined) throw new Error(`Élément inconnu pour le mode ${mode} : ${id}`);
     return e;
   });
   return [...new Set(trouves)].filter((e) => e.exercice);

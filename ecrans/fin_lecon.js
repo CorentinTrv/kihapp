@@ -25,7 +25,7 @@ const DOJANG = '<svg class="fin-dojang" viewBox="0 0 32 32" width="20" height="2
 
 const NOMS_DES_JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 const LIBELLES_DES_MARQUES = { l: 'leçon', c: 'cours au club', lc: 'leçon et cours au club' };
-const SOUS_TITRES = { revision: 'Révision', 'points-faibles': 'Mes points faibles' };
+const SOUS_TITRES = { revision: 'Révision', 'points-faibles': 'Mes points faibles', ciblee: 'À voix haute' };
 
 // Le nom d'un élément monté de boîte : un mot par sa graphie FFTDA, un geste par son nom de geste suivi du numéro
 // du mouvement (trois mouvements s'appellent « Ale Maki, gauche » : le numéro les distingue).
@@ -34,14 +34,40 @@ const nomDe = (id) => {
   return element.categorie === 'mouvement' ? `${nomDuMouvement(id).fftda} (mouvement ${element.numero})` : element.fftda;
 };
 
-/** Le score et les éléments montés de boîte d'une leçon finie. */
-function resumer({ lecon, avant }) {
+/**
+ * Le score et les éléments montés de boîte d'une leçon finie. Trois nombres sur les exercices de départ : sus (`juste`),
+ * hésités (un oral noté 1 : hésiter n'est pas se tromper, mais ce n'est pas savoir non plus) et à revoir (le reste).
+ */
+export function resumer({ lecon, avant }) {
   const exercices = lecon.exercices.filter((e) => !e.rattrapage);
   const justes = exercices.filter((e) => e.juste).length;
+  const hesites = exercices.filter((e) => e.note === 1).length;
   const montes = [...new Set(exercices.map((e) => e.id))]
     .filter((id) => lecon.etat.elements[id].b > (avant.elements[id]?.b ?? 1))
     .map((id) => ({ nom: nomDe(id), boite: lecon.etat.elements[id].b }));
-  return { justes, total: exercices.length, montes };
+  return { justes, hesites, aRevoir: exercices.length - justes - hesites, total: exercices.length, montes };
+}
+
+/**
+ * La précision, en pourcentage entier : un su compte pour un, un hésité pour une demie, un à revoir pour zéro.
+ * Sans hésitation, c'est « sus sur total » comme avant (« 6 sus, 3 hésités, 1 à revoir » sur 10 donne 75).
+ */
+export function precision({ justes, hesites, total }) {
+  return Math.round((100 * (justes + hesites / 2)) / total);
+}
+
+/**
+ * La ligne de score. Sans hésitation, la phrase d'avant, au caractère près. Avec au moins une hésitation, les trois nombres
+ * à part (« 6 sus, 3 hésités, 1 à revoir »), un zéro ne s'écrit pas. Ti est toujours en réussite : rien ici ne dépend du
+ * pourcentage, une leçon d'hésités ne reçoit donc aucun message d'échec.
+ */
+export function texteScore({ justes, hesites, aRevoir, total }) {
+  if (hesites === 0) return `${justes} bonne${s(justes)} réponse${s(justes)} sur ${total}`;
+  return [
+    justes > 0 && `${justes} su${s(justes)}`,
+    `${hesites} hésité${s(hesites)}`,
+    aRevoir > 0 && `${aRevoir} à revoir`,
+  ].filter(Boolean).join(', ');
 }
 
 /** « m:ss » : minutes sans zéro devant, secondes entières sur deux chiffres. */
@@ -88,16 +114,17 @@ function montrer(racine, panneau, avecFin2) {
 /** À appeler à chaque affichage de #fin, une leçon finie existant (le routeur le garantit). Revenir sur #fin remontre Fin1. */
 export function afficherFin(racine) {
   const terminee = leconTerminee();
-  const { justes, total, montes } = resumer(terminee);
+  const resume = resumer(terminee);
+  const { montes } = resume;
   const jour = terminee.jour; // le jour de la leçon, pas celui d'aujourd'hui : l'écran de fin peut être rouvert après minuit
   const avecFin2 = !terminee.avant.jours[jour];
   afficherBandeaux(racine.querySelector('#fin-bandeaux'));
 
   racine.querySelector('#fin-ti').innerHTML = svgTi('reussite', { taille: 156 });
   racine.querySelector('#fin-sous-titre').textContent = sousTitre(terminee.lecon);
-  racine.querySelector('#fin-precision-valeur').textContent = `${Math.round((100 * justes) / total)}${ESPACE_INSECABLE}%`;
+  racine.querySelector('#fin-precision-valeur').textContent = `${precision(resume)}${ESPACE_INSECABLE}%`;
   racine.querySelector('#fin-temps-valeur').textContent = formaterDuree(terminee.duree);
-  racine.querySelector('#fin-score').textContent = `${justes} bonne${s(justes)} réponse${s(justes)} sur ${total}`;
+  racine.querySelector('#fin-score').textContent = texteScore(resume);
   racine.querySelector('#fin-montes-titre').hidden = montes.length === 0;
   racine.querySelector('#fin-montes').replaceChildren(
     ...montes.map((m) => creer('li', '', `${m.nom} : ${nomDeLaBoite(m.boite)} (boîte ${m.boite})`)),

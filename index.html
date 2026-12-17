@@ -21,6 +21,19 @@
         <span id="acc-haut-serie" class="acc-haut-serie" role="img"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true" focusable="false"><path class="fin-flamme-corps" d="M16 3 C18 10 25 12 25 19 A9 9 0 0 1 7 19 C7 14 11 12 11 8 C13 10 14 11 16 3 Z"/><path class="fin-flamme-coeur" d="M16 15 C17 18 20 19 20 22 A4 4 0 0 1 12 22 C12 19 15 18 16 15 Z"/></svg><span id="acc-haut-nombre"></span></span>
       </div>
       <div id="acc-bandeaux"></div>
+      <a id="acc-pret" class="acc-pret" href="#pret">
+        <span class="acc-pret-texte">
+          <span id="acc-pret-passage" class="acc-pret-passage"></span>
+          <span id="acc-pret-barre" class="barre acc-pret-barre" role="progressbar" aria-label="Mots dits sans aide" aria-valuemin="0"><span class="barre-rempli"></span></span>
+          <span id="acc-pret-phrase" class="acc-pret-phrase"></span>
+        </span>
+        <svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <div id="acc-mission" class="acc-mission" hidden>
+        <h2 id="acc-mission-titre" class="acc-mission-titre">Mission du jour</h2>
+        <ul id="acc-mission-cases" class="acc-mission-cases" aria-labelledby="acc-mission-titre"></ul>
+        <p id="acc-mission-remplie" class="acc-mission-remplie" hidden>Mission du jour remplie.</p>
+      </div>
       <h2 id="acc-ceinture" class="ceinture"></h2>
       <div id="acc-banniere" class="acc-banniere"></div>
       <ul id="acc-unites" class="unites"></ul>
@@ -218,6 +231,20 @@
       <div class="fin-pied">
         <button type="button" id="defi-rejouer" class="bouton principal">Rejouer</button>
         <a href="#defis" id="defi-retour" class="bouton">Retour aux défis</a>
+      </div>
+    </section>
+    <section id="pret" class="ecran" hidden>
+      <div class="tete-service">
+        <p class="lien-retour"><a href="#accueil" aria-label="Retour"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M20 7 L11 16 L20 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+        <h2>Prêt pour l'examen</h2>
+      </div>
+      <p id="pret-phrase" class="reglage-aide"></p>
+      <div id="pret-menus"></div>
+      <div class="reglage pret-examens">
+        <h3>Examens blancs</h3>
+        <ul id="pret-examens-liste" class="pret-examens-liste"></ul>
+        <p id="pret-examens-vide" class="reglage-aide" hidden>Pas encore d'examen blanc.</p>
+        <a id="pret-examen-lien" class="bouton" href="#examen-blanc" hidden>Passer un examen blanc</a>
       </div>
     </section>
     <section id="lexique" class="ecran" hidden>

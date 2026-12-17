@@ -42,6 +42,11 @@ export function etatNeuf(aujourdhui) {
 // annonce aussi la note orale `o` que peut porter un élément : un code v11 encore servi
 // l'effacerait sans bruit, le numéro de schéma le met en lecture seule. Les éléments ne sont
 // jamais touchés par la migration.
+// Le champ `mission` (lot M1, v14) n'est PAS un schéma 4 : c'est un champ de tête facultatif,
+// { le: 'AAAA-MM-JJ', cases: [...] }, la composition de la mission du jour (moteur/mission.js), écrite
+// au plus une fois par jour. etatNeuf ne le porte pas, aucune migration ne l'ajoute, et tout code qui
+// écrit l'état garde les champs de tête qu'il ne connaît pas : un code v13 qui le croise l'ignore,
+// et si jamais il se perdait on ne perdrait qu'un cache du jour.
 const MIGRATIONS = {
   0: (etat) => ({ ...etat, schema: 1 }),
   1: (etat) => ({ ...etat, schema: 2, defis: { records: {}, jour: null } }),

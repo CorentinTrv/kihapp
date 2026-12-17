@@ -9,6 +9,10 @@ export const CEINTURES = [
   { id: "vers-jaune", titre: "Vers la ceinture jaune" },
 ];
 
+// Le jour du passage de ceinture au club (donnée du club, en dur, rien de réglable) : le compte à
+// rebours du tableau « prêt pour l'examen » (moteur/pret_examen.js) part de cette date.
+export const DATE_DU_PASSAGE = "2027-01-30";
+
 export const UNITES = [
   { id: "compter", titre: "Compter", ceinture: "vers-jaune", ordre: 1 },
   { id: "commandements", titre: "Les commandements", ceinture: "vers-jaune", ordre: 2 },

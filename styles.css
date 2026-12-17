@@ -334,6 +334,38 @@ main {
   color: var(--k-banniere-texte); background: var(--k-banniere);
   border: 2px solid var(--k-banniere-bord); border-radius: var(--k-rayon-carte); box-shadow: 0 5px 0 var(--k-banniere-relief);
 }
+/* Le résumé « prêt pour l'examen » (lot P2) : une carte (trait de 2 px, 5 px en bas) qui est un seul lien vers #pret. Le compte à rebours en
+   mandarine foncée, la barre des mots dits sans aide (la barre des unités, en plus épaisse), sa phrase, le chevron à droite. Jetons seulement. */
+.acc-pret {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--k-tactile);
+  margin-top: 12px; padding: 14px 16px; color: var(--k-texte); text-decoration: none;
+  background: var(--k-fond); border: 2px solid var(--k-trait); border-bottom-width: 5px; border-radius: var(--k-rayon-carte);
+}
+.acc-pret:focus-visible { outline: 2px solid var(--k-id); outline-offset: 2px; }
+.acc-pret-texte { display: grid; flex: 1; gap: 8px; min-width: 0; }
+.acc-pret-passage { font: 900 17px/1.2 var(--k-police); color: var(--k-id-texte); overflow-wrap: anywhere; text-wrap: balance; }
+.acc-pret-barre, .acc-pret-barre .barre-rempli { height: 12px; border-radius: 6px; }
+.acc-pret-phrase { font: 800 16px/1.3 var(--k-police); color: var(--k-texte2); }
+.acc-pret > svg { flex: none; color: var(--k-texte2); }
+/* La mission du jour (lot M2) : un titre, 2 ou 3 cases en tuiles pleine largeur (44 px au moins, le relief de 5 px en bas comme les boutons).
+   Une case à faire est un bouton avec un rond vide ; une case faite n'est plus un bouton : son rond se remplit de vert (le vert dit « juste »,
+   la coche le redit), son relief tombe à 2 px, son texte passe au gris. Jetons seulement, ni rouge ni bleu des côtés. */
+.acc-mission { margin-top: 16px; }
+.ecran h2.acc-mission-titre { margin: 0 0 10px; font: 900 16px/1 var(--k-police); letter-spacing: .06em; text-transform: uppercase; color: var(--k-texte); }
+.acc-mission-cases { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.acc-case-bouton, .acc-case-ligne {
+  display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 56px; padding: 10px 16px;
+  font: 900 17px/1.25 var(--k-police); text-align: left; color: var(--k-texte);
+  background: var(--k-fond); border: 2px solid var(--k-trait); border-bottom-width: 5px; border-radius: var(--k-rayon-tuile);
+}
+.acc-case-bouton { cursor: pointer; }
+.acc-case-bouton:focus-visible { outline: 2px solid var(--k-id); outline-offset: 2px; }
+.acc-case-texte { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.acc-case-bouton > svg { flex: none; color: var(--k-texte2); }
+.acc-case-rond { display: inline-flex; flex: none; align-items: center; justify-content: center; box-sizing: border-box; width: 28px; height: 28px; border: 3px solid var(--k-trait); border-radius: 50%; }
+.acc-case.faite .acc-case-ligne { color: var(--k-texte2); border-bottom-width: 2px; }
+.acc-case.faite .acc-case-rond { color: var(--k-juste-sur); background: var(--k-juste); border-color: var(--k-juste); }
+.acc-mission-remplie { margin: 10px 0 0; padding: 12px 16px; font: 900 17px/1.3 var(--k-police); color: var(--k-juste-texte); background: var(--k-juste-doux); border: 2px solid var(--k-juste); border-radius: var(--k-rayon-tuile); }
 .acc-banniere-rang { margin: 0; font: var(--k-t-etiquette); letter-spacing: .06em; text-transform: uppercase; }
 .acc-banniere-titre { margin: 0; font: var(--k-t-titre); overflow-wrap: anywhere; }
 
@@ -723,6 +755,11 @@ p.geste-fr { margin: 4px 0 0; }
 .lex-fr { display: block; margin-top: 2px; font: 800 16px/1.3 var(--k-police); color: var(--k-texte2); overflow-wrap: anywhere; }
 .lex-boite { padding: 2px 8px; font: var(--k-t-etiquette); letter-spacing: .06em; text-transform: uppercase; color: var(--k-texte2); background: var(--k-surface); border-radius: 8px; }
 .lex-boite.fragile { color: var(--k-revoir-texte); background: var(--k-revoir-fond); }
+
+/* L'écran #pret (lot P2) : les menus sont ceux du Lexique ; les notes d'examen blanc sont dans une carte de réglage (même habit). */
+.pret-examens { margin-top: 16px; }
+.pret-examens-liste { margin: 0 0 8px; padding: 0; list-style: none; font: 800 17px/1.4 var(--k-police); }
+.pret-examens-liste li + li { margin-top: 4px; }
 
 /* Lot I1 : l'écran #images (Lexique en images). Une carte par fiche (même gabarit que les réglages) : le nom, la définition, puis deux vues carrées
    du bonhomme côte à côte sur le tapis, légendées. Le bonhomme y est dessiné comme dans #poomsae et #lecon ; ces règles reprennent celles de

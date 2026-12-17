@@ -12,7 +12,7 @@ const BOITE_FRAGILE_MAX = 2;
 const MAX_POINTS_FAIBLES = 10;
 
 /**
- * Une ligne par unité, dans l'ordre : { id, titre, total, acquis, ouverte, accessible }, plus `sousTitre` et `horsGrille`
+ * Une ligne par unité, dans l'ordre : { id, titre, total, acquis, ouverte, parcours, accessible }, plus `sousTitre` et `horsGrille`
  * quand l'unité en a (« Hors grille du club » et `horsGrille: true` pour l'unité 8).
  * total : éléments interrogeables (exercice: true) ; acquis : ceux en boîte 2
  * ou plus. La 1re unité est toujours ouverte ; une autre s'ouvre quand la
@@ -22,9 +22,18 @@ const MAX_POINTS_FAIBLES = 10;
  * mesure toujours sur l'unité d'avant. Une unité sans élément interrogeable
  * n'ouvre rien (0 sur 0 n'est pas une réussite).
  *
- * `ouverte` est le parcours conseillé (c'est lui que uniteEnCours lit). `accessible` dit si l'élève peut lancer l'unité : vrai si elle
- * est ouverte, ou pour toutes les unités quand le réglage « Tout ouvrir » est allumé (`etat.reglages.toutOuvrir === true` ; absent
- * ou faux, `accessible` suit `ouverte`). Allumer le réglage ne change donc jamais l'unité en cours.
+ * `ouverte` dit que l'unité est ouverte, jouée en avance comprise (elle ne se referme jamais). `parcours` dit qu'elle est sur le
+ * parcours conseillé : la 1re unité, ou une unité dont la précédente est SUR LE PARCOURS et, au choix, franchie (par l'une des
+ * deux chaînes ci-dessous) ou commencée. Le parcours ne se propage donc que d'unité sur le parcours en unité sur le parcours.
+ * Deux effets voulus : une unité jouée en avance (grâce à « Tout ouvrir ») qui atteint 80 % ouvre la suivante mais ne la met pas
+ * sur le parcours (pas de saut de Ti) ; une unité sur le parcours et commencée y reste même si la précédente retombe sous 80 %
+ * (Ti ne recule pas). C'est `parcours` que uniteEnCours lit. `accessible` dit si l'élève peut lancer l'unité : vrai si elle est
+ * ouverte, ou pour toutes les unités quand le réglage « Tout ouvrir » est allumé (`etat.reglages.toutOuvrir === true` ; absent
+ * ou faux, `accessible` suit `ouverte`). Allumer le réglage ne change jamais l'unité en cours.
+ * Limite connue et acceptée : sans mémoire, on ne distingue pas « ouverte par le parcours puis retombée » de « jouée en avance
+ * juste après l'unité en cours ». Jouer en avance l'unité qui suit immédiatement l'unité en cours déplace donc Ti d'un cran, et la
+ * limite se répète d'unité en unité : plusieurs unités commencées d'affilée juste après l'unité en cours la déplacent d'autant.
+ * Jouer plus loin, avec un trou, ne la déplace pas.
  *
  * Deux chaînes de franchissement tournent côte à côte et `ouverte` est vraie si l'une des deux ouvre l'unité (ou si elle est
  * commencée) : celle d'aujourd'hui, et celle de la composition d'AVANT le complément 3 du lot grille du club (un mot compte pour
@@ -42,6 +51,7 @@ export function etatUnites(etat, vocabulaire, unites) {
   const franchie = (ouverte, ids) => ouverte && ids.length > 0 && acquisParmi(ids) / ids.length >= SEUIL_OUVERTURE;
   let precedenteFranchie = true; // chaîne d'aujourd'hui ; sert de « ouverte » à la 1re unité
   let precedenteFranchieAvant = true; // chaîne d'avant le complément 3 du lot grille du club
+  let precedenteParcours = true; // l'unité d'avant est-elle sur le parcours (la 1re unité l'est toujours)
   return unites.map((unite) => {
     const ids = vocabulaire.filter((e) => e.unite === unite.id && e.exercice).map((e) => e.id);
     const acquis = acquisParmi(ids);
@@ -51,21 +61,27 @@ export function etatUnites(etat, vocabulaire, unites) {
     const commencee = ids.some((id) => (etat.elements[id]?.v ?? 0) > 0);
     const ouverteAujourdhui = precedenteFranchie || commencee;
     // Une unité sans mot d'avant (l'unité 8) ne s'ouvre jamais par la chaîne d'avant : elle s'ouvre par la chaîne d'aujourd'hui ou si commencée.
-    const ouverteAvant = pourLeSeuilAvant.length > 0 && (precedenteFranchieAvant || commencee);
+    const aUneComposition = pourLeSeuilAvant.length > 0;
+    const ouverteAvant = aUneComposition && (precedenteFranchieAvant || commencee);
     const ouverte = ouverteAujourdhui || ouverteAvant;
+    // Sur le parcours : la 1re unité, ou une unité dont la précédente est sur le parcours ET (franchie, par l'une des deux chaînes, ou
+    // celle-ci est commencée). Le parcours part donc de `parcours`, jamais de `ouverte`.
+    const parcours = precedenteParcours && (precedenteFranchie || (aUneComposition && precedenteFranchieAvant) || commencee);
+    precedenteParcours = parcours;
     precedenteFranchie = franchie(ouverteAujourdhui, pourLeSeuil);
     precedenteFranchieAvant = franchie(ouverteAvant, pourLeSeuilAvant);
-    return { id: unite.id, titre: unite.titre, ...(unite.sousTitre ? { sousTitre: unite.sousTitre } : {}), ...(unite.horsGrille ? { horsGrille: true } : {}), total: ids.length, acquis, ouverte, accessible: ouverte || toutOuvrir };
+    return { id: unite.id, titre: unite.titre, ...(unite.sousTitre ? { sousTitre: unite.sousTitre } : {}), ...(unite.horsGrille ? { horsGrille: true } : {}), total: ids.length, acquis, ouverte, parcours, accessible: ouverte || toutOuvrir };
   });
 }
 
 /**
- * L'index (à partir de 0) de l'unité en cours : la dernière unité ouverte DE LA GRILLE, c'est-à-dire sans
+ * L'index (à partir de 0) de l'unité en cours : la dernière unité ouverte PAR LE PARCOURS (`parcours`, pas `ouverte` : une unité
+ * jouée en avance ne la déplace pas) et DE LA GRILLE, c'est-à-dire sans
  * `horsGrille: true` (l'unité 8 « Pour aller plus loin », hors grille du club, ne compte jamais comme « en cours » ; un sous-titre seul n'exclut rien).
  * -1 si aucune. `lignes` est le résultat de etatUnites.
  */
 export function uniteEnCours(lignes) {
-  return lignes.findLastIndex((u) => u.ouverte && !u.horsGrille);
+  return lignes.findLastIndex((u) => u.parcours && !u.horsGrille);
 }
 
 /**

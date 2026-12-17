@@ -125,11 +125,11 @@ const tirerGraine = () => Math.floor(Math.random() * 2 ** 32);
 export const graineNeuve = () => window.__kihappGraine ?? tirerGraine();
 
 /**
- * Compose et range la leçon en cours. mode : 'unite' (avec `unite`), 'revision'
- * ou 'points-faibles'.
+ * Compose et range la leçon en cours. mode : 'unite' (avec `unite`), 'revision',
+ * 'points-faibles' ou 'ciblee' (avec `ids` : les éléments à faire dire, ni plus ni moins).
  */
-export function demarrerLecon(mode, unite = null) {
-  const elements = mode === 'points-faibles' ? pointsFaibles(etat, ELEMENTS) : ELEMENTS;
+export function demarrerLecon(mode, unite = null, ids = null) {
+  const elements = mode === 'points-faibles' ? pointsFaibles(etat, ELEMENTS) : mode === 'ciblee' ? ids : ELEMENTS;
   const lecon = composerLecon({
     elements,
     etat,
