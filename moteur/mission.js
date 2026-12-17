@@ -1,23 +1,26 @@
-// Kihapp, moteur/mission.js (lot M1, v14)
+// Kihapp, moteur/mission.js (lots M1, v14, et J1, v15)
 // ====================================================================
 // Module PUR : ni window, ni document, ni localStorage, ni horloge, ni Math.random.
 // Le jour et la date du passage viennent de l'appelant.
 //
-// La mission du jour : 2 ou 3 cases, composées UNE fois par jour depuis l'état et gardées dans
+// La mission du jour : 0 à 3 cases, composées UNE fois par jour depuis l'état et gardées dans
 // etat.mission (un champ de tête, sans schéma neuf). La composition est figée pour la journée ;
 // la coche de chaque case est, elle, RECALCULÉE depuis l'état à chaque affichage (suivreMission),
 // jamais stockée : elle dit ce que l'état prouve.
 //
 //   etat.mission = { le: 'AAAA-MM-JJ', cases: [ { type, ... }, ... ] }
 //
-// Les quatre sortes de cases, dans l'ordre de priorité :
+// Les cinq sortes de cases, dans l'ordre de priorité :
 //   reviser   { type, mots }          les éléments (mots et gestes) vus, dus et pas encore touchés ce jour,
 //                                     dans l'ordre de la leçon de révision, 15 au plus (le plafond d'une leçon)
 //   nouveaux  { type, unite, mots }   la première unité de la grille accessible qui a des nouveautés, et les
 //                                     NOUVEAUX_MAX premiers jamais vus que la leçon d'unité présentera
 //   examen    { type }                un examen blanc (au moins 5 mots de la grille vus, pas d'examen récent)
 //   voix      { type, mots }          3 mots de la grille en boîte 3 ou plus, jamais dits (pas de `o`), pas dus
-// On garde les 3 premières. S'il en reste moins de 2 et que l'examen n'y est pas, on l'ajoute (dès 5 mots vus).
+//   redire    { type, mots }          5 mots de la grille en boîte 3 ou plus, déjà dits, pas dus, pas touchés ce jour : les
+//                                     hésités d'abord, puis les dits le plus anciennement ; 10 quand c'est la seule case
+// On garde les 3 premières. L'examen blanc n'entre que par son intervalle (examenAttendu) : une mission peut n'avoir qu'une case,
+// ou aucune quand il n'y a rien à faire ce jour-là.
 // Une case « mots » porte des ids de ELEMENTS ; ce sont exactement ceux que la leçon lancée traitera
 // (dusDuJour et premiersNouveaux viennent du compositeur de leçons, qui s'en sert aussi).
 
@@ -29,15 +32,17 @@ import { estDu } from "./leitner.js";
 import { etatUnites } from "./parcours_logique.js";
 
 export const MAX_CASES = 3;
-export const MIN_CASES = 2;
 /** Combien de mots la case « À voix haute » fait dire. */
 export const VOIX_PAR_JOUR = 3;
+/** Combien de mots la case « Redire » fait redire, seule ou avec d'autres cases. */
+export const REDIRE_PAR_JOUR = 5;
+export const REDIRE_SEULE = 10;
 /** Jours entre deux examens blancs proposés. */
 export const EXAMEN_TOUS_LES = 3;
 /** À partir de ce nombre de jours avant le passage (inclus), un examen blanc est proposé chaque jour. */
 export const EXAMEN_CHAQUE_JOUR_DES = 7;
 /** Les types de cases, dans l'ordre de priorité (et d'affichage). */
-export const TYPES_DE_CASE = ["reviser", "nouveaux", "examen", "voix"];
+export const TYPES_DE_CASE = ["reviser", "nouveaux", "examen", "voix", "redire"];
 
 // Depuis la boîte 3, un mot reçoit un exercice oral (typePour) : la case « À voix haute » ne vise qu'eux.
 const BOITE_ORALE = 3;
@@ -73,6 +78,23 @@ function caseVoix(etat, jour, vocabulaire) {
   return mots.length > 0 ? { type: "voix", mots } : null;
 }
 
+// Les mots déjà dits, de boîte 3 ou plus, ni dus ni touchés ce jour. D'abord les hésités (o 1), puis les dits le plus anciennement
+// (d le plus ancien), puis l'ordre de la grille (le tri de JavaScript est stable).
+function caseRedire(etat, jour, vocabulaire, combien) {
+  const mots = motsDe("tout", vocabulaire)
+    .map((m) => m.id)
+    .filter((id) => {
+      const el = etat.elements[id];
+      return el !== undefined && el.b >= BOITE_ORALE && el.o !== undefined && !estDu(el, jour) && el.d < jour;
+    })
+    .sort((a, b) => {
+      const [ea, eb] = [etat.elements[a], etat.elements[b]];
+      return (ea.o === 1 ? 0 : 1) - (eb.o === 1 ? 0 : 1) || (ea.d < eb.d ? -1 : ea.d > eb.d ? 1 : 0);
+    })
+    .slice(0, combien);
+  return mots.length > 0 ? { type: "redire", mots } : null;
+}
+
 /** Le jour du dernier examen blanc de l'historique, ou null. */
 function dernierExamen(etat) {
   return (etat.examens ?? []).reduce((plus, x) => (typeof x?.le === "string" && (plus === null || x.le > plus) ? x.le : plus), null);
@@ -88,25 +110,21 @@ function examenAttendu(etat, jour, datePassage) {
 }
 
 /**
- * Compose la mission du jour : { le, cases }, 1 à 3 cases (2 ou 3 sauf en tout début, ou un seul « Découvrir »). `elements` :
+ * Compose la mission du jour : { le, cases }, 0 à 3 cases. `elements` :
  * ELEMENTS (mots et gestes), `vocabulaire` : le VOCABULAIRE (la grille), `unites` : UNITES, `datePassage` : 'AAAA-MM-JJ'.
  * Lecture seule : l'état reçu n'est jamais modifié.
  */
 export function composerMission({ etat, jour, elements, vocabulaire, unites, datePassage }) {
   const peutExaminer = motsVus(etat, vocabulaire).length >= NOMBRE_DE_TERMES;
-  const candidates = [
+  const autres = [
     caseReviser(etat, jour, elements),
     caseNouveaux(etat, elements, unites),
     peutExaminer && examenAttendu(etat, jour, datePassage) ? { type: "examen" } : null,
     caseVoix(etat, jour, vocabulaire),
   ].filter((c) => c !== null);
-
-  let cases = candidates.slice(0, MAX_CASES);
-  if (cases.length < MIN_CASES && peutExaminer && !cases.some((c) => c.type === "examen")) {
-    const parType = new Map([...cases, { type: "examen" }].map((c) => [c.type, c]));
-    cases = TYPES_DE_CASE.filter((t) => parType.has(t)).map((t) => parType.get(t));
-  }
-  return { le: jour, cases };
+  // « Redire » passe de 5 à 10 mots quand elle serait la seule case du jour.
+  const redire = caseRedire(etat, jour, vocabulaire, autres.length === 0 ? REDIRE_SEULE : REDIRE_PAR_JOUR);
+  return { le: jour, cases: (redire === null ? autres : [...autres, redire]).slice(0, MAX_CASES) };
 }
 
 // ---------------------------------------------------------------- garde de la journée
@@ -146,6 +164,7 @@ export function avecMissionDuJour(etat, jour, contexte) {
 function avancement(c, etat, le) {
   switch (c.type) {
     case "reviser": // touché ce jour ou plus tard : un échec compte, le mot a été revu
+    case "redire": // pareil : toute note écrit d, un mot redit est touché ce jour
       return { faits: c.mots.filter((id) => etat.elements[id]?.d >= le).length, total: c.mots.length };
     case "nouveaux": // le mot existe désormais dans l'état
       return { faits: c.mots.filter((id) => etat.elements[id] !== undefined).length, total: c.mots.length };
@@ -171,12 +190,14 @@ export function suivreMission(etat, mission) {
 }
 
 /**
- * Les ids d'une case « À voix haute » pas encore dits (sans `o`) : ce que la leçon ciblée doit encore faire dire quand la
- * case est à moitié faite. Pour les autres types : liste vide (leur lancement ne dépend pas d'une liste d'ids).
+ * Les ids d'une case « À voix haute » pas encore dits (sans `o`), ou d'une case « Redire » pas encore touchés ce jour `le` :
+ * ce que la leçon ciblée doit encore faire dire quand la case est à moitié faite. Pour les autres types : liste vide (leur
+ * lancement ne dépend pas d'une liste d'ids). `le` : le jour de la mission, ignoré pour « voix ».
  */
-export function idsRestants(c, etat) {
-  if (c.type !== "voix") return [];
-  return c.mots.filter((id) => etat.elements[id]?.o === undefined);
+export function idsRestants(c, etat, le) {
+  if (c.type === "voix") return c.mots.filter((id) => etat.elements[id]?.o === undefined);
+  if (c.type === "redire") return c.mots.filter((id) => !(etat.elements[id]?.d >= le));
+  return [];
 }
 
 // ---------------------------------------------------------------- les textes
@@ -190,6 +211,8 @@ export function texteCase(c, titreUnite) {
       return `Découvrir : ${titreUnite ?? "de nouveaux mots"}`;
     case "examen":
       return "Un examen blanc";
+    case "redire":
+      return `Redire ${c.mots.length} ${c.mots.length > 1 ? "mots" : "mot"} à voix haute`;
     case "voix":
       return `Dire ${c.mots.length} ${c.mots.length > 1 ? "mots" : "mot"} à voix haute`;
     default:

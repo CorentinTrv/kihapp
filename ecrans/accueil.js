@@ -180,17 +180,17 @@ function remplirPret(racine, etat) {
   racine.querySelector('#acc-pret').setAttribute('aria-label', [passage, phrase].filter(Boolean).join('. '));
 }
 
-// Ce que lance une case à faire : Réviser et Découvrir les leçons qui existent déjà, À voix haute la leçon ciblée sur ses mots
-// pas encore dits, l'examen blanc son écran.
+// Ce que lance une case à faire : Réviser et Découvrir les leçons qui existent déjà, À voix haute et Redire la leçon ciblée sur
+// leurs mots restants, l'examen blanc son écran.
 function lancerCase(c, restants) {
   if (c.type === 'reviser') lancer('revision');
   else if (c.type === 'nouveaux') lancer('unite', c.unite);
-  else if (c.type === 'voix') lancer('ciblee', null, restants);
+  else if (c.type === 'voix' || c.type === 'redire') lancer('ciblee', null, restants);
   else location.hash = '#examen-blanc';
 }
 
 // Une case de la mission. Faite : une ligne qui garde son texte d'origine, sa coche, et dont le nom accessible dit « fait ».
-// À faire : un bouton pleine largeur ; « À voix haute » à moitié faite compte les mots qui restent.
+// À faire : un bouton pleine largeur ; « À voix haute » et « Redire » à moitié faites comptent les mots qui restent.
 function caseDeMission(c, etat) {
   const titreUnite = UNITES.find((u) => u.id === c.unite)?.titre;
   const li = creer('li', c.faite ? 'acc-case faite' : 'acc-case');
@@ -207,10 +207,11 @@ function caseDeMission(c, etat) {
     li.append(ligne);
     return li;
   }
-  const restants = idsRestants(c, etat);
+  const restants = idsRestants(c, etat, etat.mission.le);
+  const avecRestants = c.type === 'voix' || c.type === 'redire';
   const bouton = creer('button', 'acc-case-bouton');
   bouton.type = 'button';
-  bouton.append(rond, creer('span', 'acc-case-texte', texteCase(c.type === 'voix' ? { ...c, mots: restants } : c, titreUnite)));
+  bouton.append(rond, creer('span', 'acc-case-texte', texteCase(avecRestants ? { ...c, mots: restants } : c, titreUnite)));
   bouton.insertAdjacentHTML('beforeend', CHEVRON);
   bouton.addEventListener('click', () => lancerCase(c, restants));
   li.append(bouton);
