@@ -14,7 +14,8 @@
 //   mouvement t1-05. Elles sont lues dans la chronologie, aucun nombre n'est recopié, puis ramenées de face (ramenerDeFace) : dans la
 //   salle, t1-04 regarde vers la droite et on le verrait de profil ;
 // - tchaliot-seugui, naranhi-seugui, kyorugui-jounbi-seugui : poses neuves, bâties sur P0 (frameDePose). Les pieds viennent de la
-//   grille du club. Les bras de Tchaliot et de Kyorugui Jounbi n'en viennent pas : brasAValider le dit à l'écran.
+//   grille du club. Les bras de Tchaliot viennent de la photo du livret du club (page 28). Ceux de Kyorugui Jounbi restent à
+//   valider : brasAValider le dit à l'écran.
 
 import { construireSegments, frameAt } from '../animation/chronologie.js';
 import { D, footPts, joints } from '../animation/geometrie.js';
@@ -80,15 +81,17 @@ export const LARGEUR_EPAULES = (() => {
   return J.shR[0] - J.shL[0];
 })();
 
-// Tchaliot Seugui : talons joints, pointes ouvertes à 45°. Le x des pieds est celui qui amène le coin intérieur du talon de chaque
-// pied à l'axe (x = 0) : les deux talons se touchent sur la vue de dessus (footPts donne le contour du pied).
-const TALON_INTERNE = Math.max(...footPts(0, 0, -45, 0).slice(0, 3).map((p) => p[0]));
+// Tchaliot Seugui : talons joints, pointes ouvertes à 45°. Les 45° sont l'angle ENTRE les deux pieds, donc 22,5° par pied. Le x des
+// pieds est celui qui amène le coin intérieur du talon de chaque pied à l'axe (x = 0) : les deux talons se touchent sur la vue de
+// dessus (footPts donne le contour du pied).
+const ANGLE_TCHALIOT = 22.5;
+const TALON_INTERNE = Math.max(...footPts(0, 0, -ANGLE_TCHALIOT, 0).slice(0, 3).map((p) => p[0]));
 
 const POSES_NEUVES = {
   'tchaliot-seugui': {
     ...P0,
-    L: { x: -TALON_INTERNE, z: 0, a: -45 },
-    R: { x: TALON_INTERNE, z: 0, a: 45 },
+    L: { x: -TALON_INTERNE, z: 0, a: -ANGLE_TCHALIOT },
+    R: { x: TALON_INTERNE, z: 0, a: ANGLE_TCHALIOT },
     LH: COTE_L,
     RH: COTE_R,
   },
@@ -139,7 +142,7 @@ export const FAMILLES = [
     singulier: 'position',
     bientot: [],
     fiches: [
-      fiche('tchaliot-seugui', { brasAValider: true }),
+      fiche('tchaliot-seugui'),
       fiche('jounbi-seugui', { noteDessus: NOTE_JOUNBI }),
       fiche('naranhi-seugui', { noteDessus: NOTE_NARANHI }),
       fiche('kyorugui-jounbi-seugui', { troisQuarts: true, brasAValider: true }),
