@@ -158,7 +158,10 @@ function genererGesteSimple(element, type, elements, alea) {
   if (type === "G2") {
     juste = autres.find((e) => e.id === element.suivant);
     if (juste === undefined) throw new Error(`Type d'exercice G2 impossible pour « ${element.id} » : pas de geste suivant`);
-    deja = [juste];
+    // Une seule réponse juste : le même geste revient à plusieurs endroits du poomsae, et ce qui suit n'importe lequel de ces
+    // endroits est défendable. Ces suites-là (celle de l'élément comprise) sont écartées des mauvaises réponses.
+    const jumeaux = [element, ...autres].filter((e) => e.signature === element.signature);
+    deja = autres.filter((e) => jumeaux.some((j) => j.suivant === e.id));
   }
   const attendus = CHOIX_GESTES[type];
   const distracteurs = piocherDistincts(autres, deja, attendus - 1, alea);
@@ -264,8 +267,9 @@ const memeSuite = (a, b, signatures) => a.every((i, k) => signatures[i] === sign
  * Note la réponse `choix` (index) à l'exercice `index` de la leçon. Rend
  * { juste, bonne } et marque l'exercice comme répondu (un second toucher ne
  * compte pas). La PREMIÈRE réponse de la leçon sur un élément décide de sa
- * boîte, une seule fois. Si elle est fausse, l'élément revient une fois en fin
- * de leçon (rattrapage: true), et cette seconde réponse ne bouge plus la boîte.
+ * boîte, une seule fois. La première FAUTE sur un élément, à quelque passage
+ * qu'elle tombe, le fait revenir une fois en fin de leçon (rattrapage: true) ;
+ * une faute au rattrapage n'ajoute rien, et aucune ne bouge plus la boîte.
  * La leçon est modifiée (exercices, etat, decides) ; l'état de l'appelant, non.
  * Pour un G3, `choix` est le tableau des index touchés, dans l'ordre : une
  * permutation de 0 à 3, juste si la suite des signatures touchées est celle du
@@ -291,8 +295,9 @@ export function noterReponse(lecon, index, choix) {
   if (!lecon.decides[exercice.id]) {
     lecon.decides[exercice.id] = true;
     lecon.etat = repondre(lecon.etat, exercice.id, juste, lecon.aujourdhui);
-    if (!juste) lecon.exercices.push(lecon.rattrapages[exercice.id]);
   }
+  // Le rattrapage déjà dans la liste : la première faute a déjà eu lieu (ou c'est lui qu'on est en train de rater).
+  if (!juste && !lecon.exercices.includes(lecon.rattrapages[exercice.id])) lecon.exercices.push(lecon.rattrapages[exercice.id]);
   return { juste, bonne: exercice.bonne };
 }
 

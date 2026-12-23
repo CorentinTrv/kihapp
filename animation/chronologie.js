@@ -77,9 +77,9 @@ const Q_ARME = 0.25, Q_FRAPPE = 0.4, Q_RETOUR = 0.55;
 // Hauteur du bassin pendant le coup de pied (atteinte à Q_ARME, gardée jusqu'à Q_RETOUR).
 // 0,88 m est la valeur du fichier de données. Au lot K15 le bassin restait à la place de la pose A,
 // la cheville d'appui 0,28 m devant la hanche, et seul 0,87 m était atteignable ; depuis le lot K16b
-// le bassin passe au-dessus du pied d'appui, hanche-cheville vaut 0,80 m (0,839 m possibles) et
-// 0,88 m tient (comparaison J5 : « Le défaut du coup de pied »).
-const H_COUP_DE_PIED = 0.88;
+// le bassin passe au-dessus du pied d'appui. À 0,88 m la jambe d'appui restait pliée (144 degrés) alors que
+// le jury la veut tendue (WTF p. 33) : à 0,915 m, hanche-cheville vaut 0,835 m (0,839 m possibles), 167 degrés.
+const H_COUP_DE_PIED = 0.915;
 // Écart de la hanche au milieu du bassin, sur la droite du corps : celui de hipL et hipR dans joints().
 const DEMI_BASSIN = 0.09;
 

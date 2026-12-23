@@ -37,6 +37,9 @@ function voc(id) {
 // Le retour Baro (m.fin) n'a pas de technique : ni l'un ni l'autre.
 const estCoup = (m) => !m.fin && m.technique.endsWith('jileugui');
 const NUMERO_DU_TEMPS = { B: 1, C: 2 };
+// Le bonhomme tient la pose tout le « Tiens » : un centième avant t1 est la pose finale (à t1 pile, c'est déjà le mouvement
+// suivant). Même valeur que dans gestes.js.
+const AVANT_T1 = 0.01;
 
 // Le libellé d'un temps (sans son numéro) : « Prépare, pendant le pas », « Frappe »...
 function libelleDuTemps(m, ph) {
@@ -194,7 +197,8 @@ function creerEcran(racine) {
   }
 
   function play() { if (t >= TOTAL - 1e-6) t = 0; playing = !playing; stopAt = null; dirty = true; }
-  function next() { const nb = BOUNDS.find((b) => b > t + 1e-4); if (nb !== undefined) { stopAt = nb; playing = true; dirty = true; } }
+  // La marge passe AVANT_T1 : arrêté par la liste un centième avant la fin, « Temps → » doit jouer le temps suivant.
+  function next() { const nb = BOUNDS.find((b) => b > t + AVANT_T1 + 1e-4); if (nb !== undefined) { stopAt = nb; playing = true; dirty = true; } }
   function prevT() { const pb = [...BOUNDS].reverse().find((b) => b < t - 0.05); t = pb === undefined ? 0 : pb; playing = false; stopAt = null; dirty = true; }
   function goTo(tt) { t = tt; playing = false; stopAt = null; dirty = true; }
 
@@ -218,7 +222,7 @@ function creerEcran(racine) {
     const b = e.target.closest('.mvbtn');
     if (!b) return;
     const m = mouvements[+b.dataset.i];
-    t = m.t0; stopAt = repeat ? null : m.t1; playing = true; dirty = true;
+    t = m.t0; stopAt = repeat ? null : m.t1 - AVANT_T1; playing = true; dirty = true;
   });
   for (let i = 0; i < 3; i++) $('still' + i).addEventListener('click', () => { if (stillsFor) goTo(stillTimes(stillsFor)[i]); });
   document.addEventListener('keydown', (e) => {

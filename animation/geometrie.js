@@ -3,7 +3,8 @@
 // du 14/10 (context/import/taekwondo/page-taegeuk-il-jang-14-10/index.html).
 // Le corps de chaque fonction est recopié tel quel, dans le même ordre
 // d'opérations : les nombres flottants doivent tomber au même dixième que dans
-// la page, c'est ce que vérifieront les empreintes (lot K13).
+// la page, c'est ce que vérifieront les empreintes (lot K13). Depuis le 23/12,
+// joints() s'en écarte exprès sur le genou (devantDuGenou) et le coude levé.
 // Module pur : aucun DOM, aucune horloge.
 
 export const D = Math.PI / 180;
@@ -18,6 +19,7 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const smooth = (u) => u * u * (3 - 2 * u);
 export const easeOut = (u) => 1 - Math.pow(1 - u, 3);
 export const f1 = (v) => v.toFixed(1);
+export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 // Cinématique inverse à deux segments : renvoie la position du coude (ou du
 // genou) pour une épaule A, une main Tg, des segments l1 et l2, et un pôle qui
@@ -34,6 +36,20 @@ export function ik(A, Tg, l1, l2, pole) {
   return add(add(A, mul(dir, a)), mul(p, hh));
 }
 
+// Le devant du genou, pour une jambe qui va de `hanche` à `cheville` (rt : la droite du corps). Vers l'avant
+// jambe en bas, vers le haut jambe à l'horizontale, vers l'arrière pied au-dessus de la hanche : le genou ne
+// plie jamais à l'envers. « Toujours vers l'avant du corps » s'inversait au sommet du coup de pied.
+export function devantDuGenou(hanche, cheville, rt) {
+  const n = cross(sub(cheville, hanche), rt);
+  return mul(n, 1 / (len(n) || 1e-6));
+}
+
+// Le coude d'un bras qui monte au-dessus du front s'ouvre sur le côté, sinon il passe devant le visage.
+// pole : le pôle du bras bas ; y : la hauteur du poing depuis le bassin ; dehors, up : les axes du corps.
+export function poleDuCoude(pole, y, dehors, up) {
+  return lerp3(pole, add(dehors, mul(up, -0.6)), smooth(clamp((y - 0.66) / 0.12, 0, 1)));
+}
+
 // Les articulations en 3D, dans la salle.
 export function joints(f) {
   const th = f.th * D, fw = [Math.sin(th), 0, Math.cos(th)], rt = [Math.cos(th), 0, -Math.sin(th)], up = [0, 1, 0];
@@ -42,11 +58,12 @@ export function joints(f) {
   const J = { pel, hipL: W([-0.09, 0, 0]), hipR: W([0.09, 0, 0]), neck: W([0, 0.52, 0]), shL: W([-0.19, 0.5, 0]), shR: W([0.19, 0.5, 0]), head: W([0, 0.68, 0]) };
   J.ankL = [f.feet.L.x, 0.08 + f.feet.L.lift, f.feet.L.z];
   J.ankR = [f.feet.R.x, 0.08 + f.feet.R.lift, f.feet.R.z];
-  J.kneeL = ik(J.hipL, J.ankL, 0.42, 0.42, add(fw, mul(rt, -0.15)));
-  J.kneeR = ik(J.hipR, J.ankR, 0.42, 0.42, add(fw, mul(rt, 0.15)));
+  J.kneeL = ik(J.hipL, J.ankL, 0.42, 0.42, add(devantDuGenou(J.hipL, J.ankL, rt), mul(rt, -0.15)));
+  J.kneeR = ik(J.hipR, J.ankR, 0.42, 0.42, add(devantDuGenou(J.hipR, J.ankR, rt), mul(rt, 0.15)));
   const elPole = (side, hl) => {
     const w = clamp((0.18 - hl[2]) / 0.18, 0, 1);
-    return add(add(mul(up, -1), mul(rt, side * 0.5)), mul(fw, -0.9 * w));
+    const bas = add(add(mul(up, -1), mul(rt, side * 0.5)), mul(fw, -0.9 * w));
+    return poleDuCoude(bas, hl[1], mul(rt, side), up);
   };
   J.hL = W(f.LH);
   J.hR = W(f.RH);

@@ -62,6 +62,7 @@ let rangees = []; // G3 : les index de exercice.choix rangés dans la ligne, dan
 let depuis = null; // l'heure (performance.now) où s'est affiché une question orale, sa réponse, ou l'exercice qui suit un oral ; null sinon
 
 const TAILLE_TI = 72;
+const MARGE_FAUTE = 8; // px entre les réponses à revoir et le bandeau (ou le haut de l'écran)
 
 const hangeulDe = (id) => VOCABULAIRE.find((e) => e.id === id).hangeul;
 const estGeste = (exercice) => exercice.type.startsWith('G');
@@ -126,6 +127,18 @@ function reserverLaPlace(racine) {
   racine.style.paddingBottom = bandeau.hidden ? '' : `calc(${bandeau.offsetHeight}px + 16px)`;
 }
 
+// Après une faute (hors G3), la bonne réponse et la réponse touchée doivent se voir en entier au-dessus du bandeau : la page
+// défile d'un coup, juste ce qu'il faut. Si les deux ne tiennent pas ensemble, le haut de la première se cale en haut de l'écran.
+function montrerLaFaute(racine, exercice) {
+  const boutons = boutonsDeReponse(racine);
+  const vus = [boutons[exercice.bonne], boutons[exercice.choisi]].map((b) => b.getBoundingClientRect());
+  const haut = Math.min(...vus.map((r) => r.top));
+  const bas = Math.max(...vus.map((r) => r.bottom));
+  const limite = window.innerHeight - racine.querySelector('#lecon-correction').offsetHeight - MARGE_FAUTE;
+  if (haut >= 0 && bas <= limite) return;
+  window.scrollBy(0, Math.min(Math.max(bas - limite, 0), haut - MARGE_FAUTE));
+}
+
 function corriger(racine, lecon, exercice) {
   for (const b of tousLesBoutons(racine)) b.disabled = true;
   racine.querySelector('#lecon-verifier').hidden = true;
@@ -142,6 +155,7 @@ function corriger(racine, lecon, exercice) {
   suite.hidden = false; // les bancs lisent aussi l'état du bouton lui-même
   reserverLaPlace(racine);
   suite.focus();
+  if (!exercice.juste && exercice.type !== 'G3') montrerLaFaute(racine, exercice);
   majProgression(racine, lecon, exercice);
 }
 
@@ -361,6 +375,7 @@ function continuer(racine) {
   const lecon = leconCourante();
   if (!lecon || !lecon.exercices[index].repondu) return; // double toucher sur « Continuer »
   avancer(racine, lecon);
+  window.scrollTo(0, 0); // la correction a pu laisser la page défilée : la question suivante s'ouvre en haut
 }
 
 function brancher(racine) {

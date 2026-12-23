@@ -37,13 +37,15 @@ const nomDe = (id) => {
 /**
  * Le score et les éléments montés de boîte d'une leçon finie. Trois nombres sur les exercices de départ : sus (`juste`),
  * hésités (un oral noté 1 : hésiter n'est pas se tromper, mais ce n'est pas savoir non plus) et à revoir (le reste).
+ * Un élément raté au moins une fois (hors rattrapage) n'est pas annoncé comme monté, même si sa première réponse a fait monter la boîte.
  */
 export function resumer({ lecon, avant }) {
   const exercices = lecon.exercices.filter((e) => !e.rattrapage);
   const justes = exercices.filter((e) => e.juste).length;
   const hesites = exercices.filter((e) => e.note === 1).length;
+  const rates = new Set(exercices.filter((e) => !e.juste && e.note !== 1).map((e) => e.id));
   const montes = [...new Set(exercices.map((e) => e.id))]
-    .filter((id) => lecon.etat.elements[id].b > (avant.elements[id]?.b ?? 1))
+    .filter((id) => !rates.has(id) && lecon.etat.elements[id].b > (avant.elements[id]?.b ?? 1))
     .map((id) => ({ nom: nomDe(id), boite: lecon.etat.elements[id].b }));
   return { justes, hesites, aRevoir: exercices.length - justes - hesites, total: exercices.length, montes };
 }

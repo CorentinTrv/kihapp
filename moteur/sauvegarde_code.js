@@ -10,6 +10,8 @@
 // protège de rien d'hostile (le code est public, l'élève le recolle chez lui),
 // elle détecte un code recopié de travers ou coupé en route.
 
+import { ajouterJours } from "./dates.js";
+import { estUneNote } from "./leitner.js";
 import { serieCourante } from "./serie.js";
 
 const PREFIXE = "KIHAPP1-";
@@ -25,6 +27,39 @@ const JOUR_VALIDE = /^\d{4}-\d{2}-\d{2}$/;
 
 const echec = (message) => ({ ok: false, message });
 const estUnObjet = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+// ---- Les valeurs d'un état (lot P1) -------------------------------------------------------------------------
+// La somme ne protège pas d'une valeur abîmée : un code « juste » avec un élément à null viderait l'accueil après l'import.
+// On refuse donc ce qui ferait planter un calcul ou mentir un écran, et rien de plus : une règle trop stricte ferait perdre
+// une vraie sauvegarde. Id d'élément inconnu, champ de tête inconnu et `mission` abîmée passent, l'app les ignore ou les refait.
+
+// Un jour 'AAAA-MM-JJ' qui existe au calendrier (le 31 février repasserait en mars).
+const estUnJour = (v) => typeof v === "string" && JOUR_VALIDE.test(v) && ajouterJours(v, 0) === v;
+const estUnEntier = (v) => Number.isInteger(v) && v >= 0;
+const estUnNombre = (v) => Number.isFinite(v) && v >= 0;
+const sontTous = (objet, test) => estUnObjet(objet) && Object.values(objet).every(test);
+const estUneListe = (liste, test) => Array.isArray(liste) && liste.every(test);
+
+// `p` peut manquer (anciens codes), `o` n'existe que pour un mot déjà dit à voix haute.
+const estUnElement = (x) =>
+  estUnObjet(x) && [1, 2, 3, 4, 5].includes(x.b) && estUnEntier(x.v) && estUnEntier(x.e) && estUnJour(x.d) &&
+  (x.p === undefined || estUnJour(x.p)) && (x.o === undefined || estUneNote(x.o));
+
+const estUnExamen = (x) =>
+  estUnObjet(x) && estUnJour(x.le) && estUneListe(x.mots, (mot) => typeof mot === "string") && estUneListe(x.notes, estUneNote);
+
+const estUnDefi = (defis) =>
+  estUnObjet(defis) && sontTous(defis.records, (parMode) => sontTous(parMode, estUnNombre)) &&
+  (defis.jour === null || (estUnObjet(defis.jour) && estUnJour(defis.jour.le) && estUnNombre(defis.jour.points) && estUnEntier(defis.jour.justes)));
+
+// `defis` existe à partir du schéma 2, `examens` à partir du 3 : avant, la migration les crée.
+const sontValides = ({ schema, elements, jours, record, reglages, defis, examens }) =>
+  sontTous(elements, estUnElement) &&
+  estUnObjet(jours) && Object.entries(jours).every(([jour, marque]) => estUnJour(jour) && ["l", "c", "lc"].includes(marque)) &&
+  (record === undefined || estUnEntier(record)) &&
+  (reglages === undefined || estUnObjet(reglages)) &&
+  (schema < 2 || estUnDefi(defis)) &&
+  (schema < 3 || estUneListe(examens, estUnExamen));
 
 /** FNV-1a 32 bits d'un texte ASCII, en 8 caractères hexadécimaux. */
 export function sommeFnv(texte) {
@@ -93,9 +128,10 @@ export function decoder(code, schemaConnu) {
     return echec(ABIME);
   }
   const { etat, le } = estUnObjet(contenu) ? contenu : {};
-  if (!Number.isInteger(etat?.schema) || etat.schema < 0 || !JOUR_VALIDE.test(le ?? "")) return echec(ABIME);
+  if (!Number.isInteger(etat?.schema) || etat.schema < 0 || !estUnJour(le)) return echec(ABIME);
   if (etat.schema > schemaConnu) return echec(PLUS_RECENT);
-  if (!estUnObjet(etat.elements) || !estUnObjet(etat.jours)) return echec(ABIME);
+  // Après PLUS_RECENT : une version d'après a pu changer la forme d'une valeur.
+  if (!sontValides(etat)) return echec(ABIME);
 
   return { ok: true, etat, le, resume: resumer(etat, le) };
 }
