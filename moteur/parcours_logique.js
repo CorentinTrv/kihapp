@@ -14,7 +14,8 @@ const MAX_POINTS_FAIBLES = 10;
 // Franchi : réussi au moins une fois. En boîte 2 en ce moment, ou retombé mais avec plus de vues (v) que d'échecs (e) : il y a eu
 // au moins une réponse qui n'était pas une faute. Ça ne s'annule jamais (une faute ajoute 1 à v ET à e), donc une unité ouverte le
 // reste et Ti ne recule pas après une révision ratée. Le `e > 0` compte : un mot seulement hésité (examen blanc : b 1, v 1, e 0)
-// n'a pas été réussi. Limite acceptée : hésité puis raté sans jamais avoir réussi compte comme franchi.
+// n'a pas été réussi. Limite acceptée : un mot jamais réussi compte comme franchi dès qu'il a été hésité ET raté, dans un ordre ou
+// dans l'autre (hésité puis raté, ou raté en leçon puis hésité en examen blanc).
 const estFranchi = (el) => el !== undefined && (el.b >= BOITE_ACQUISE || (el.e > 0 && el.v > el.e));
 
 /**

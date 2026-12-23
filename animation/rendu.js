@@ -10,7 +10,7 @@
 // Module pur : aucun DOM, aucune horloge.
 
 import { add, arrowHead, clamp, D, dot, f1, footPts, joints, lerp, mul, sub } from './geometrie.js';
-import { frameAt } from './chronologie.js';
+import { frameAt, Q_FRAPPE } from './chronologie.js';
 
 /* Caméras : off = angle autour du bonhomme (0 = derrière lui), el = hauteur, flip = image inversée comme un miroir */
 export const CAMERAS = {
@@ -46,10 +46,10 @@ const segOf = (P, a, b, cls, w, extra = '') => { const pa = P(a), pb = P(b); ret
 
 // Où poser le mot « regard » (K14c ; appelé seulement quand le libellé est affiché, `libelle` en est la position). Il se rapporte à la pointe de la flèche, donc il reste tout près d'elle ; mais selon la
 // caméra le libellé « avant de la salle » peut passer au même endroit. On essaie les côtés de la pointe dans l'ordre (à droite,
-// à gauche, au-dessus, en dessous) et on prend le premier où la boîte estimée du mot ne touche pas celle du libellé et tient dans
+// à gauche, au-dessus, en dessous, puis plus haut quand la pointe est sous le libellé) et on prend le premier où la boîte estimée du mot ne touche pas celle du libellé et tient dans
 // le cadre 600 x 400. Les boîtes sont estimées (pas de mesure de police dans un module pur) : 0,6 em par caractère, la taille de
-// police en hauteur plus un quart de descente, et 4 px de marge autour du libellé. Les tailles sont celles de styles.css.
-const COTES_DU_REGARD = [[14, 4, 'start'], [-14, 4, 'end'], [0, -12, 'middle'], [0, 20, 'middle']];
+// police en hauteur plus un quart de descente, et 6 px de marge autour du libellé. Les tailles sont celles de styles.css.
+const COTES_DU_REGARD = [[14, 4, 'start'], [-14, 4, 'end'], [0, -12, 'middle'], [0, 20, 'middle'], [0, -24, 'middle']];
 const boiteDe = (x, y, texte, taille, ancre) => {
   const w = texte.length * taille * 0.6, x0 = ancre === 'end' ? x - w : ancre === 'middle' ? x - w / 2 : x;
   return { x0, x1: x0 + w, y0: y - taille, y1: y + taille / 4 };
@@ -59,7 +59,7 @@ function placerRegard(pointe, libelle) {
   for (const [dx, dy, ancre] of COTES_DU_REGARD) {
     const x = pointe[0] + dx, y = pointe[1] + dy, b = boiteDe(x, y, 'regard', 12, ancre); // des nombres : f1 rend du texte
     const dansLeCadre = b.x0 >= 0 && b.x1 <= 600 && b.y0 >= 0 && b.y1 <= 400;
-    const touche = b.x0 < lab.x1 + 4 && b.x1 > lab.x0 - 4 && b.y0 < lab.y1 + 4 && b.y1 > lab.y0 - 4;
+    const touche = b.x0 < lab.x1 + 6 && b.x1 > lab.x0 - 6 && b.y0 < lab.y1 + 6 && b.y1 > lab.y0 - 6;
     if (dansLeCadre && !touche) return { x: f1(x), y: f1(y), ancre };
   }
   return { x: f1(pointe[0] + 14), y: f1(pointe[1] + 4), ancre: 'start' }; // aucun côté libre : le test de rendu_test.js prouve que cela n'arrive pas
@@ -117,7 +117,9 @@ export function figureSvg(J, pr) {
   L(J.shR, J.elR, 'r', 9); L(J.elR, J.hR, 'r', 8); C(J.elR, 4.5, 'fr'); C(J.hR, 10, 'fist fr');
   const ph = P(J.head), pn = P(J.nose);
   items.push({ d: ph[2], svg: `<circle class="hd" cx="${f1(ph[0])}" cy="${f1(ph[1])}" r="${f1(0.1 * S)}"/><line class="k" x1="${f1(ph[0])}" y1="${f1(ph[1])}" x2="${f1(pn[0])}" y2="${f1(pn[1])}" stroke-width="4"/>` });
-  items.sort((a, b) => b.d - a.d);
+  // Deux pièces à la même profondeur au bruit de calcul près (bras symétriques vus de dos) gardent leur ordre d'écriture :
+  // sinon le dernier bit du moteur JavaScript décide, et il change d'un moteur à l'autre.
+  items.sort((a, b) => (Math.abs(b.d - a.d) < 1e-9 ? 0 : b.d - a.d));
   return items.map((i) => i.svg).join('');
 }
 
@@ -145,10 +147,12 @@ export function trailsFor(chrono, f, P, mode) {
   if (ph !== 'B' && ph !== 'C') return '';
   const picks = [[(J) => J.hL, 'l'], [(J) => J.hR, 'r']];
   if (m.foot) picks.push([m.foot === 'L' ? ((J) => J.ankL) : ((J) => J.ankR), m.foot === 'L' ? 'l' : 'r']);
+  // Au coup de pied, la flèche du pied trace l'aller seul, jusqu'à la jambe tendue : le retour repasserait dessus et les
+  // pointillés paraîtraient pleins.
+  const finDuPas = (i) => (m.kick && i === 2 ? m.tm0 + Q_FRAPPE * (m.tB - m.tm0) : m.tB);
   let s = '';
-  if (ph === 'C') for (const [pk, c] of picks) s += trailSvg(chrono, P, m.tm0, m.tB, pk, c, false);
-  const [a, b] = ph === 'B' ? [m.tm0, m.tB] : [m.tB, m.tm1];
-  for (const [pk, c] of picks) s += trailSvg(chrono, P, a, b, pk, c, true);
+  if (ph === 'C') picks.forEach(([pk, c], i) => { s += trailSvg(chrono, P, m.tm0, finDuPas(i), pk, c, false); });
+  picks.forEach(([pk, c], i) => { const [a, b] = ph === 'B' ? [m.tm0, finDuPas(i)] : [m.tB, m.tm1]; s += trailSvg(chrono, P, a, b, pk, c, true); });
   return s;
 }
 

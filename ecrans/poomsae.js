@@ -17,7 +17,7 @@
 // arreterPoomsae() : à appeler quand on quitte l'écran (coupe la boucle
 // requestAnimationFrame, la lecture en cours et la voix).
 
-import { construireSegments, frameAt } from '../animation/chronologie.js';
+import { construireSegments, frameAt, Q_FRAPPE } from '../animation/chronologie.js';
 import { clamp } from '../animation/geometrie.js';
 import { cameraDe, renderScene } from '../animation/rendu.js';
 import { renderMap } from '../animation/carte.js';
@@ -43,7 +43,7 @@ const AVANT_T1 = 0.01;
 
 // Le libellé d'un temps (sans son numéro) : « Prépare, pendant le pas », « Frappe »...
 function libelleDuTemps(m, ph) {
-  if (m.fin) return ph === 'B' ? 'Demi-tour, le pied gauche fait le tour' : 'Le pied se pose, poings devant la ceinture';
+  if (m.fin) return ph === 'B' ? 'Demi-tour, le pied gauche fait le tour' : 'Le pied se pose, poings sous la ceinture';
   if (ph === 'B') {
     if (m.kick) return 'Le coup de pied, puis le bras se relâche devant';
     if (!estCoup(m)) return 'Prépare, pendant le pas';
@@ -107,8 +107,8 @@ function creerEcran(racine) {
   }
   const strip = $('strip'), stillsEl = $('stills');
   // Les trois instants des images fixes : le début, la fin du pas (un cheveu avant la pose) et la fin du coup.
-  // Pour un coup de pied, l'image 2 est l'instant de la frappe (q = 0,4 de la phase B) : à la fin du pas le pied serait déjà redescendu.
-  const stillTimes = (m) => [m.t0, m.kick ? m.tm0 + 0.4 * (m.tB - m.tm0) : m.tB - 0.02, m.tm1];
+  // Pour un coup de pied, l'image 2 est l'instant de la frappe (Q_FRAPPE, en part de la phase B) : à la fin du pas le pied serait déjà redescendu.
+  const stillTimes = (m) => [m.t0, m.kick ? m.tm0 + Q_FRAPPE * (m.tB - m.tm0) : m.tB - 0.02, m.tm1];
 
   function renderStills(m) {
     stillsFor = m;

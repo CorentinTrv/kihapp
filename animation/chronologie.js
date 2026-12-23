@@ -4,18 +4,20 @@
 // calculer l'état du bonhomme à n'importe quel instant t.
 // Depuis K14, plus de phase A « regarde » : la tête tourne pendant la phase B,
 // avec les bras (le regard s'interpole sur B), et la phase B d'un mouvement
-// sans pied qui bouge (le 6) ne dure que 0,25 s.
+// sans pied qui bouge (le 6) est courte (0,25 s, ou celle de son `rythme`).
 // Lot K15 : un mouvement qui porte `kick` monte le genou, frappe et repose le
 // pied devant (voir piedsEtBassinDuCoup) ; une chronologie peut finir par un
 // retour Baro (troisième paramètre de construireSegments).
 // Module pur : aucun DOM, aucune horloge.
 
-import { add, clamp, D, easeOut, lerp, lerp3, mul, smooth } from './geometrie.js';
+import { add, auBuste, clamp, D, devantDuGenou, ik, lerp, lerp3, mul, smooth, sub } from './geometrie.js';
 
 // Durée de la position de départ (Tchoumbi) avant le premier mouvement.
 const DUREE_DEPART = 0.8;
-// Durée de la phase B d'un mouvement à coup de pied (0,95 s pour un pas ordinaire).
+// Sans `rythme` : durée de la phase B d'un mouvement à coup de pied (0,95 s pour un pas ordinaire).
 const DUREE_B_COUP_DE_PIED = 1.6;
+// La frappe (phase C) accélère jusqu'aux trois quarts environ puis s'arrête net (mesuré sur la vidéo du Kukkiwon).
+const frappe = (u) => smooth(Math.pow(u, 1.7));
 
 // Construit la chronologie. `mouvements` : la liste des mouvements (le tableau
 // `mouvements` de contenu/taegeuk_il_jang.js), `depart` : la pose de départ (P0).
@@ -41,11 +43,16 @@ export function construireSegments(mouvements, depart, arrivee) {
     m.t0 = T;
     m.from = prev;
     m.tm0 = T;
-    segs.push({ m, ph: 'B', t0: T, t1: (T += (m.kick ? DUREE_B_COUP_DE_PIED : m.foot ? 0.95 : 0.25)), from: prev, to: m.to });
+    // `rythme` (contenu) : les durées de chaque phase, en secondes. Sans lui, les durées fixes, et une tenue qui
+    // s'allonge avec la rotation du mouvement.
+    const duree = m.rythme || {
+      pas: m.kick ? DUREE_B_COUP_DE_PIED : m.foot ? 0.95 : 0.25, frappe: 0.3, tenue: 0.9 + Math.abs(m.to.th - prev.th) / 180 * 0.9,
+    };
+    segs.push({ m, ph: 'B', t0: T, t1: (T += duree.pas), from: prev, to: m.to });
     m.tB = T;
-    segs.push({ m, ph: 'C', t0: T, t1: (T += 0.3), from: prev, to: m.to });
+    segs.push({ m, ph: 'C', t0: T, t1: (T += duree.frappe), from: prev, to: m.to });
     m.tm1 = T;
-    segs.push({ m, ph: 'H', t0: T, t1: (T += 0.9 + Math.abs(m.to.th - prev.th) / 180 * 0.9), from: prev, to: m.to });
+    segs.push({ m, ph: 'H', t0: T, t1: (T += duree.tenue), from: prev, to: m.to });
     m.t1 = T;
     prev = m.to;
   };
@@ -73,7 +80,7 @@ export function segAt(chrono, t) {
 // Le coup de pied (lot K15), repéré par la fraction q de la phase B :
 // 0 à 0,25 le pied monte à l'armé, 0,25 à 0,4 il frappe, 0,4 à 0,55 il revient
 // à l'armé ; ensuite (jusqu'à la fin de C) il descend et se pose devant.
-const Q_ARME = 0.25, Q_FRAPPE = 0.4, Q_RETOUR = 0.55;
+export const Q_ARME = 0.27, Q_FRAPPE = 0.45, Q_RETOUR = 0.73;
 // Hauteur du bassin pendant le coup de pied (atteinte à Q_ARME, gardée jusqu'à Q_RETOUR).
 // 0,88 m est la valeur du fichier de données. Au lot K15 le bassin restait à la place de la pose A,
 // la cheville d'appui 0,28 m devant la hanche, et seul 0,87 m était atteignable ; depuis le lot K16b
@@ -83,14 +90,73 @@ const H_COUP_DE_PIED = 0.915;
 // Écart de la hanche au milieu du bassin, sur la droite du corps : celui de hipL et hipR dans joints().
 const DEMI_BASSIN = 0.09;
 
-// Les poings pendant la phase B d'un coup de pied : devant la poitrine (kick.bras)
-// du début de l'armé à Q_RETOUR, puis vers la préparation du coup de poing.
+// Courbe lisse de 0 à 1 qui passe par (xk, yk), sans vitesse aux deux bouts et sans jamais reculer : deux
+// cubiques d'Hermite dont la pente au passage est la moyenne harmonique des deux pentes (Fritsch-Carlson).
+function parLePoint(x, xk, yk) {
+  const d1 = yk / xk, d2 = (1 - yk) / (1 - xk), pente = 2 * d1 * d2 / (d1 + d2);
+  const [t, h, ya, yb, ma, mb] = x < xk ? [x / xk, xk, 0, yk, 0, pente] : [(x - xk) / (1 - xk), 1 - xk, yk, 1, pente, 0];
+  const t2 = t * t, t3 = t2 * t;
+  return ya * (2 * t3 - 3 * t2 + 1) + h * ma * (t3 - 2 * t2 + t) + yb * (3 * t2 - 2 * t3) + h * mb * (t3 - t2);
+}
+
+// Le trajet d'un pas (mouvement qui porte `trajet`) : part du pied mobile et de la rotation du bassin à l'instant t.
+// `dep` et `pose` : départ et pose du pied, en part du pas ; au-delà de 1, le reste est en part de la frappe.
+// `piv` : part de la rotation faite quand la frappe commence. Sans `trajet`, les deux suivent `mu`.
+function avancement(m, t, mu) {
+  const tr = m.trajet;
+  if (!tr) return { pied: mu, tour: mu };
+  const dB = m.tB - m.tm0, dC = m.tm1 - m.tB, instant = (p) => m.tm0 + (p <= 1 ? p * dB : dB + (p - 1) * dC);
+  const pied = smooth(clamp((t - instant(tr.dep)) / (instant(tr.pose) - instant(tr.dep)), 0, 1));
+  const tour = parLePoint(clamp((t - m.tm0) / (dB + dC), 0, 1), dB / (dB + dC), tr.piv);
+  return { pied, tour };
+}
+
+// Écart de la cheville à la hanche, à plat : [x, z] du monde. `cote` : -1 la gauche, 1 la droite.
+function aPlat(pied, pel, th, cote) {
+  return [pied.x - pel.x - cote * DEMI_BASSIN * Math.cos(th * D), pied.z - pel.z + cote * DEMI_BASSIN * Math.sin(th * D)];
+}
+// La longueur de jambe d'une pose tenue, hanche à cheville (bassin et pieds de la pose).
+function jambeDe(pose, cote) {
+  return Math.hypot(...aPlat(pose[cote < 0 ? 'L' : 'R'], pelv(pose), pose.th, cote), pose.h - 0.08);
+}
+// Aucune jambe trop longue pendant le pas : le pied se pose avant le poids, donc le bassin glisse vers le pied trop
+// loin, puis descend de ce qui manque encore. La portée admise n'est jamais plus courte que celle des deux tenues.
+const PORTEE = 0.838;
+function aPortee(feet, pel, th, A, B) {
+  const jambes = [['L', -1], ['R', 1]].map(([k, c]) => ({ k, c, max: Math.max(PORTEE, jambeDe(A, c), jambeDe(B, c)) }));
+  for (let n = 0; n < 8; n++) for (const { k, c, max } of jambes) {
+    const v = aPlat(feet[k], pel, th, c), d = Math.hypot(...v), plat = Math.sqrt(max * max - (pel.h - 0.08 - feet[k].lift) ** 2);
+    if (d > plat) { const q = 0.5 * (d - plat) / d; pel.x += v[0] * q; pel.z += v[1] * q; }
+  }
+  for (const { k, c, max } of jambes) {
+    const d = Math.hypot(...aPlat(feet[k], pel, th, c));
+    pel.h = Math.min(pel.h, 0.08 + feet[k].lift + Math.sqrt(Math.max(0, max * max - d * d)));
+  }
+}
+
+// Au coup de pied, le passage des bras (et des épaules) de la poitrine à la préparation du coup de poing, pendant que
+// la jambe revient : 0 jusqu'à 0,08 après la jambe tendue, 1 au bout de 0,22 de plus (q, en part de la phase B).
+const versLePoing = (q) => smooth(clamp((q - Q_FRAPPE - 0.08) / 0.22, 0, 1));
+// Les poings pendant la phase B d'un coup de pied : devant la poitrine (kick.bras), puis vers la préparation.
 function poingsDuCoup(m, A, q) {
   const bras = m.kick.bras;
   if (q < Q_ARME) { const k = smooth(q / Q_ARME); return [lerp3(A.LH, bras.LH, k), lerp3(A.RH, bras.RH, k)]; }
-  if (q < Q_RETOUR) return [bras.LH, bras.RH];
-  const k = smooth((q - Q_RETOUR) / (1 - Q_RETOUR));
+  const k = versLePoing(q);
   return [lerp3(bras.LH, m.prep.LH, k), lerp3(bras.RH, m.prep.RH, k)];
+}
+
+// La cheville entre l'armé (e = 0) et l'extension (e = 1), dans le repère du corps depuis le bassin : la cuisse et le
+// tibia tournent chacun d'une direction à l'autre. Le genou monte alors d'un trait ; sur la ligne droite d'un point à
+// l'autre, il montait puis redescendait avant la fin de la frappe. cote : -1 la jambe gauche, 1 la droite.
+function fouet(arme, extension, cote, e) {
+  const hanche = [cote * DEMI_BASSIN, 0, 0];
+  const os = (cheville) => {
+    const genou = ik(hanche, cheville, 0.42, 0.42, add(devantDuGenou(hanche, cheville, [1, 0, 0]), [cote * 0.15, 0, 0]));
+    return [sub(genou, hanche), sub(cheville, genou)];
+  };
+  const [a, b] = [os(arme), os(extension)];
+  const entre = (i) => { const v = lerp3(a[i], b[i], e); return mul(v, 0.42 / Math.hypot(...v)); };
+  return add(hanche, add(entre(0), entre(1)));
 }
 
 // Pieds, bassin et orientation du corps d'un mouvement à coup de pied, en phases
@@ -106,13 +172,16 @@ function poingsDuCoup(m, A, q) {
 function piedsEtBassinDuCoup(m, A, B, t) {
   const dB = m.tB - m.tm0, q = (t - m.tm0) / dB;
   const tRetour = m.tm0 + Q_RETOUR * dB;
-  const u = smooth(clamp((t - tRetour) / (m.tm1 - tRetour), 0, 1));
+  // kick.pose (s) : le pied est au sol tant de secondes après le repli ; sans lui, à la fin de la frappe.
+  const tPose = m.kick.pose ? tRetour + m.kick.pose : m.tm1;
+  const u = smooth(clamp((t - tRetour) / (tPose - tRetour), 0, 1));
+  // kick.montee (s) : le pied ne part qu'à ce délai avant l'armé (le regard et les poings d'abord) ; sans lui, dès le début.
+  const qDepart = m.kick.montee ? Q_ARME - m.kick.montee / dB : 0, leve = smooth(clamp((q - qDepart) / (Q_ARME - qDepart), 0, 1));
   const pa = pelv(A), pb = pelv(B);
   // Le point d'appui : hipL = bassin - DEMI_BASSIN x rt, hipR = bassin + DEMI_BASSIN x rt (rt de A).
   const rtA = [Math.cos(A.th * D), 0, -Math.sin(A.th * D)], sens = m.foot === 'R' ? 1 : -1, cA = A[m.foot === 'R' ? 'L' : 'R'];
   const app = { x: cA.x + sens * DEMI_BASSIN * rtA[0], z: cA.z + sens * DEMI_BASSIN * rtA[2] };
-  const avance = smooth(clamp(q / Q_ARME, 0, 1));
-  const monte = { x: lerp(pa.x, app.x, avance), z: lerp(pa.z, app.z, avance), h: lerp(A.h, H_COUP_DE_PIED, avance) };
+  const monte = { x: lerp(pa.x, app.x, leve), z: lerp(pa.z, app.z, leve), h: lerp(A.h, H_COUP_DE_PIED, leve) };
   const pel = { x: lerp(monte.x, pb.x, u), z: lerp(monte.z, pb.z, u), h: lerp(monte.h, pb.h, u) };
   const th = lerp(A.th, B.th, u);
   const fw = [Math.sin(th * D), 0, Math.cos(th * D)], rt = [Math.cos(th * D), 0, -Math.sin(th * D)];
@@ -124,9 +193,11 @@ function piedsEtBassinDuCoup(m, A, B, t) {
   const k = m.foot;
   const arme = W(m.kick.arme), extension = W(m.kick.extension);
   let c, a;
-  if (q < Q_ARME) { const e = smooth(q / Q_ARME); c = lerp3([A[k].x, 0, A[k].z], arme, e); a = lerp(A[k].a, th, e); }
-  else if (q < Q_FRAPPE) { c = lerp3(arme, extension, smooth((q - Q_ARME) / (Q_FRAPPE - Q_ARME))); a = th; }
-  else if (q < Q_RETOUR) { c = lerp3(extension, arme, smooth((q - Q_FRAPPE) / (Q_RETOUR - Q_FRAPPE))); a = th; }
+  if (q < Q_ARME) { c = lerp3([A[k].x, 0, A[k].z], arme, leve); a = lerp(A[k].a, th, leve); }
+  else if (q < Q_RETOUR) {
+    const e = q < Q_FRAPPE ? smooth((q - Q_ARME) / (Q_FRAPPE - Q_ARME)) : 1 - smooth((q - Q_FRAPPE) / (Q_RETOUR - Q_FRAPPE));
+    c = W(fouet(m.kick.arme, m.kick.extension, k === 'L' ? -1 : 1, e)); a = th;
+  }
   else { c = lerp3(arme, [B[k].x, 0, B[k].z], u); a = lerp(th, B[k].a, u); }
   const feet = {};
   for (const n of ['L', 'R']) {
@@ -137,31 +208,74 @@ function piedsEtBassinDuCoup(m, A, B, t) {
   return { feet, pel, th };
 }
 
-// L'état du bonhomme à l'instant t : pieds, bassin, poings, regard, fantôme du
+// L'état du bonhomme à l'instant t : pieds, bassin, poings, buste, regard, fantôme du
 // pied qui va se poser.
 export function frameAt(chrono, t) {
   const s = segAt(chrono, t), m = s.m, A = s.from, B = s.to;
   const lt = clamp((t - s.t0) / (s.t1 - s.t0), 0, 1);
-  let u = 0, LH = A.LH, RH = A.RH, gaze = A.gaze, cam = A.th;
+  let u = 0, pied = 0, tour = 0, LH = A.LH, RH = A.RH, gaze = A.gaze, cam = A.th, buste = A.buste || 0;
   if (m) {
     const mu = smooth(clamp((t - m.tm0) / (m.tm1 - m.tm0), 0, 1));
+    ({ pied, tour } = avancement(m, t, mu));
+    // Le buste suit les poings : de la tenue d'avant à l'angle de la préparation (prep.buste), puis à la tenue. Au
+    // coup de pied, il est de face dès l'armé et ne tourne vers la préparation du poing qu'avec les bras.
     // Pendant le pas, la tête tourne avec les bras (même courbe qu'eux).
-    if (s.ph === 'B') { u = mu; const k = smooth(lt); gaze = lerp(A.gaze, B.gaze, k); LH = lerp3(A.LH, m.prep.LH, k); RH = lerp3(A.RH, m.prep.RH, k); if (m.kick) [LH, RH] = poingsDuCoup(m, A, lt); }
+    if (s.ph === 'B') {
+      u = mu; const k = smooth(lt), bp = m.prep.buste || 0;
+      gaze = lerp(A.gaze, B.gaze, k);
+      buste = m.kick ? lerp(lerp(buste, 0, smooth(clamp(lt / Q_ARME, 0, 1))), bp, versLePoing(lt)) : lerp(buste, bp, k);
+      LH = lerp3(A.LH, m.prep.LH, k); RH = lerp3(A.RH, m.prep.RH, k);
+      const detour = m.arc?.prep, b = Math.sin(Math.PI * k);
+      if (detour?.LH) LH = add(LH, mul(detour.LH, b));
+      if (detour?.RH) RH = add(RH, mul(detour.RH, b));
+      if (m.kick) [LH, RH] = poingsDuCoup(m, A, lt);
+    }
     else if (s.ph === 'C') {
-      u = mu; gaze = B.gaze; const k = easeOut(lt), b = Math.sin(Math.PI * k);
-      LH = lerp3(m.prep.LH, B.LH, k); RH = lerp3(m.prep.RH, B.RH, k);
+      u = mu; gaze = B.gaze; const k = frappe(lt), b = Math.sin(Math.PI * k);
+      // Le buste est lié à l'avancement du poing, en avance sur lui : à un même endroit de son trajet, les épaules ont
+      // toujours le même angle, quelle que soit la courbe de la frappe (sinon le bras tendu n'atteint pas sa cible).
+      buste = lerp(m.prep.buste || 0, B.buste || 0, 1 - Math.pow(1 - k, 0.8));
+      // `courbe` : une main qui suit sa propre courbe (la paume du coup de poing, voir essai-3d/paumes.js).
+      LH = lerp3(m.prep.LH, B.LH, m.courbe?.LH ? m.courbe.LH(lt) : k); RH = lerp3(m.prep.RH, B.RH, m.courbe?.RH ? m.courbe.RH(lt) : k);
       if (m.arc) { if (m.arc.LH) LH = add(LH, mul(m.arc.LH, b)); if (m.arc.RH) RH = add(RH, mul(m.arc.RH, b)); }
     }
-    else { u = 1; gaze = B.gaze; LH = B.LH; RH = B.RH; cam = lerp(A.th, B.th, smooth(lt)); }
+    else { u = pied = tour = 1; gaze = B.gaze; LH = B.LH; RH = B.RH; buste = B.buste || 0; cam = lerp(A.th, B.th, smooth(lt)); }
   }
   let feet = {}, pel, th;
   if (m && m.kick && s.ph !== 'H') ({ feet, pel, th } = piedsEtBassinDuCoup(m, A, B, t));
   else {
-    for (const k of ['L', 'R']) feet[k] = { x: lerp(A[k].x, B[k].x, u), z: lerp(A[k].z, B[k].z, u), a: lerp(A[k].a, B[k].a, u), lift: (m && m.foot === k) ? 0.07 * Math.sin(Math.PI * u) : 0 };
+    // Le pied mobile suit son propre avancement et son détour en cloche (nul au départ et à l'arrivée) ; le pied
+    // d'appui et le bassin suivent `u`.
+    const d = (m && m.trajet?.detour) || [0, 0];
+    for (const k of ['L', 'R']) {
+      const mobile = m && m.foot === k, w = mobile ? pied : u, cloche = mobile ? Math.sin(Math.PI * w) : 0;
+      // La pointe du pied mobile tourne avec le bassin, pas avec son trajet : posé avant que le corps ait tourné, un
+      // pied déjà à sa direction finale pointait à l'opposé du corps et le genou partait sur le côté.
+      feet[k] = { x: lerp(A[k].x, B[k].x, w) + d[0] * cloche, z: lerp(A[k].z, B[k].z, w) + d[1] * cloche, a: lerp(A[k].a, B[k].a, mobile ? tour : w), lift: 0.07 * cloche };
+    }
     const pa = pelv(A), pb = pelv(B);
-    pel = { x: lerp(pa.x, pb.x, u), z: lerp(pa.z, pb.z, u), h: lerp(pa.h, pb.h, u) };
-    th = lerp(A.th, B.th, u);
+    // Le bassin ne descend qu'à mesure que le pied se pose (u au carré) : descendu trop tôt, il écrasait le genou d'appui.
+    pel = { x: lerp(pa.x, pb.x, u), z: lerp(pa.z, pb.z, u), h: lerp(pa.h, pb.h, pb.h < pa.h ? u * u : u) };
+    th = lerp(A.th, B.th, tour);
+    if (s.ph === 'B' || s.ph === 'C') aPortee(feet, pel, th, A, B);
+  }
+  // Les poings et les épaules se lisent dans leur propre cap, celui de la cible : il part du cap d'avant avec les bras
+  // et l'atteint à la fin du pas, sans attendre le bassin. Lus dans le cap du bassin encore en route, le bras tendu
+  // visait le jury et la tête tournait à 150 degrés des épaules. dAxe : de combien ce cap diffère de celui du bassin.
+  let dAxe = 0;
+  if (m) {
+    dAxe = (s.ph === 'B' ? lerp(A.th, B.th, smooth(lt)) : B.th) - th;
+    LH = auBuste(LH, dAxe); RH = auBuste(RH, dAxe); buste += dAxe;
+  }
+  // prep.coudeBas (blocages bas) : à l'armé, le coude du bras qui bloque est tiré vers le bas, d'autant plus que le nombre
+  // est grand, et l'épaule du bras de soutien s'avance (sans quoi son poing est hors de portée). Les deux effets montent
+  // avec la préparation et s'effacent avec la frappe.
+  let coudeBas, epauleEnAvant;
+  if (m?.prep.coudeBas && s.ph !== 'H') {
+    const k = s.ph === 'B' ? smooth(lt) : 1 - frappe(lt), agit = m.cote === 'gauche' ? 'L' : 'R';
+    coudeBas = { [agit]: m.prep.coudeBas * k };
+    epauleEnAvant = { [agit === 'L' ? 'R' : 'L']: k };
   }
   const ghost = (m && m.foot && s.ph === 'B') ? { k: m.foot, x: B[m.foot].x, z: B[m.foot].z, a: B[m.foot].a } : null;
-  return { s, m, feet, pel, th, gaze, LH, RH, cam, ghost };
+  return { s, m, feet, pel, th, buste, dAxe, coudeBas, epauleEnAvant, gaze, LH, RH, cam, ghost };
 }

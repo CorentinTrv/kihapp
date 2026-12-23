@@ -50,9 +50,9 @@ function poseFinale(idMouvement) {
 }
 
 /**
- * La même pose, remise de face : la salle tourne autour du bassin pour que le cap du buste (th) devienne 0. Les pieds gardent
+ * La même pose, remise de face : la salle tourne autour du bassin pour que le cap du corps (th) devienne 0. Les pieds gardent
  * leur place par rapport au bassin (qui passe en 0, 0), leur angle et le regard se décalent du même cap, les poings sont déjà
- * dans le repère du corps. L'avant du bonhomme est alors le haut de la vue de dessus.
+ * dans le repère du corps. L'avant du bonhomme est alors le haut de la vue de dessus. La torsion des épaules (buste) reste.
  */
 export function ramenerDeFace(frame) {
   const c = Math.cos(frame.th * D), s = Math.sin(frame.th * D);
@@ -64,6 +64,7 @@ export function ramenerDeFace(frame) {
     feet: { L: pied(frame.feet.L), R: pied(frame.feet.R) },
     pel: { x: 0, z: 0, h: frame.pel.h },
     th: 0,
+    buste: frame.buste,
     gaze: frame.gaze - frame.th,
     LH: frame.LH,
     RH: frame.RH,

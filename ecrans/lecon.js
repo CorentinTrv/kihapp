@@ -8,9 +8,11 @@
 // « Voir la réponse », puis la réponse et trois notes (« Je savais », « J'ai hésité », « Je ne savais pas ») l'une sous
 // l'autre. La note suit le même chemin d'écriture que les choix multiples, puis l'exercice suivant s'affiche tout de suite :
 // la réponse vient d'être lue, un bandeau de correction n'apprendrait rien. La réponse n'est dans la page qu'après
-// « Voir la réponse » ; un toucher arrivé moins de 300 ms après l'affichage de la question ou de la réponse est ignoré, et
-// il l'est aussi sur l'exercice qui SUIT un oral, de n'importe quel type : ses boutons arrivent sous le doigt qui vient de noter
-// (un double toucher ne note pas l'exercice sous le doigt). La page revient en haut à ce moment-là.
+// « Voir la réponse » ; un toucher arrivé moins de 300 ms après l'affichage de la question ou de la réponse est ignoré.
+// Il l'est aussi sur la première question d'une leçon neuve et sur celle qui arrive après « Continuer », « Compris » ou une
+// note, quel que soit son type : ses boutons arrivent sous le doigt, et un double toucher ne doit pas y répondre. Même garde
+// sur « Continuer » et « Compris » quand la correction s'affiche (le bouton reste actif : le toucher trop tôt est ignoré).
+// La page revient en haut à chaque question neuve ; revenir sur la même leçon garde sa place.
 //
 // L'ordre est ce qui compte (un banc Chromium le garde) :
 //   1. au premier toucher, TOUS les boutons se désactivent (un double toucher ne
@@ -59,7 +61,7 @@ let index = 0; // l'exercice montré
 let arretBoucle = null; // coupe la boucle animée de l'exercice montré (G1)
 let imagesOrdre = []; // G3 : une tuile par choix, dans l'ordre de exercice.choix
 let rangees = []; // G3 : les index de exercice.choix rangés dans la ligne, dans l'ordre touché
-let depuis = null; // l'heure (performance.now) où s'est affiché une question orale, sa réponse, ou l'exercice qui suit un oral ; null sinon
+let depuis = null; // l'heure (performance.now) où s'est affiché ce qu'un double toucher ne doit pas atteindre (première question, question suivante, correction, question orale, sa réponse) ; null sinon
 
 const TAILLE_TI = 72;
 const MARGE_FAUTE = 8; // px entre les réponses à revoir et le bandeau (ou le haut de l'écran)
@@ -153,6 +155,7 @@ function corriger(racine, lecon, exercice) {
   suite.textContent = exercice.juste ? 'Continuer' : 'Compris';
   bandeau.hidden = false;
   suite.hidden = false; // les bancs lisent aussi l'état du bouton lui-même
+  depuis = performance.now(); // le bouton arrive parfois sous le doigt : un double toucher ne saute pas la correction
   reserverLaPlace(racine);
   suite.focus();
   if (!exercice.juste && exercice.type !== 'G3') montrerLaFaute(racine, exercice);
@@ -353,17 +356,14 @@ function afficherExercice(racine, lecon) {
 }
 
 // L'exercice suivant, ou la fin : après « Continuer » (choix, gestes), ou tout de suite après la note d'un oral.
-// Après un oral, l'exercice suivant (de tout type) ignore un toucher trop tôt (le second d'un double toucher) et s'ouvre en haut de page :
-// l'oral, avec sa carte de réponse et ses trois notes, a pu la laisser défilée.
+// L'exercice suivant, de tout type, ignore un toucher trop tôt (le second d'un double toucher) et s'ouvre en haut de page :
+// la correction, ou les notes d'un oral, ont pu la laisser défilée.
 function avancer(racine, lecon) {
   if (index + 1 < lecon.exercices.length) {
-    const apresUnOral = estOral(lecon.exercices[index]);
     index += 1;
     afficherExercice(racine, lecon);
-    if (apresUnOral) {
-      depuis = performance.now();
-      window.scrollTo(0, 0);
-    }
+    depuis = performance.now();
+    window.scrollTo(0, 0);
     return;
   }
   arreterBoucle();
@@ -373,9 +373,10 @@ function avancer(racine, lecon) {
 
 function continuer(racine) {
   const lecon = leconCourante();
-  if (!lecon || !lecon.exercices[index].repondu) return; // double toucher sur « Continuer »
+  // Double toucher : sur « Continuer » (plus rien à passer), ou sur une réponse dont la correction vient de s'afficher.
+  if (!lecon || !lecon.exercices[index].repondu || tropTotPourSuivant(depuis, performance.now())) return;
   avancer(racine, lecon);
-  window.scrollTo(0, 0); // la correction a pu laisser la page défilée : la question suivante s'ouvre en haut
+  window.scrollTo(0, 0); // après la dernière correction aussi : l'écran de fin s'ouvre en haut
 }
 
 function brancher(racine) {
@@ -398,9 +399,12 @@ export function afficherLecon(racine) {
     brancher(racine);
   }
   const lecon = leconCourante();
-  if (lecon !== affichee) {
+  const neuve = lecon !== affichee;
+  if (neuve) {
     affichee = lecon;
     index = 0;
+    window.scrollTo(0, 0); // l'écran d'avant a pu laisser la page défilée, la consigne serait hors de l'écran
   }
   afficherExercice(racine, lecon);
+  if (neuve) depuis = performance.now(); // ouverte d'un toucher (rond, « Réviser ») : le double n'atteint pas la première question
 }

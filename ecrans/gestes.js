@@ -23,8 +23,9 @@ import { creer } from './session.js';
 const chrono = construireSegments(TAEGEUK_IL_JANG.mouvements, TAEGEUK_IL_JANG.depart, TAEGEUK_IL_JANG.arrivee);
 const camera = cameraDe('miroir', true);
 
-// Le cadrage des images fixes de l'écran du poomsae (index.html : viewBox des .still).
-const CADRAGE = '130 50 340 330';
+// Le cadrage des images fixes de l'écran du poomsae (index.html : viewBox des .still). Changer une pose change la place
+// du bonhomme dans le cadre : ecrans/cadrage_test.js vérifie que rien n'en sort.
+const CADRAGE = '116 24 368 356';
 // Le bonhomme tient la pose tout le « Tiens » : un centième avant t1 est la pose finale.
 const AVANT_T1 = 0.01;
 // Mêmes vitesse et temps que l'écran du poomsae par défaut (×½), puis une pause d'une

@@ -25,7 +25,7 @@ import { creer, creerMenu } from './session.js';
 
 // Le cadrage de chaque vue dans la scène de 600 x 400 (centrée sur le bassin). De face : celui des images fixes de l'onglet Poomsae.
 // De dessus : un carré plus serré, pour que les pieds se lisent sur un téléphone.
-const CADRAGE_FACE = '130 50 340 330';
+const CADRAGE_FACE = '116 24 368 356';
 const CADRAGE_DESSUS = '190 95 220 220';
 
 // La caméra ne suit jamais le buste (follow: false) : les poses sont déjà de face, sauf Kyorugui Jounbi dont les pieds sont rangés sur

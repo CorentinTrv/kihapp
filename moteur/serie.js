@@ -38,7 +38,7 @@ export function marquerJour(etat, jour, type) {
   const deja = etat.jours[jour] ?? "";
   const marque = ["l", "c"].filter((t) => t === type || deja.includes(t)).join("");
   const jours = { ...etat.jours, [jour]: marque };
-  return { ...etat, jours, record: Math.max(etat.record, suiteAutour(jours, jour)) };
+  return { ...etat, jours, record: Math.max(etat.record ?? 0, suiteAutour(jours, jour)) };
 }
 
 /** Un cours au club se déclare pour aujourd'hui ou pour hier (un cours du soir s'oublie). */
