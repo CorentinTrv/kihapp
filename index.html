@@ -374,7 +374,6 @@
         <div class="rythme" role="group" aria-label="Rythme de dictée par défaut">
           <button type="button" class="bouton" data-rythme="4" aria-pressed="false">Lent 4 s</button>
           <button type="button" class="bouton" data-rythme="2.5" aria-pressed="false">Moyen 2,5 s</button>
-          <button type="button" class="bouton" data-rythme="1.5" aria-pressed="false">Rapide 1,5 s</button>
         </div>
       </div>
       <div class="reglage" id="reg-figure">
@@ -431,6 +430,10 @@
             </div>
             <div class="grow"><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Position dans l'enchaînement"></div>
           </div>
+          <a class="dic-entree" href="#dictee">
+            <span class="dic-entree-textes"><b>Dictée debout</b><span>Le téléphone claque, tu fais Il Jang de mémoire.</span></span>
+            <svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
           <div class="stagehead">
             <div>
               <div class="mvtitle" id="mvTitle"><span class="n">0</span>Départ</div>
@@ -505,7 +508,94 @@
         <div class="tip"><h3>Ce qui reste un schéma</h3><p>L'ordre des mouvements, la place des poings et le bras qui remonte devant avant un coup de poing sont relus image par image sur la vidéo du Kukkiwon, et recoupés avec la fiche de la FFTDA. Le bonhomme ne montre ni le poids du corps ni la rotation des hanches : ça, c'est le cours. Le personnage tourne sur le talon. Toi, tourne sur la plante, talon à peine levé. Sur le tapis, on finit en principe sur son point de départ ; le schéma, qui garde des pas de longueur fixe, finit environ 60 cm derrière.</p></div>
       </div>
     </section>
-    <section id="dictee" class="ecran" hidden><h2>Dictée</h2></section>
+    <section id="dictee" class="ecran" hidden>
+      <div id="dic-pret" class="dic-page">
+        <div class="dic-contenu">
+          <div class="tete-service">
+            <p class="lien-retour"><a href="#poomsae" aria-label="Retour"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M20 7 L11 16 L20 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+            <h2 tabindex="-1">Dictée debout</h2>
+          </div>
+          <p>Place libre : trois mètres jusqu'au téléphone, à hauteur de poitrine. Un mètre et demi de chaque côté, un bon mètre derrière.</p>
+          <p class="dic-fort">Regarde droit devant, du côté où part ton geste, pas le téléphone.</p>
+          <p class="dic-sauf-silence">Un claquement, un mouvement. Tiens la position jusqu'au suivant.</p>
+          <div class="rythme" role="group" aria-label="L'écran t'aide">
+            <button type="button" class="bouton" data-niveau="nom" aria-pressed="true">Nom</button>
+            <button type="button" class="bouton" data-niveau="numero" aria-pressed="false">Numéro</button>
+            <button type="button" class="bouton" data-niveau="silence" aria-pressed="false">Silence</button>
+          </div>
+          <p id="dic-niveau-phrase" class="dic-petit"></p>
+          <div class="rythme dic-sauf-silence" role="group" aria-label="Rythme">
+            <button type="button" class="bouton" data-dic-rythme="4" aria-pressed="false">Lent 4 s</button>
+            <button type="button" class="bouton" data-dic-rythme="2.5" aria-pressed="false">Moyen 2,5 s</button>
+          </div>
+          <details class="dic-savoir">
+            <summary>Bon à savoir</summary>
+            <ul>
+              <li>Tu vas avancer d'un mètre et demi vers le téléphone.</li>
+              <li>De côté ou de dos, ne tourne pas la tête pour lire.</li>
+              <li class="dic-sauf-silence">Claquement plus grave : un commandement, pas un mouvement.</li>
+              <li class="dic-sauf-silence">Aux 14 et 16, un seul claquement : le coup de poing part quand le pied se pose.</li>
+              <li class="dic-sauf-silence">Double claquement : c'est le 18, crie sur le coup de poing.</li>
+              <li>Ta musique s'arrête pendant la dictée.</li>
+            </ul>
+          </details>
+        </div>
+        <div class="fin-pied">
+          <p id="dic-son-aide" class="dic-note" hidden>Rien entendu ? Monte le volume et coupe le mode silencieux. La dictée marche aussi sans le son.</p>
+          <p class="dic-note dic-eteint" hidden>Ton écran peut s'éteindre : dans les réglages de l'iPhone, mets Verrouillage automatique sur 5 minutes et coupe l'économie d'énergie.</p>
+          <div class="dic-duo">
+            <button type="button" id="dic-tester" class="bouton">Tester le son</button>
+            <button type="button" id="dic-commencer" class="bouton principal">Commencer</button>
+          </div>
+        </div>
+      </div>
+      <div id="dic-zone" class="dic-zone" hidden>
+        <div class="dic-texte" aria-live="off">
+          <div class="dic-bloc">
+            <div>
+              <p id="dic-ensuite" class="dic-ensuite"></p>
+              <p id="dic-chiffre" class="dic-mot dic-chiffre"></p>
+              <p id="dic-sans-son" class="dic-sans-son" hidden>Sans le son</p>
+            </div>
+            <div>
+              <p id="dic-mots" class="dic-mots"></p>
+              <p id="dic-cote" class="dic-mot dic-cote"></p>
+              <p id="dic-francais" class="dic-mot dic-francais"></p>
+              <p id="dic-kihap" class="dic-mot dic-kihap" hidden>Kihap !</p>
+            </div>
+          </div>
+        </div>
+        <div class="dic-pied">
+          <button type="button" id="dic-pause-bouton" class="bouton">Pause</button>
+          <button type="button" id="dic-fini" class="bouton principal" hidden>J'ai fini</button>
+        </div>
+      </div>
+      <div id="dic-pause" class="dic-page" hidden>
+        <div class="dic-contenu">
+          <h2 tabindex="-1">En pause</h2>
+          <p id="dic-reprise" class="dic-fort"></p>
+        </div>
+        <div class="fin-pied">
+          <p class="dic-note dic-eteint" hidden>Ton écran peut s'éteindre : dans les réglages de l'iPhone, mets Verrouillage automatique sur 5 minutes et coupe l'économie d'énergie.</p>
+          <button type="button" id="dic-arreter" class="bouton">Arrêter</button>
+          <button type="button" id="dic-reprendre" class="bouton principal">Reprendre</button>
+        </div>
+      </div>
+      <div id="dic-fin" class="dic-page" hidden>
+        <div class="dic-contenu">
+          <h2 tabindex="-1">C'est fini.</h2>
+          <p>Tu as calé ? Revois ce mouvement dans l'onglet Poomsae, puis recommence.</p>
+          <p class="dic-sauf-silence">Le claquement donne le départ, pas le rythme d'Il Jang. Avant ton passage, refais-le en Silence.</p>
+          <p>La fiche de la FFTDA finit par Tchalyot, Kyongnye.</p>
+          <p>L'app ne voit pas tes gestes : ton professeur les corrige.</p>
+        </div>
+        <div class="fin-pied">
+          <p class="dic-note dic-eteint" hidden>Ton écran peut s'éteindre : dans les réglages de l'iPhone, mets Verrouillage automatique sur 5 minutes et coupe l'économie d'énergie.</p>
+          <a class="bouton" href="#poomsae">Revoir les gestes</a>
+          <button type="button" id="dic-recommencer" class="bouton principal">Recommencer</button>
+        </div>
+      </div>
+    </section>
   </main>
   <nav class="onglets" aria-label="Onglets">
     <a href="#accueil"><span class="onglet-pastille"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M6 15 L16 6 L26 15 V26 H19 V19 H13 V26 H6 Z" fill="currentColor"/></svg></span>Apprendre</a>

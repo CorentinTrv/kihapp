@@ -93,7 +93,7 @@ body {
   color: var(--k-texte);
   font: var(--k-t-courant);
 }
-body[data-ecran="lecon"], body[data-ecran="fin"], body[data-ecran="defi"], body[data-ecran="defi-fin"], body[data-ecran="examen-blanc"] { padding-bottom: 0; }
+body[data-ecran="lecon"], body[data-ecran="fin"], body[data-ecran="defi"], body[data-ecran="defi-fin"], body[data-ecran="examen-blanc"], body[data-ecran="dictee"] { padding-bottom: 0; }
 
 /* Une règle display posée sur .ecran écraserait l'attribut hidden. */
 [hidden] { display: none !important; }
@@ -856,8 +856,8 @@ p.geste-fr { margin: 4px 0 0; }
   background: var(--k-fond); border-top: 1px solid var(--k-trait);
 }
 .maj-texte { margin: 0; font-weight: 800; }
-body:not([data-ecran="lecon"], [data-ecran="fin"], [data-ecran="defi"], [data-ecran="defi-fin"], [data-ecran="examen-blanc"]):has(.maj-bandeau:not([hidden])) { padding-bottom: calc(var(--hauteur-barre) + 6rem); }
-body[data-ecran="lecon"] .maj-bandeau, body[data-ecran="fin"] .maj-bandeau, body[data-ecran="defi"] .maj-bandeau, body[data-ecran="defi-fin"] .maj-bandeau, body[data-ecran="examen-blanc"] .maj-bandeau { display: none; }
+body:not([data-ecran="lecon"], [data-ecran="fin"], [data-ecran="defi"], [data-ecran="defi-fin"], [data-ecran="examen-blanc"], [data-ecran="dictee"]):has(.maj-bandeau:not([hidden])) { padding-bottom: calc(var(--hauteur-barre) + 6rem); }
+body[data-ecran="lecon"] .maj-bandeau, body[data-ecran="fin"] .maj-bandeau, body[data-ecran="defi"] .maj-bandeau, body[data-ecran="defi-fin"] .maj-bandeau, body[data-ecran="examen-blanc"] .maj-bandeau, body[data-ecran="dictee"] .maj-bandeau { display: none; }
 
 /* ---------------------------------------------------------------------------
    La barre d'onglets et l'écran Moi (lot R7a, d'après E2-Moi : la barre, l'en-tête, les lignes de
@@ -873,7 +873,7 @@ body[data-ecran="lecon"] .maj-bandeau, body[data-ecran="fin"] .maj-bandeau, body
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
   background: var(--k-onglets); border-top: 2px solid var(--k-trait);
 }
-body[data-ecran="lecon"] .onglets, body[data-ecran="fin"] .onglets, body[data-ecran="defi"] .onglets, body[data-ecran="defi-fin"] .onglets, body[data-ecran="examen-blanc"] .onglets { display: none; }
+body[data-ecran="lecon"] .onglets, body[data-ecran="fin"] .onglets, body[data-ecran="defi"] .onglets, body[data-ecran="defi-fin"] .onglets, body[data-ecran="examen-blanc"] .onglets, body[data-ecran="dictee"] .onglets { display: none; }
 .onglets a {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   color: var(--k-onglet-texte); font: 900 13px/1.3 var(--k-police); text-decoration: none;
@@ -1084,4 +1084,81 @@ body[data-ecran="lecon"] .onglets, body[data-ecran="fin"] .onglets, body[data-ec
 .eb-historique p { margin: 0; font: var(--k-t-courant); color: var(--k-texte2); }
 @media (max-width: 360px) {
   .eb-note { font-size: 15px; }
+}
+
+/* ---------------------------------------------------------------------------
+   La dictée debout (v20) : l'entrée dans Poomsae, puis l'écran #dictee. Les pages (prêt, pause, fin) reprennent le patron de
+   l'examen blanc : le texte défile, les boutons restent en pied (.fin-pied). La zone de dictée (décompte, mouvements, « À toi »)
+   couvre tout l'écran, en --k-texte sur --k-fond, inversés au claquement. Les tailles des mots sont des variables qu'ecrans/dictee.js
+   réduit si besoin, jamais sous 52 points (nom) et 100 points (chiffre).
+   --------------------------------------------------------------------------- */
+
+/* L'entrée, sous les commandes du poomsae : touchable, plus discrète que « Lecture ». */
+#poomsae .dic-entree {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--k-tactile);
+  padding: 8px 16px; color: var(--k-texte); text-decoration: none; border-bottom: 2px solid var(--k-trait);
+}
+#poomsae .dic-entree:focus-visible { outline: 2px solid var(--k-id); outline-offset: -2px; }
+.dic-entree-textes { display: grid; gap: 2px; font: 800 14px/1.3 var(--k-police); color: var(--k-texte2); }
+.dic-entree-textes b { font: 900 17px/1.3 var(--k-police); color: var(--k-texte); }
+.dic-entree svg { flex: none; color: var(--k-texte2); }
+
+#dictee { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding-bottom: 0; }
+.dic-page { display: flex; flex: 1; flex-direction: column; }
+.dic-contenu { flex: 1; font-size: 16px; line-height: 1.35; }
+.dic-contenu p { margin: 0 0 8px; }
+.dic-contenu .dic-fort { font-weight: 900; }
+.dic-contenu .dic-petit { margin: 6px 0 8px; font-size: 15px; }
+.dic-savoir summary { display: flex; align-items: center; min-height: var(--k-tactile); font-weight: 900; cursor: pointer; }
+.dic-savoir summary::after { content: "▾"; margin-left: 8px; color: var(--k-texte2); }
+.dic-savoir[open] summary::after { content: "▴"; }
+.dic-savoir ul { display: grid; gap: 6px; margin: 0 0 8px; padding-left: 20px; }
+#dictee .fin-pied { display: grid; gap: 12px; }
+#dictee .dic-note { margin: 0; font-size: 15px; line-height: 1.35; }
+.dic-duo { display: flex; gap: 12px; }
+/* « Tester le son » et « Commencer » côte à côte : sans capitales (règle du pied plus bas), chacun tient sur une ligne à 375 px. */
+#dictee .dic-duo .bouton { flex: 1 1 0; padding: 10px 4px; white-space: nowrap; }
+
+.dic-zone {
+  position: fixed; top: 0; right: 0; left: 0; z-index: 11; display: flex; flex-direction: column; height: 100vh; height: 100dvh;
+  padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  overflow: hidden; color: var(--k-texte); background: var(--k-fond); text-align: center;
+}
+.dic-texte { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; }
+.dic-bloc { margin: auto 0; }
+.dic-texte p { margin: 0; }
+.dic-mot { display: block; white-space: nowrap; }
+.dic-ensuite { min-height: 1.3em; font: 900 clamp(22px, 7vw, 32px)/1.3 var(--k-police); }
+.dic-chiffre { font: 800 var(--dic-chiffre, 200px)/1 var(--k-police); font-variant-numeric: tabular-nums; }
+.dic-mots .dic-mot, .dic-cote, .dic-kihap { font: 800 var(--dic-nom, 78px)/1.02 var(--k-police); }
+.dic-francais { font: 800 clamp(28px, 8vw, 34px)/1.3 var(--k-police); }
+.dic-sans-son { font: 800 18px/1.3 var(--k-police); }
+.dic-atoi .dic-mots .dic-mot { font-size: clamp(64px, 26vw, 120px); }
+.dic-pied { display: grid; flex: none; padding-top: 8px; }
+.dic-pied .bouton { width: 100%; min-height: 72px; font-size: 24px; }
+/* Le titre reçoit le focus à l'ouverture, pour VoiceOver : pas de cadre. */
+#dictee h2:focus, #dictee h2:focus-visible { outline: none; }
+/* Au claquement : fond et texte échangés, gauche et droite compris (leur couleur ne se lirait plus). */
+.dic-zone.dic-inverse { color: var(--k-fond); background: var(--k-texte); }
+.dic-inverse .dic-cote { color: inherit; }
+/* Téléphone couché : le chiffre passe à gauche du nom. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .dic-bloc { display: flex; align-items: center; justify-content: center; gap: 40px; }
+}
+/* Corrections du directeur artistique (24/12). */
+.dic-contenu h2 { font: 900 29px/1.1 var(--k-police); } /* « En pause » et « C'est fini. » aussi gras que les autres titres */
+#dic-reprise { font-size: 21px; line-height: 1.3; }
+.dic-texte { margin: 8px 0 12px; } /* en marge, pas en padding : ajuster() mesure clientHeight, qui compterait le padding */
+.dic-inverse .dic-pied .bouton { color: inherit; background: transparent; } /* au claquement, « Pause » ne domine pas le geste */
+#dictee .fin-pied .bouton { text-transform: none; letter-spacing: 0; }
+@media (min-height: 600px) {
+  .dic-contenu > p { margin-bottom: 14px; }
+  #dic-pret .dic-fort { font-size: 18px; }
+  .dic-contenu .dic-petit { margin: 8px 0 22px; }
+}
+@media (max-height: 599px) {
+  /* Avec un message, le pied grandit : on le resserre pour que les boutons de rythme restent entiers. */
+  #dictee .fin-pied:has(.dic-note:not([hidden])) { gap: 8px; margin: 0 -16px; padding: 8px 16px calc(14px + env(safe-area-inset-bottom)); border-top: 2px solid var(--k-trait); }
+  #dictee .dic-note { font-size: 14px; line-height: 1.3; }
+  #dic-son-aide { padding-top: 8px; }
 }

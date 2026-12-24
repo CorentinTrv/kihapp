@@ -17,7 +17,7 @@
 import { f1, footPts, joints } from '../animation/geometrie.js';
 import { cameraDe, figureSvg, makeProj } from '../animation/rendu.js';
 import {
-  CAMERA_TROIS_QUARTS, FAMILLES, LEGENDE_DESSUS, LEGENDE_FACE, LEGENDE_TROIS_QUARTS, ligneBientot, MENTION_BRAS, MENTION_PAS_COMPRIS, motDeLaFiche,
+  CAMERA_TROIS_QUARTS, FAMILLES, LEGENDE_DESSUS, LEGENDE_FACE, LEGENDE_TROIS_QUARTS, ligneBientot, MENTION_BRAS, MENTION_BRAS_OPPOSE, MENTION_PAS_COMPRIS, motDeLaFiche,
   nombreDeFiches, POSES,
 } from '../contenu/images.js';
 import { cadreEnBoucle } from './gestes.js';
@@ -96,6 +96,7 @@ function carteDeGeste(f) {
   const carte = carteNommee(mot);
   carte.append(cadreEnBoucle(f.geste, mot.fftda).tapis);
   if (f.pasCompris) carte.append(creer('p', 'img-mention', MENTION_PAS_COMPRIS));
+  if (f.brasOppose) carte.append(creer('p', 'img-mention', MENTION_BRAS_OPPOSE));
   return carte;
 }
 

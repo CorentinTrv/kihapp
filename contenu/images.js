@@ -28,6 +28,9 @@ export const LEGENDE_TROIS_QUARTS = 'De trois quarts';
 export const LEGENDE_DESSUS = 'De dessus';
 export const MENTION_BRAS = 'Bras : à faire valider par ton professeur.';
 export const MENTION_PAS_COMPRIS = 'Tiré du Taegeuk Il Jang : le pas du poomsae est compris.';
+// Sous Montong Maki : l'image montre le mouvement 7 d'Il Jang (bras opposé à la jambe avant), la définition de la feuille du
+// club dit « côté jambe avant ». La phrase dit les deux, pour que personne ne change de bras dans Il Jang.
+export const MENTION_BRAS_OPPOSE = "Ici, le mouvement 7 d'Il Jang : bras opposé à la jambe avant. Garde-le ainsi dans Il Jang. Pour l'épreuve Techniques, la feuille du club dit : bras du côté de la jambe avant.";
 
 // Sous la vue de dessus de deux fiches : ce que le trait des épaules permet de lire.
 const NOTE_JOUNBI = "Un pied d'écart";
@@ -130,9 +133,10 @@ export const POSES = {
 // trois quarts (Kyorugui Jounbi seul). `noteDessus` : la ligne sous la légende de la vue de dessus, ou null.
 const fiche = (mot, { troisQuarts = false, brasAValider = false, noteDessus = null } = {}) => ({ mot, troisQuarts, brasAValider, noteDessus });
 
-// Une fiche de geste : { mot, geste, pasCompris }. `geste` est l'id du mouvement d'Il Jang (taegeuk_il_jang.js). `pasCompris` : le mouvement
-// du poomsae est un geste suivi d'un pas (Montong Jileugui, Ap Tchagui), la fiche le dit en une ligne.
-const ficheGeste = (mot, geste, pasCompris = false) => ({ mot, geste, pasCompris });
+// Une fiche de geste : { mot, geste, pasCompris, brasOppose }. `geste` est l'id du mouvement d'Il Jang (taegeuk_il_jang.js). `pasCompris` :
+// le mouvement du poomsae est un geste suivi d'un pas (Montong Jileugui, Ap Tchagui). `brasOppose` : le mouvement d'Il Jang prend
+// l'autre bras que la définition (Montong Maki). La fiche le dit en une ligne.
+const ficheGeste = (mot, geste, { pasCompris = false, brasOppose = false } = {}) => ({ mot, geste, pasCompris, brasOppose });
 
 // Les quatre familles de la grille, dans l'ordre. `singulier` : le nom d'une fiche seule dans le résumé du menu (« 1 coup de poing »,
 // le pluriel est le titre en minuscules). `bientot` : les ids de vocabulaire des gestes de la grille pas encore animés.
@@ -156,21 +160,21 @@ export const FAMILLES = [
     titre: 'Blocages',
     singulier: 'blocage',
     bientot: [],
-    fiches: [ficheGeste('ale-maki', 't1-01'), ficheGeste('montong-an-maki', 't1-07'), ficheGeste('eulgoul-maki', 't1-13')],
+    fiches: [ficheGeste('ale-maki', 't1-01'), ficheGeste('montong-an-maki', 't1-07', { brasOppose: true }), ficheGeste('eulgoul-maki', 't1-13')],
   },
   {
     id: 'coups-de-poing',
     titre: 'Coups de poing',
     singulier: 'coup de poing',
     bientot: ['ale-jileugui', 'eulgoul-jileugui'],
-    fiches: [ficheGeste('montong-jileugui', 't1-02', true)],
+    fiches: [ficheGeste('montong-jileugui', 't1-02', { pasCompris: true })],
   },
   {
     id: 'coups-de-pied',
     titre: 'Coups de pied',
     singulier: 'coup de pied',
     bientot: ['bandal-tchagui', 'nelyeu-tchagui', 'mireu-tchagui'],
-    fiches: [ficheGeste('ap-tchagui', 't1-14', true)],
+    fiches: [ficheGeste('ap-tchagui', 't1-14', { pasCompris: true })],
   },
 ];
 

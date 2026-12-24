@@ -9,6 +9,7 @@
 // finir : sans elle (adresse tapée, rechargement), retour à l'accueil.
 // D2 : #defi (la partie) et #defi-fin n'ont de sens qu'avec une partie lancée ou finie, sinon retour à #defis ; la barre d'onglets y est
 // cachée comme sur #lecon et #fin, et quitter #defi, par quelque chemin que ce soit, arrête son horloge (arreterDefi).
+// DD2 : #dictee (la dictée debout) s'ouvre toujours sur son écran prêt ; la quitter coupe le son et rend l'écran (arreterDictee).
 // E2 : #examen-blanc montre toujours son écran de départ (rien à rouvrir) ; en le quittant, oublierExamenBlanc vide ses réponses ; la barre
 // d'onglets et le bandeau de mise à jour y sont cachés comme en leçon.
 // P2 : #pret (« Prêt pour l'examen ») s'ouvre depuis le résumé de l'accueil et reste sous l'onglet Apprendre.
@@ -19,6 +20,7 @@ import { afficherAccueil } from "./ecrans/accueil.js";
 import { afficherFinDefi } from "./ecrans/defi_fin.js";
 import { afficherDefi, arreterDefi, defiCourant, defiTermine } from "./ecrans/defi_jeu.js";
 import { afficherDefis } from "./ecrans/defis.js";
+import { afficherDictee, arreterDictee } from "./ecrans/dictee.js";
 import { afficherExamen } from "./ecrans/examen.js";
 import { afficherExamenBlanc, oublierExamenBlanc } from "./ecrans/examen_blanc.js";
 import { afficherFin } from "./ecrans/fin_lecon.js";
@@ -43,7 +45,15 @@ const ONGLET_DE = {
   moi: "moi", reglages: "moi",
 };
 
+// L'écran d'arrivée a souvent sa flèche retour au même endroit (double appui sur celle du « prêt » de la dictée : Poomsae,
+// puis l'accueil). Pendant 400 ms après un changement d'écran, une flèche retour ne fait rien.
+let ecranChangeA = 0;
+document.addEventListener("click", (e) => {
+  if (e.target.closest(".lien-retour a") && performance.now() - ecranChangeA < 400) e.preventDefault();
+});
+
 function afficherEcran() {
+  ecranChangeA = performance.now();
   const ecrans = [...document.querySelectorAll("main > section[id]")];
   const demande = location.hash.slice(1).split("?")[0];
   let cible = ecrans.some((e) => e.id === demande) ? demande : ECRAN_PAR_DEFAUT;
@@ -79,6 +89,8 @@ function afficherEcran() {
   else arreterPoomsae();
   if (cible === "defi") afficherDefi(racine);
   else arreterDefi();
+  if (cible === "dictee") afficherDictee(racine);
+  else arreterDictee();
 }
 
 addEventListener("hashchange", afficherEcran);

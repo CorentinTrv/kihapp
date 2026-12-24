@@ -8,15 +8,14 @@
 
 import { ELEMENTS } from '../contenu/elements.js';
 import { UNITES } from '../contenu/parcours.js';
+import { rythmeRetenu } from '../moteur/dictee_seance.js';
 import { etatUnites, uniteEnCours } from '../moteur/parcours_logique.js';
 import { etatCourant } from './session.js';
 import { svgTi } from './ti.js';
 
-const MOTS_DU_RYTHME = new Map([[4, 'Lent'], [2.5, 'Moyen'], [1.5, 'Rapide']]);
-
-/** Le mot du rythme de la dictée (4 s Lent, 2,5 s Moyen, 1,5 s Rapide) ; « Moyen », le réglage par défaut, si la valeur manque ou est inconnue. */
+/** Le mot du rythme de la dictée : « Lent » (4 s), sinon « Moyen » (dont l'ancien « Rapide 1,5 s » et une valeur absente). */
 export function motDuRythme(rythme) {
-  return MOTS_DU_RYTHME.get(rythme) ?? 'Moyen';
+  return rythmeRetenu(rythme) === 4 ? 'Lent' : 'Moyen';
 }
 
 /**

@@ -6,6 +6,7 @@
 // (zone de collage vidée, confirmation cachée). Les gestes sont branchés une
 // seule fois.
 
+import { rythmeRetenu } from '../moteur/dictee_seance.js';
 import { PERSONNAGE_DISPONIBLE } from '../moteur/figure.js';
 import { decoder, encoder } from '../moteur/sauvegarde_code.js';
 import { migrer, SCHEMA } from '../moteur/stockage.js';
@@ -105,7 +106,7 @@ function remplacerMaProgression() {
 // ---- Rythme, stockage, version ------------------------------------------------------
 
 function marquerLeRythme(racine) {
-  const rythme = etatCourant().reglages?.rythme;
+  const rythme = rythmeRetenu(etatCourant().reglages?.rythme); // un ancien « Rapide 1,5 s » se lit « Moyen »
   for (const b of racine.querySelectorAll('[data-rythme]')) {
     b.setAttribute('aria-pressed', String(Number(b.dataset.rythme) === rythme));
   }
