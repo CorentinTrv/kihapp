@@ -31,14 +31,16 @@
 // 22/12/2026 : v16, Tchaliot Seugui en V de 45° entre les deux pieds (lexique en images), sans la mention « bras à faire valider ».
 // 23/12/2026 : v17, une unité ouverte ne se referme plus et Ti ne recule plus, un mot raté revient une fois en fin de leçon, code de sauvegarde vérifié avant d'écrire, genou du bâton remis dans le bon sens.
 // 23/12/2026 : v18, le poomsae au rythme et avec les gestes du film (tenues corrigées) ; un second toucher trop rapide ne saute plus la première question ni la correction.
-const CACHE_NAME = 'kihapp-v18';
+// 24/12/2026 : v19, le personnage dans la grande scène de Poomsae (sol et caméra immobiles, trois vitesses, repli sur les bâtons), la frappe du mouvement 9 corrigée.
+const CACHE_NAME = 'kihapp-v19';
 
 // ---- DEBUT bloc pur ----
 // Pas d'accès à self ici : sw_test.js extrait ce bloc du texte de ce fichier et
 // l'exécute. Un service worker n'est pas importable, on teste donc le code réel.
 
 // La coquille : TOUS les fichiers de app/, écrits à la main, hors *_test.js, hors
-// sw.js, hors audio/ (lu à part, voir fichiersAudio) et hors fichiers cachés.
+// sw.js, hors audio/ (lu à part, voir fichiersAudio), hors les données du personnage
+// (FICHIERS_CORPS) et hors fichiers cachés.
 // sw_test.js compare cette liste au disque : un module oublié casse le test.
 const FICHIERS_COQUILLE = [
   './',
@@ -67,6 +69,7 @@ const FICHIERS_COQUILLE = [
   './ecrans/defis.js',
   './ecrans/examen.js',
   './ecrans/examen_blanc.js',
+  './ecrans/figure.js',
   './ecrans/fin_lecon.js',
   './ecrans/gestes.js',
   './ecrans/guide.js',
@@ -89,6 +92,7 @@ const FICHIERS_COQUILLE = [
   './moteur/duree.js',
   './moteur/examen_blanc.js',
   './moteur/exercices.js',
+  './moteur/figure.js',
   './moteur/fusion_lecon.js',
   './moteur/lecon_composer.js',
   './moteur/leitner.js',
@@ -98,6 +102,11 @@ const FICHIERS_COQUILLE = [
   './moteur/sauvegarde_code.js',
   './moteur/serie.js',
   './moteur/stockage.js',
+  './personnage/camera.js',
+  './personnage/paumes.js',
+  './personnage/personnage.js',
+  './personnage/rendu_encre.js',
+  './personnage/squelette.js',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -105,11 +114,26 @@ const FICHIERS_COQUILLE = [
   './icons/apple-touch-icon-180.png',
 ];
 
-// Les caches à effacer : les anciennes versions de Kihapp, rien d'autre. Un nom
-// de Stovo (stovo-app-v63), un nom mal formé (kihapp-v2-old) ou celui d'un autre
-// outil restent intacts.
-function cachesAEffacer(noms, versionCourante) {
-  return (noms || []).filter((nom) => nom !== versionCourante && /^kihapp-v\d+$/.test(nom));
+// Les données du personnage en 3D, dans un cache à part : une version neuve de l'app ne les retélécharge pas,
+// et leur absence n'empêche rien (les bâtons les remplacent). Elles changent : nouveau numéro ET nouvelles
+// empreintes SHA-256 (sw_test.js les compare aux fichiers), sinon les téléphones gardent les anciennes.
+const CACHE_CORPS = 'kihapp-corps-1';
+const FICHIERS_CORPS = ['./personnage/personnage.json', './personnage/personnage.bin'];
+const EMPREINTES_CORPS = [
+  '0281ca09a69b56c39c778d0c24b821808d878978625974334820e219e07d9986',
+  '657e7e941f0511511a06879c1db23a09839e5fd379bed9d1e2fb62b4dbc377d7',
+];
+
+// Cette adresse est-elle une des données du personnage, sous notre portée ?
+function estUnFichierDuCorps(adresse, portee) {
+  return FICHIERS_CORPS.some((chemin) => new URL(chemin, portee).href === adresse);
+}
+
+// Les caches à effacer : les anciennes versions de Kihapp et les anciennes données du personnage, rien
+// d'autre. Un nom de Stovo (stovo-app-v63), un nom mal formé (kihapp-v2-old) ou celui d'un autre outil
+// restent intacts.
+function cachesAEffacer(noms, versionCourante, corpsCourant) {
+  return (noms || []).filter((nom) => nom !== versionCourante && nom !== corpsCourant && /^kihapp-(v|corps-)\d+$/.test(nom));
 }
 
 // Les fichiers son listés par audio/liste.json (écrite par l'outil audio, un
@@ -161,18 +185,51 @@ async function precacherLeSon(cache) {
   }
 }
 
+// Les données du personnage, les deux ensemble ou aucune, et rien à retélécharger si elles sont là.
+// Un échec (réseau, place) n'empêche jamais la version de s'installer, un serveur muet non plus : au bout du délai,
+// les deux téléchargements sont abandonnés. cache.addAll n'a pas de délai, d'où le fetch écrit ici.
+const DELAI_CORPS_MS = 20000;
+
+async function precacherLeCorps() {
+  const abandon = new AbortController();
+  const minuterie = setTimeout(() => abandon.abort(), DELAI_CORPS_MS);
+  try {
+    const cache = await caches.open(CACHE_CORPS);
+    const rangees = await Promise.all(FICHIERS_CORPS.map((chemin) => cache.match(chemin)));
+    if (rangees.every(Boolean)) return;
+    // Le corps est lu en entier avant de ranger : le délai le couvre, et un fichier coupé n'est jamais gardé.
+    const recues = await Promise.all(FICHIERS_CORPS.map(async (chemin) => {
+      const reponse = await fetch(requeteNeuve(chemin), { signal: abandon.signal });
+      if (!reponse.ok) throw new Error(`${chemin} : ${reponse.status}`);
+      return new Response(await reponse.arrayBuffer(), reponse);
+    }));
+    try {
+      await Promise.all(recues.map((reponse, i) => cache.put(FICHIERS_CORPS[i], reponse)));
+    } catch (erreur) {
+      // Plus de place pour le second : on ne garde pas le premier seul.
+      await Promise.all(FICHIERS_CORPS.map((chemin) => cache.delete(chemin)));
+      throw erreur;
+    }
+  } catch (_e) {
+    // pas de personnage hors ligne pour l'instant : la première demande en ligne le rangera
+  } finally {
+    clearTimeout(minuterie);
+  }
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await cache.addAll(FICHIERS_COQUILLE.map(requeteNeuve));
     await precacherLeSon(cache);
+    await precacherLeCorps();
   })());
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const noms = await caches.keys();
-    await Promise.all(cachesAEffacer(noms, CACHE_NAME).map((nom) => caches.delete(nom)));
+    await Promise.all(cachesAEffacer(noms, CACHE_NAME, CACHE_CORPS).map((nom) => caches.delete(nom)));
     // Sans risque : l'activation n'arrive jamais toute seule (pas de skipWaiting
     // automatique), seulement au prochain lancement à froid ou après le toucher de
     // l'élève sur le bandeau, et app.js recharge alors la page lui-même.
@@ -180,9 +237,20 @@ self.addEventListener('activate', (event) => {
   })());
 });
 
+// Une donnée du personnage : dans son cache, sinon au réseau puis rangée (jamais une réponse en erreur).
+async function repondreCorps(requete) {
+  const cache = await caches.open(CACHE_CORPS);
+  const rangee = await cache.match(requete);
+  if (rangee) return rangee;
+  const reponse = await fetch(requeteNeuve(requete.url));
+  if (reponse.ok) await cache.put(requete, reponse.clone()).catch(() => {});
+  return reponse;
+}
+
 // Cache d'abord, dans le cache de CETTE version seulement (caches.match chercherait
 // dans les caches de Stovo aussi). Une navigation hors ligne retombe sur index.html.
 async function repondre(requete) {
+  if (estUnFichierDuCorps(requete.url, self.registration.scope)) return repondreCorps(requete);
   const cache = await caches.open(CACHE_NAME);
   const navigation = requete.mode === 'navigate';
   const rangee = await cache.match(requete);

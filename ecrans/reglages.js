@@ -1,14 +1,15 @@
 // Kihapp, ecrans/reglages.js (lot K9) : l'écran #reglages.
 // Copier mon code, coller un code (avec confirmation avant de remplacer), le
-// rythme de dictée par défaut, « Tout ouvrir » (lot U1), le stockage protégé, la version servie.
+// rythme de dictée par défaut, la figure du poomsae (v19), « Tout ouvrir » (lot U1), le stockage protégé, la version servie.
 //
 // afficherReglages(racine) est appelé à chaque affichage : l'écran repart propre
 // (zone de collage vidée, confirmation cachée). Les gestes sont branchés une
 // seule fois.
 
+import { PERSONNAGE_DISPONIBLE } from '../moteur/figure.js';
 import { decoder, encoder } from '../moteur/sauvegarde_code.js';
 import { migrer, SCHEMA } from '../moteur/stockage.js';
-import { aujourdhui, enregistrer, etatCourant } from './session.js';
+import { aujourdhui, choisirLaFigure, enregistrer, etatCourant, figurePreferee } from './session.js';
 
 // La progression d'avant un import, gardée au cas où l'élève regrette. Clé du
 // préfixe « kihapp: » : l'origine est partagée avec Stovo.
@@ -116,6 +117,14 @@ function choisirLeRythme(racine, rythme) {
   marquerLeRythme(racine);
 }
 
+// La figure du poomsae : un choix de téléphone, rangé à part de la progression (session.js). L'écran #poomsae le relit
+// à son ouverture.
+function marquerLaFigure(racine) {
+  for (const b of racine.querySelectorAll('[data-figure]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.figure === figurePreferee()));
+  }
+}
+
 // « Tout ouvrir » (lot U1) : un interrupteur, éteint par défaut (absent vaut faux). Allumé, l'accueil rend toutes les unités
 // accessibles ; le parcours conseillé ne bouge pas (moteur/parcours_logique.js).
 function marquerToutOuvrir(racine) {
@@ -168,6 +177,9 @@ function brancher(racine) {
     b.addEventListener('click', () => choisirLeRythme(racine, Number(b.dataset.rythme)));
   }
   racine.querySelector('#reg-tout-ouvrir').addEventListener('click', () => basculerToutOuvrir(racine));
+  for (const b of racine.querySelectorAll('[data-figure]')) {
+    b.addEventListener('click', () => { choisirLaFigure(b.dataset.figure); marquerLaFigure(racine); });
+  }
 }
 
 export function afficherReglages(racine) {
@@ -181,6 +193,8 @@ export function afficherReglages(racine) {
   racine.querySelector('#reg-copie').textContent = '';
   racine.querySelector('#reg-code-affiche').hidden = true;
   marquerLeRythme(racine);
+  racine.querySelector('#reg-figure').hidden = !PERSONNAGE_DISPONIBLE; // retour arrière : le réglage disparaît
+  marquerLaFigure(racine);
   marquerToutOuvrir(racine);
   texteStockage().then((t) => { racine.querySelector('#reg-stockage').textContent = t; });
   texteVersion().then((t) => { racine.querySelector('#reg-version').textContent = t; });

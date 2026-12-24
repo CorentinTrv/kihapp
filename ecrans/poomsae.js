@@ -3,6 +3,9 @@
 // vitesses. Les dessins viennent de animation/rendu.js et animation/carte.js
 // (qui rendent des chaînes SVG), la caméra est un objet passé en paramètre, et
 // la boucle d'animation s'arrête quand on quitte l'écran.
+// Depuis la v19, la grande scène montre le personnage en 3D quand il est choisi (moteur/figure.js). Les bâtons
+// sont toujours affichés d'abord ; ecrans/figure.js, chargé à la demande, pose sa toile par-dessus. Les trois petites
+// images et la carte restent en bâtons.
 // Depuis K14, le contenu vient de contenu/taegeuk_il_jang.js (au format du
 // contenu) : les noms des mouvements sont ceux du vocabulaire, en graphie
 // FFTDA, et un mouvement a deux temps comptés, 1 (pendant le pas) et 2 (la
@@ -23,8 +26,23 @@ import { cameraDe, renderScene } from '../animation/rendu.js';
 import { renderMap } from '../animation/carte.js';
 import { TAEGEUK_IL_JANG } from '../contenu/taegeuk_il_jang.js';
 import { VOCABULAIRE } from '../contenu/vocabulaire.js';
+import { choisirFigure, suitAuDepart } from '../moteur/figure.js';
+import { figurePreferee } from './session.js';
 
 let ecran = null; // l'écran construit (un seul dans l'app)
+
+const MESSAGE_LENT = 'Bonhomme en bâtons pour l\'instant : ton téléphone ralentit ou économise sa batterie. Tu peux garder le personnage dans Réglages.';
+
+// WebGL2 présent ? Sondé une fois, sur une toile à part aussitôt libérée.
+let webgl2 = null;
+function aWebgl2() {
+  if (webgl2 === null) {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    webgl2 = !!gl;
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+  return webgl2;
+}
 
 // Un élément du vocabulaire par son id ; échoue tôt s'il manque (un test le garantit).
 function voc(id) {
@@ -82,7 +100,33 @@ function creerEcran(racine) {
   const chrono = construireSegments(TAEGEUK_IL_JANG.mouvements, TAEGEUK_IL_JANG.depart, TAEGEUK_IL_JANG.arrivee);
   const { segs, total: TOTAL, bornes: BOUNDS, mouvements } = chrono;
 
-  let camera = cameraDe('miroir', true);
+  const cadre = $('scene');
+  let vue = 'miroir';
+  // Le choix de la figure : le réglage et « Réduire les animations », relus à chaque ouverture de l'onglet.
+  let preference, reduit, figure = null, importEnCours = false, lentDit = false;
+  const choix = () => choisirFigure({ preference, webgl2: aWebgl2(), mouvementReduit: reduit, enPanne: figure?.enPanne() ?? null });
+  function chargerFigure() {
+    if (figure) return figure.preparer();
+    if (importEnCours) return;
+    importEnCours = true;
+    import('./figure.js').then(({ creerFigure }) => {
+      figure = creerFigure(cadre, { libelle: $('stage').getAttribute('aria-label'), redessiner: () => { dirty = true; } });
+      figure.preparer();
+    }).catch(() => {}).finally(() => { importEnCours = false; }); // échec : les bâtons restent
+  }
+  function lireLeChoix() {
+    preference = figurePreferee();
+    reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const c = choix();
+    // Carré dès l'ouverture : la page ne saute pas quand le personnage arrive. Carré aussi si le message « trop lent »
+    // reste à dire : il se lit dans la bande du haut.
+    cadre.classList.toggle('carre', c.figure === 'personnage' || (c.raison === 'lent' && !lentDit));
+    if (c.figure === 'personnage') chargerFigure();
+  }
+  // La case « La caméra tourne avec toi » est posée ici, une fois : ensuite, seul l'élève la change.
+  lireLeChoix();
+  let camera = cameraDe(vue, suitAuDepart(choix().figure));
+  $('follow').checked = camera.follow;
   let repeat = false, voice = false;
   let t = 0, playing = false, speed = 0.5, stopAt = null, last = null, dirty = true;
   let lastSeg = null, lastMv, stillsFor;
@@ -158,9 +202,19 @@ function creerEcran(racine) {
     $('play').textContent = playing ? '❚❚ Pause' : (t >= TOTAL - 1e-6 ? '↺ Revoir' : '▶ Lecture');
   }
 
+  // La grande scène : le personnage s'il peut se montrer, sinon les bâtons. Une seule des deux est visible.
+  function renderGrandeScene(f) {
+    const c = choix();
+    const personnage = figure !== null && c.figure === 'personnage' && figure.image(chrono, t, { vue, suit: camera.follow, lecture: playing, reduit });
+    if (c.figure !== 'personnage') figure?.cacher();
+    if (c.raison === 'lent' && !lentDit) { lentDit = true; $('figMessage').textContent = MESSAGE_LENT; }
+    $('stage').style.visibility = personnage ? 'hidden' : '';
+    if (!personnage) $('stage').innerHTML = renderScene(f, camera, { trails: 'auto', ghost: true, labels: true, chrono });
+  }
+
   function render() {
     const f = frameAt(chrono, t);
-    $('stage').innerHTML = renderScene(f, camera, { trails: 'auto', ghost: true, labels: true, chrono });
+    renderGrandeScene(f);
     $('map').innerHTML = renderMap(f, chrono);
     renderUI(f);
   }
@@ -192,7 +246,7 @@ function creerEcran(racine) {
       if (t >= TOTAL) { t = TOTAL; playing = false; }
       dirty = true;
     }
-    if (dirty) { render(); dirty = false; }
+    if (dirty || figure?.aRedessiner()) { dirty = false; render(); }
     rafId = requestAnimationFrame(tick);
   }
 
@@ -210,7 +264,8 @@ function creerEcran(racine) {
     racine.querySelectorAll('[data-speed]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
   }));
   racine.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click', () => {
-    camera = cameraDe(b.dataset.cam, camera.follow);
+    vue = b.dataset.cam;
+    camera = cameraDe(vue, camera.follow);
     racine.querySelectorAll('[data-cam]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     dirty = true; refreshStills();
   }));
@@ -223,6 +278,7 @@ function creerEcran(racine) {
     if (!b) return;
     const m = mouvements[+b.dataset.i];
     t = m.t0; stopAt = repeat ? null : m.t1 - AVANT_T1; playing = true; dirty = true;
+    cadre.scrollIntoView({ block: 'start' }); // le mouvement se joue sous les yeux, la scène en haut de l'écran
   });
   for (let i = 0; i < 3; i++) $('still' + i).addEventListener('click', () => { if (stillsFor) goTo(stillTimes(stillsFor)[i]); });
   document.addEventListener('keydown', (e) => {
@@ -241,6 +297,7 @@ function creerEcran(racine) {
     reprendre() {
       if (actif) return;
       actif = true; last = null; dirty = true;
+      lireLeChoix();
       rafId = requestAnimationFrame(tick);
     },
     // Coupe la boucle, la lecture en cours et la voix (écran quitté).
@@ -248,6 +305,7 @@ function creerEcran(racine) {
       actif = false; playing = false; stopAt = null;
       if (rafId !== null) cancelAnimationFrame(rafId);
       rafId = null;
+      $('figMessage').textContent = '';
       if (canSpeak) { try { speechSynthesis.cancel(); } catch (_e) { /* rien à couper */ } }
     },
   };

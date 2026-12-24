@@ -9,6 +9,7 @@
 import { creerAlea } from '../moteur/aleatoire.js';
 import { jourLocal } from '../moteur/dates.js';
 import { cacher, compteurNeuf, montrer, tempsAuPremierPlan } from '../moteur/duree.js';
+import { preferenceLue } from '../moteur/figure.js';
 import { composerLecon } from '../moteur/lecon_composer.js';
 import { pointsFaibles } from '../moteur/parcours_logique.js';
 import { marquerJour } from '../moteur/serie.js';
@@ -77,6 +78,30 @@ export function enregistrer(nouvelEtat) {
   etat = nouvelEtat;
   if (lu.lectureSeule) return;
   enregistrable = ecrire(magasin, nouvelEtat).enregistrable;
+}
+
+// La figure du poomsae (personnage ou bâtons) : un choix de téléphone, rangé à part. Il n'entre ni dans l'état ni
+// dans le code de sauvegarde, et s'écrit même si l'état est en lecture seule.
+const CLE_FIGURE = 'kihapp:figure';
+let figure = null; // le choix fait pendant cette ouverture : il vaut même si le téléphone refuse l'écriture
+
+/** 'auto', 'personnage' ou 'batons'. */
+export function figurePreferee() {
+  if (figure !== null) return figure;
+  try {
+    return preferenceLue(magasin.getItem(CLE_FIGURE));
+  } catch {
+    return 'auto';
+  }
+}
+
+export function choisirLaFigure(choix) {
+  figure = preferenceLue(choix);
+  try {
+    magasin.setItem(CLE_FIGURE, figure);
+  } catch {
+    // écriture refusée : le choix ne survivra pas à la fermeture
+  }
 }
 
 /** Les messages à montrer en bandeau : lecture, puis écriture refusée. */

@@ -37,8 +37,9 @@ export const ARC_BAS_17_L = [-0.06, 0.12, 0.03], ARC_SOUTIEN_BAS_17_R = [0.14, 0
 export const PREP_DETOUR_BAS_17_L = [-0.02, -0.03, -0.07], PREP_DETOUR_SOUTIEN_BAS_17_R = [0.09, 0.03, 0.03];
 export const PREP_DETOUR_AN_L = [-0.08, 0.0, 0.05];
 // Le 9 refait le geste du 7 en demi-tour : ses détours sont les siens. Pendant le pas, le poing passe au large de
-// l'épaule, sans quoi le coude bascule d'une image à l'autre.
-export const ARC_AN_DEMI_TOUR_L = [-0.13, -0.05, 0.0], PREP_DETOUR_AN_DEMI_TOUR_L = [-0.12, 0.18, 0.12];
+// l'épaule, sans quoi le coude bascule d'une image à l'autre. Pendant la frappe aussi il balaie par le large : plus près,
+// le coude reculait, se pliait à 15 degrés puis fouettait (30,6 cm en une image). Valeur trouvée par balayage.
+export const ARC_AN_DEMI_TOUR_L = [-0.30, -0.12, 0.09], PREP_DETOUR_AN_DEMI_TOUR_L = [-0.12, 0.18, 0.12];
 export const ARC_EULGOUL_L = [0.0, -0.2, 0.15]; // le blocage haut monte devant l'autre avant-bras
 export const ARC_SOUTIEN_HAUT_R = [-0.04, 0.02, -0.02];
 export const PREP_DETOUR_HAUT_L = [-0.07, 0.0, -0.03], PREP_DETOUR_SOUTIEN_HAUT_R = [-0.04, 0.14, 0.25];

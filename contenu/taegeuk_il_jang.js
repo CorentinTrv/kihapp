@@ -99,7 +99,7 @@ export const TAEGEUK_IL_JANG = {
       txt: {
         B: "<b>Le poids passe sur la plante du pied gauche, la tête et les bras partent ensemble derrière toi.</b> Le pied droit repart vers l'arrière et passe de l'autre côté : tu fais demi-tour. Pendant le pivot, le poing droit monte à l'épaule gauche, le bras gauche se tend vers le bas.",
         C: "<b>Le pied droit se pose : le bras droit balaie vers le bas en arc</b> au-dessus du genou droit. Le poing gauche revient à la hanche.",
-        H: "Le mouvement 1 en miroir, tourné vers l'autre bout de la ligne. La caméra fait le tour pour rester face à toi.",
+        H: "Le mouvement 1 en miroir, tourné vers l'autre bout de la ligne.",
       },
       verifie: verifie('1:33.0', '1:34.0'),
     },

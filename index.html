@@ -377,6 +377,15 @@
           <button type="button" class="bouton" data-rythme="1.5" aria-pressed="false">Rapide 1,5 s</button>
         </div>
       </div>
+      <div class="reglage" id="reg-figure">
+        <h3>La figure du poomsae</h3>
+        <div class="rythme" role="group" aria-label="La figure du poomsae">
+          <button type="button" class="bouton" data-figure="auto" aria-pressed="false">Automatique</button>
+          <button type="button" class="bouton" data-figure="personnage" aria-pressed="false">Personnage</button>
+          <button type="button" class="bouton" data-figure="batons" aria-pressed="false">Bâtons</button>
+        </div>
+        <p class="reglage-aide">Automatique montre le personnage. Les bâtons le remplacent si ton téléphone ralentit ou si tu as réduit les animations.</p>
+      </div>
       <div class="reglage">
         <div class="reglage-ligne">
           <h3 id="reg-tout-titre">Tout ouvrir</h3>
@@ -396,7 +405,7 @@
       <header>
         <h2 class="titre">Taegeuk Il Jang <span class="tri" aria-hidden="true">☰</span><span class="ko">태극 1장</span></h2>
         <div class="eyebrow"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M16 4 A8 8 0 0 0 11 18 V22 H21 V18 A8 8 0 0 0 16 4 Z M12 26 H20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Écrit 1<span lang="ko">장</span>, se dit il-jang (<span lang="ko">일장</span>).</span></div>
-        <p class="lede">Comme dans le miroir du dojang : le bonhomme est face à toi et son bras gauche est à ta gauche. Pour chaque mouvement, les images fixes (avant, préparation, fin), l'animation entre les deux, et des flèches qui montrent le chemin de chaque poing. Les gestes ont été comparés à une vidéo du Kukkiwon ; les explications sont les nôtres.</p>
+        <p class="lede">Comme dans le miroir du dojang : au départ, le bonhomme est face à toi et son bras gauche est à ta gauche. Pour chaque mouvement, les images fixes (avant, préparation, fin), l'animation entre les deux, et des flèches qui montrent le chemin de chaque poing. Les gestes ont été comparés à une vidéo du Kukkiwon ; les explications sont les nôtres.</p>
         <div class="legend" aria-label="Légende">
           <span class="cote-gauche"><i class="sw l"></i>Gauche</span>
           <span class="cote-droite"><i class="sw r"></i>Droite</span>
@@ -407,21 +416,10 @@
 
       <div class="main">
         <section class="panel" aria-label="Animation">
-          <div class="stagehead">
-            <div>
-              <div class="mvtitle" id="mvTitle"><span class="n">0</span>Départ</div>
-              <div class="mvsub" id="mvSub">Tchoumbi, position prête</div>
-            </div>
-            <span class="chip" id="chip">Départ</span>
+          <div class="scene" id="scene">
+            <svg id="stage" viewBox="0 0 600 400" role="img" aria-label="Figure animée qui exécute le mouvement en cours"></svg>
+            <p class="fig-message" id="figMessage" role="status"></p>
           </div>
-          <svg id="stage" viewBox="0 0 600 400" role="img" aria-label="Figure animée qui exécute le mouvement en cours"></svg>
-          <div class="stills" id="stills" hidden>
-            <figure class="still"><button id="still0" aria-current="false" title="Aller à cette position"><svg viewBox="116 24 368 356" aria-hidden="true"></svg></button><figcaption id="stillc0"></figcaption></figure>
-            <figure class="still"><button id="still1" aria-current="false" title="Aller à cette position"><svg viewBox="116 24 368 356" aria-hidden="true"></svg></button><figcaption id="stillc1"></figcaption></figure>
-            <figure class="still"><button id="still2" aria-current="false" title="Aller à cette position"><svg viewBox="116 24 368 356" aria-hidden="true"></svg></button><figcaption id="stillc2"></figcaption></figure>
-          </div>
-          <div class="strip" id="strip" aria-hidden="true"></div>
-          <div class="caption" id="caption" aria-live="polite"></div>
           <div class="controls">
             <button id="prev" title="Temps précédent (flèche gauche)">← Temps</button>
             <button id="play" class="primary" title="Lecture ou pause (espace)">▶ Lecture</button>
@@ -433,6 +431,20 @@
             </div>
             <div class="grow"><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Position dans l'enchaînement"></div>
           </div>
+          <div class="stagehead">
+            <div>
+              <div class="mvtitle" id="mvTitle"><span class="n">0</span>Départ</div>
+              <div class="mvsub" id="mvSub">Tchoumbi, position prête</div>
+            </div>
+            <span class="chip" id="chip">Départ</span>
+          </div>
+          <div class="stills" id="stills" hidden>
+            <figure class="still"><button id="still0" aria-current="false" title="Aller à cette position"><svg viewBox="116 24 368 356" aria-hidden="true"></svg></button><figcaption id="stillc0"></figcaption></figure>
+            <figure class="still"><button id="still1" aria-current="false" title="Aller à cette position"><svg viewBox="116 24 368 356" aria-hidden="true"></svg></button><figcaption id="stillc1"></figcaption></figure>
+            <figure class="still"><button id="still2" aria-current="false" title="Aller à cette position"><svg viewBox="116 24 368 356" aria-hidden="true"></svg></button><figcaption id="stillc2"></figcaption></figure>
+          </div>
+          <div class="strip" id="strip" aria-hidden="true"></div>
+          <div class="caption" id="caption" aria-live="polite"></div>
           <div class="opts">
             <div class="seg" role="group" aria-label="Point de vue">
               <button data-cam="miroir" aria-pressed="true">Miroir</button>
@@ -490,7 +502,7 @@
       <div class="tips">
         <div class="tip"><h3>La règle du timing</h3><p>Les bras se préparent pendant tout le trajet du pied. Le blocage ou le coup part à l'instant où le pied touche le sol. « Un » pendant le pas, « deux » à la pose : jamais le coup avant le pied.</p></div>
         <div class="tip"><h3>Les deux bras bougent ensemble</h3><p>Quand un bras bloque ou frappe, l'autre revient à la hanche, poing paume vers le haut. Si un bras reste immobile, il manque la moitié du geste.</p></div>
-        <div class="tip"><h3>Ce qui reste un schéma</h3><p>L'ordre des mouvements, la place des poings et le bras qui remonte devant avant un coup de poing sont relus image par image sur la vidéo du Kukkiwon, et recoupés avec la fiche de la FFTDA. Le bonhomme ne montre ni le poids du corps ni la rotation des hanches : ça, c'est le cours. Sur le tapis, on finit en principe sur son point de départ ; le schéma, qui garde des pas de longueur fixe, finit un peu derrière.</p></div>
+        <div class="tip"><h3>Ce qui reste un schéma</h3><p>L'ordre des mouvements, la place des poings et le bras qui remonte devant avant un coup de poing sont relus image par image sur la vidéo du Kukkiwon, et recoupés avec la fiche de la FFTDA. Le bonhomme ne montre ni le poids du corps ni la rotation des hanches : ça, c'est le cours. Le personnage tourne sur le talon. Toi, tourne sur la plante, talon à peine levé. Sur le tapis, on finit en principe sur son point de départ ; le schéma, qui garde des pas de longueur fixe, finit environ 60 cm derrière.</p></div>
       </div>
     </section>
     <section id="dictee" class="ecran" hidden><h2>Dictée</h2></section>
