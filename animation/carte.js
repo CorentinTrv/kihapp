@@ -4,13 +4,13 @@
 // quelques dizaines de mouvements, c'est trop peu pour justifier un état gardé.
 // Même arrondi (f1) que la page : le filet est rendu_test.js (empreintes de #map).
 // Depuis le lot K15, le cadre couvre le tracé entier du poomsae (viewBox
-// 0 0 280 310 dans index.html, bas du cadre à z = -0,9) et chaque mouvement
+// 0 0 280 310 dans index.html, bas du cadre à z = -1,18) et chaque mouvement
 // déclare lui-même où son rond se dessine (`repere`).
 // Module pur : aucun DOM, aucune horloge.
 
 import { arrowHead, D, f1 } from './geometrie.js';
 
-const MM = { x0: -1.4, z1: 2.2, K: 100 };
+const MM = { x0: -1.4, z1: 1.92, K: 100 };
 const mm = (x, z) => [(x - MM.x0) * MM.K, (MM.z1 - z) * MM.K];
 
 // Un repère par mouvement qui pose un pied, à la place que le mouvement déclare ;
@@ -32,11 +32,11 @@ function reperes(mouvements) {
 export function renderMap(f, chrono) {
   let s = '';
   const ln = (a, b, cls, w, extra = '') => { const p = mm(a[0], a[1]), q = mm(b[0], b[1]); return `<line class="${cls}" x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}" stroke-width="${w}"${extra}/>`; };
-  s += ln([0, -0.35], [0, 1.48], 'mark', 3);
-  s += ln([-1.05, -0.08], [1.05, -0.08], 'mark', 8) + ln([-1.05, 0.7], [1.05, 0.7], 'mark', 8) + ln([-1.05, 1.48], [1.05, 1.48], 'mark', 8, ' stroke-dasharray="2 10"');
+  s += ln([0, -0.35], [0, 1.12], 'mark', 3);
+  s += ln([-1.05, -0.04], [1.05, -0.04], 'mark', 8) + ln([-1.05, 0.54], [1.05, 0.54], 'mark', 8) + ln([-1.05, 1.12], [1.05, 1.12], 'mark', 8, ' stroke-dasharray="2 10"');
   const tx = (x, z, txt, cls, anchor = 'middle') => { const p = mm(x, z); return `<text class="${cls}" x="${f1(p[0])}" y="${f1(p[1])}" text-anchor="${anchor}">${txt}</text>`; };
-  s += tx(0, 2.05, 'avant de la salle ↑', 'lab');
-  s += tx(1.12, -0.04, '1', 'lab', 'start') + tx(1.12, 0.74, '2', 'lab', 'start') + tx(1.12, 1.52, '3', 'lab', 'start');
+  s += tx(0, 1.78, 'avant de la salle ↑', 'lab');
+  s += tx(1.12, 0, '1', 'lab', 'start') + tx(1.12, 0.58, '2', 'lab', 'start') + tx(1.12, 1.16, '3', 'lab', 'start');
   s += tx(0.1, -0.36, 'départ', 'lab', 'start');
   const st = mm(0, 0);
   s += `<circle class="mk" cx="${f1(st[0])}" cy="${f1(st[1])}" r="4"/>`;

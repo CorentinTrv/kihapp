@@ -1,4 +1,4 @@
-// Kihapp, ecrans/lecon.js (lots K6, K19b, R4 puis R5) : l'écran #lecon, sans son.
+// Kihapp, ecrans/lecon.js (lots K6, K19b, R4, R5 puis S2) : l'écran #lecon.
 // Une question à la fois : quatre réponses, correction immédiate dans un bandeau collé en bas
 // (un titre, la réponse en entier, « Continuer » ou « Compris »).
 // Depuis K19b l'écran montre aussi les exercices de gestes (G1 à G4, voir gestes.js) :
@@ -13,6 +13,9 @@
 // note, quel que soit son type : ses boutons arrivent sous le doigt, et un double toucher ne doit pas y répondre. Même garde
 // sur « Continuer » et « Compris » quand la correction s'affiche (le bouton reste actif : le toucher trop tôt est ignoré).
 // La page revient en haut à chaque question neuve ; revenir sur la même leçon garde sa place.
+// Lot S2 : après la réponse (correction d'un mot, ou « Voir la réponse » d'un oral), le haut-parleur du mot de la question,
+// avec « Voix fabriquée par ordinateur » (ecouter.js). Jamais avant, jamais tout seul, pas sur les gestes ; il se tait les
+// 400 premières millisecondes, et la question suivante le coupe.
 //
 // L'ordre est ce qui compte (un banc Chromium le garde) :
 //   1. au premier toucher, TOUS les boutons se désactivent (un double toucher ne
@@ -32,6 +35,7 @@
 import { VOCABULAIRE } from '../contenu/vocabulaire.js';
 import { noterReponse } from '../moteur/exercices.js';
 import { fusionnerLecon } from '../moteur/fusion_lecon.js';
+import { arreterLeMot, boutonEcouter, SONS_DISPONIBLES } from './ecouter.js';
 import { tropTotPourSuivant } from './examen_blanc.js';
 import { blocNom, boutonImage, boutonNom, boutonOrdre, cadreEnBoucle, imageDuGeste, nomDuMouvement } from './gestes.js';
 import { svgTi } from './ti.js';
@@ -65,6 +69,7 @@ let depuis = null; // l'heure (performance.now) où s'est affiché ce qu'un doub
 
 const TAILLE_TI = 72;
 const MARGE_FAUTE = 8; // px entre les réponses à revoir et le bandeau (ou le haut de l'écran)
+const GARDE_ECOUTE_MS = 400; // un double toucher sur une réponse ne doit pas faire parler
 
 const hangeulDe = (id) => VOCABULAIRE.find((e) => e.id === id).hangeul;
 const estGeste = (exercice) => exercice.type.startsWith('G');
@@ -73,6 +78,20 @@ const estOral = (exercice) => exercice.type.startsWith('O');
 const boutonsDeReponse = (racine) => [...racine.querySelectorAll('#lecon-choix button')];
 // « Rejouer » n'est pas une réponse : il reste actif pendant la correction (on peut revoir le geste).
 const tousLesBoutons = (racine) => racine.querySelectorAll('#lecon-geste button:not(.geste-rejouer), #lecon-choix button, #lecon-verifier');
+
+// Le haut-parleur du mot de la question (jamais de la réponse touchée à tort) : le bouton, sa mention, sa ligne d'erreur.
+function ecouteDuMot(exercice) {
+  if (!SONS_DISPONIBLES) return [];
+  const { bouton, ligne } = boutonEcouter(VOCABULAIRE.find((e) => e.id === exercice.id));
+  return [bouton, creer('span', 'voix-courte', 'Voix fabriquée par ordinateur'), ligne];
+}
+
+// La capture passe avant le bouton : arrêté ici, le toucher trop tôt ne l'atteint pas.
+function taireTropTot(zone) {
+  zone.addEventListener('click', (evenement) => {
+    if (depuis !== null && performance.now() - depuis < GARDE_ECOUTE_MS) evenement.stopPropagation();
+  }, true);
+}
 
 function arreterBoucle() {
   arretBoucle?.();
@@ -129,9 +148,10 @@ function reserverLaPlace(racine) {
   racine.style.paddingBottom = bandeau.hidden ? '' : `calc(${bandeau.offsetHeight}px + 16px)`;
 }
 
-// Après une faute (hors G3), la bonne réponse et la réponse touchée doivent se voir en entier au-dessus du bandeau : la page
-// défile d'un coup, juste ce qu'il faut. Si les deux ne tiennent pas ensemble, le haut de la première se cale en haut de l'écran.
-function montrerLaFaute(racine, exercice) {
+// Après une faute (hors G3), et après toute réponse à un mot (le haut-parleur grandit le bandeau), la bonne réponse et la réponse
+// touchée doivent se voir en entier au-dessus du bandeau : la page défile d'un coup, juste ce qu'il faut. Si les deux ne tiennent
+// pas ensemble, le haut de la première se cale en haut de l'écran.
+function montrerLesReponses(racine, exercice) {
   const boutons = boutonsDeReponse(racine);
   const vus = [boutons[exercice.bonne], boutons[exercice.choisi]].map((b) => b.getBoundingClientRect());
   const haut = Math.min(...vus.map((r) => r.top));
@@ -150,6 +170,7 @@ function corriger(racine, lecon, exercice) {
   bandeau.classList.add(exercice.juste ? 'juste' : 'faux');
   racine.querySelector('#lecon-retour').textContent = exercice.juste ? 'Bien joué !' : 'Pas tout à fait';
   racine.querySelector('#lecon-retour-detail').textContent = detailDe(exercice);
+  if (!estGeste(exercice)) racine.querySelector('#lecon-ecoute').replaceChildren(...ecouteDuMot(exercice));
   if (!estGeste(exercice)) racine.querySelector('#lecon-ti').innerHTML = svgTi(exercice.juste ? 'reussite' : 'erreur', { taille: TAILLE_TI });
   const suite = racine.querySelector('#lecon-continuer');
   suite.textContent = exercice.juste ? 'Continuer' : 'Compris';
@@ -158,7 +179,7 @@ function corriger(racine, lecon, exercice) {
   depuis = performance.now(); // le bouton arrive parfois sous le doigt : un double toucher ne saute pas la correction
   reserverLaPlace(racine);
   suite.focus();
-  if (!exercice.juste && exercice.type !== 'G3') montrerLaFaute(racine, exercice);
+  if (!estGeste(exercice) || (!exercice.juste && exercice.type !== 'G3')) montrerLesReponses(racine, exercice);
   majProgression(racine, lecon, exercice);
 }
 
@@ -286,8 +307,13 @@ function montrerNotes(racine, exercice) {
     }
     return b;
   });
+  const ecoute = creer('div', 'lecon-ecoute');
+  ecoute.append(...ecouteDuMot(exercice));
+  taireTropTot(ecoute);
+  // La réponse et son haut-parleur à part : #lecon-choix ne contient que des boutons de réponse.
+  racine.querySelector('#lecon-reponse').replaceChildren(reponse, ecoute);
   const choix = racine.querySelector('#lecon-choix');
-  choix.replaceChildren(reponse, ...notes);
+  choix.replaceChildren(...notes);
   depuis = performance.now();
   if (!exercice.repondu) {
     reponse.focus({ preventScroll: true });
@@ -319,6 +345,9 @@ function afficherOral(racine, exercice) {
 
 function afficherExercice(racine, lecon) {
   arreterBoucle(); // une seule boucle à la fois, et aucune pour un exercice de mots
+  arreterLeMot();
+  racine.querySelector('#lecon-ecoute').replaceChildren();
+  racine.querySelector('#lecon-reponse').replaceChildren();
   depuis = null;
   const exercice = lecon.exercices[index];
   const consigne = CONSIGNES[exercice.type];
@@ -382,8 +411,14 @@ function continuer(racine) {
 function brancher(racine) {
   // Boîte de BORDURE : la réserve est l'offsetHeight du bandeau, padding compris. La boîte de contenu (le défaut) ne
   // bouge pas quand le padding change (zone sûre de l'iPhone à la rotation), le rappel ne partirait pas.
-  new ResizeObserver(() => reserverLaPlace(racine)).observe(racine.querySelector('#lecon-correction'), { box: 'border-box' });
+  new ResizeObserver(() => {
+    reserverLaPlace(racine);
+    // La phrase d'erreur du son grandit le bandeau après coup : les réponses se remettent en vue. Sans elle, rien ne défile.
+    const exercice = leconCourante()?.exercices[index]; // absent : leçon quittée ou finie
+    if (exercice?.repondu && racine.querySelector('#lecon-ecoute .ecouter-erreur:not(:empty)')) montrerLesReponses(racine, exercice);
+  }).observe(racine.querySelector('#lecon-correction'), { box: 'border-box' });
   racine.querySelector('#lecon-continuer').addEventListener('click', () => continuer(racine));
+  taireTropTot(racine.querySelector('#lecon-ecoute'));
   racine.querySelector('#lecon-verifier').addEventListener('click', () => toucher(racine, [...rangees]));
   racine.querySelector('#lecon-quitter').addEventListener('click', () => {
     arreterBoucle();

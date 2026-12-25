@@ -65,7 +65,7 @@ function reperesDe(pts, repos, Frepos) {
     let tw = 0, A = q.A, Pm = q.P; // la vrille de l'avant-bras, du repos à la paume demandée : elle se répartit sur sa longueur
     if (repos) {
       tw = angleAutour(perp(add(add(mul(A1.x, r.paume[0]), mul(A1.y, r.paume[1])), mul(A1.z, r.paume[2])), av), perp(q.P, av), av);
-      const voulue = r.sigma + tw * r.sensSup, tenue = clamp(voulue, -90 * D, 90 * D), trop = (tenue - voulue) * r.sensSup;
+      const voulue = r.sigma + tw * r.sensSup, tenue = clamp(q.torsion ? voulue + (q.torsion[0] * D - voulue) * q.torsion[1] : voulue, -90 * D, 90 * D), trop = (tenue - voulue) * r.sensSup;
       if (trop) { tw += trop; A = tourne(A, av, trop); Pm = tourne(Pm, av, trop); } // un avant-bras ne tourne pas au-delà : la main s'arrête avec lui
       mesures[c] = { supination: tenue / D, demandee: voulue / D, coude: 180 - plie / D };
     }
@@ -129,6 +129,8 @@ export function pointsDe(repos, J, f, paumes, x = {}) {
     let pa = perp(hors(bas, v), av); if (len(pa) < 0.5) pa = perp(mul(haut.fw, -1), av);
     const cote = mul(cross(av, pa), -s), a = (x['poignet' + c] || 0) * D * -s; // < 0 : la main se casse vers le dos
     q.A = tourne(av, cote, a); q.P = perp(tourne(pa, cote, a), q.A);
+    // Pendant la frappe d'un blocage, l'avant-bras suit sa torsion et non la direction de la paume (paumes.js).
+    q.torsion = paumes.s?.ph === 'C' && paumes.m.torsion?.[c]?.(paumes.lt);
     q.H = J['hip' + c]; q.K = J['knee' + c]; q.N = J['ank' + c];
     // Le pied, même règle que corps.js : à plat au sol, cou-de-pied tendu et orteils tirés au bout du coup de pied.
     const hz = [Math.sin(F.a * D), 0, Math.cos(F.a * D)], tib = unit(sub(q.N, q.K)), droit = sub(mul([0, 1, 0], dot(tib, hz)), mul(hz, tib[1]));
@@ -136,8 +138,9 @@ export function pointsDe(repos, J, f, paumes, x = {}) {
     let dir = hz; q.orteils = 0;
     if (vol > 0) {
       const flex = x.cheville === c ? 0 : 0.86 * tendu + 0.25 * (1 - tendu);
-      dir = unit(mix(hz, unit(add(mul(unit(droit), 1 - flex), mul(tib, flex))), vol)); q.orteils = (x.orteils === c ? 0 : 0.95) * vol * tendu;
+      dir = unit(mix(hz, unit(add(mul(unit(droit), 1 - flex), mul(tib, flex))), vol)); q.orteils = (x.orteils === c ? 0 : 1.15) * vol * tendu;
     }
+    if (F.incline) { dir = add(mul(hz, Math.cos(F.incline)), [0, -Math.sin(F.incline), 0]); q.orteils = F.orteils ?? F.incline; } // sur la plante : talon levé, orteils à plat
     if (x.talon === c) { dir = unit(add(hz, [0, -0.32, 0])); q.orteils = 0.3; }
     const n = unit(cross(dir, perp(cross([0, 1, 0], hz), dir)));
     q.d = dir; q.n = dot(n, vol > 0.5 ? sub(droit, tib) : [0, 1, 0]) < 0 ? mul(n, -1) : n;
@@ -271,6 +274,22 @@ function affinerLesMollets(json, pos, zone) {
   }
 }
 
+// Au coup de pied, le bas du pantalon ne reste pas un cerceau autour du pied : le tissu se pose sur le tibia et le reste pend dessous.
+// Rien au sol ni genou monté : il faut un pied levé et un tibia qui se couche. Deux axes en travers du tibia, le côté et le haut.
+const TOMBE = { cote: 0.52, haut: 0.66, bas: 0.020 }; // au bord : largeur et hauteur gardées, descente en mètres
+const enTravers = (u, z) => { const v = [0, 1, 0], h = perp(Math.abs(u[1]) < 0.96 ? v : z, u); return [cross(h, u), h]; };
+function poserSurLeTibia(perso, pts, f, pos) {
+  ['L', 'R'].forEach((c, i) => {
+    const { K, N } = pts[c], u = unit(sub(N, K)), g = doux(clamp((f.feet[c].lift - 0.1) / 0.25, 0, 1)) * doux(clamp((u[1] + 0.70) / 0.60, 0, 1)); if (g === 0) return;
+    const [s, h] = enTravers(u, mul(pts.bas.fw, -1));
+    for (let j = 0; j < perso.pend.length; j++) {
+      const w = -perso.pend[j] * g, a = j * 3; if (w <= 0 || (perso.pos[a] < 0 ? 0 : 1) !== i) continue;
+      const v = [pos[a] - K[0], pos[a + 1] - K[1], pos[a + 2] - K[2]], x = dot(v, s) * w * (TOMBE.cote - 1), y = dot(v, h) * w * (TOMBE.haut - 1) - TOMBE.bas * w;
+      for (let k = 0; k < 3; k++) pos[a + k] += s[k] * x + h[k] * y;
+    }
+  });
+}
+
 // ---- 3. Lecture et pose -----------------------------------------------------------------------------------
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 // json : personnage.json ; tampon : l'ArrayBuffer de personnage.bin ; palette : des couleurs de remplacement, par nom.
@@ -319,18 +338,22 @@ export function creerExpression(depart = 'calme', duree = 0.2) {
 // Un clignement de temps en temps, à donner à x.clin pendant la lecture (0 : yeux ouverts). Rien au repos.
 export function clignement(t) { const k = Math.floor(t / 3.1), u = (t - k * 3.1 - 0.4 - 1.9 * ((k * 0.618) % 1)) / 0.17; return u > 0 && u < 1 ? Math.sin(u * Math.PI) ** 0.7 : 0; }
 
-// L'ouverture du bas de chaque jambe, au bord du tissu posé : son centre, puis la direction qui en sort, longue comme son rayon (gauche, droite).
+// L'ouverture du bas de chaque jambe, au bord du tissu posé (gauche, droite). bouches : son centre, puis la direction qui en sort,
+// longue comme son rayon moyen. ovales : ses deux axes, le côté et le haut, chacun long comme l'inverse de son demi-diamètre.
 // Vu par là, le pantalon est un tube creux : rendu_encre.js y peint l'envers à la place de la ceinture et de la veste.
 function bouchesDesJambes(perso, M, pos) {
-  const r = new Float32Array(12), { jP, jN } = perso.fixe.plis, rep = perso.fixe.rep;
+  const bouches = new Float32Array(12), ovales = new Float32Array(12), { jP, jN } = perso.fixe.plis, rep = perso.fixe.rep;
   const bords = perso.bouches || (perso.bouches = [-1, 1].map((s) => { const l = []; for (let i = 0; i < perso.tissu.sommets; i++) { const a = i * 3; if (rep[a] * s > 0 && rep[a + 1] < -0.5 && perso.fixe.zone[i] === 1 && Math.abs((rep[a] * s - jP[0]) * jN[0] + (rep[a + 1] - jP[1]) * jN[1] + (rep[a + 2] - jP[2]) * jN[2]) < 0.006) l.push(a); } return l; }));
   ['L', 'R'].forEach((c, i) => {
-    const m = indiceOs(c, 'tibia') * 12, s = i ? 1 : -1, o = [0, 0, 0], l = bords[i]; let R = 0;
-    for (const a of l) for (let k = 0; k < 3; k++) o[k] += pos[a + k] / l.length;
-    for (const a of l) R += Math.hypot(pos[a] - o[0], pos[a + 1] - o[1], pos[a + 2] - o[2]) / l.length;
-    for (let k = 0; k < 3; k++) { r[i * 6 + k] = o[k]; r[i * 6 + 3 + k] = R * (M[m + k] * jN[0] * s + M[m + 3 + k] * jN[1] + M[m + 6 + k] * jN[2]); }
+    const m = indiceOs(c, 'tibia') * 12, s = i ? 1 : -1, l = bords[i], col = (k) => [M[m + k * 3], M[m + k * 3 + 1], M[m + k * 3 + 2]];
+    const n = unit(add(add(mul(col(0), jN[0] * s), mul(col(1), jN[1])), mul(col(2), jN[2]))), axes = enTravers(n, col(2)), o = [0, 0, 0], r = [];
+    for (const A of [n, ...axes]) {
+      let bas = Infinity, haut = -Infinity, t = 0; for (const a of l) { const d = pos[a] * A[0] + pos[a + 1] * A[1] + pos[a + 2] * A[2]; bas = Math.min(bas, d); haut = Math.max(haut, d); t += d / l.length; }
+      if (A !== n) { r.push((haut - bas) / 2); t = (haut + bas) / 2; } for (let k = 0; k < 3; k++) o[k] += A[k] * t;
+    }
+    for (let k = 0; k < 3; k++) { bouches[i * 6 + k] = o[k]; bouches[i * 6 + 3 + k] = n[k] * (r[0] + r[1]) / 2; ovales[i * 6 + k] = axes[0][k] / r[0]; ovales[i * 6 + 3 + k] = axes[1][k] / r[1]; }
   });
-  return r;
+  return { bouches, ovales };
 }
 
 // Le maillage posé, au format de creerMaillage (tableaux typés). Les tableaux pos et nor sont neufs à chaque appel.
@@ -357,6 +380,7 @@ export function maillageDuPersonnage(perso, J, f, paumes, x = {}) {
   // Il redevient libre quand la jambe se lève, au coup de pied.
   { const B = ['L', 'R'].map((c) => { const u = unit(sub(pts[c].N, pts[c].K)); return [pts[c].K, u, 0.80 * doux(clamp((-u[1] - 0.35) / 0.30, 0, 1))]; });
     for (let i = 0; i < perso.pend.length; i++) { const w = -perso.pend[i]; if (w <= 0) continue; const [K, u, k] = B[perso.pos[i * 3] < 0 ? 0 : 1], a = i * 3, d = (pos[a] - K[0]) * u[0] + (pos[a + 1] - K[1]) * u[1] + (pos[a + 2] - K[2]) * u[2]; pos[a + 1] -= w * k * (pos[a + 1] - K[1] - u[1] * d); } }
+  poserSurLeTibia(perso, pts, f, pos);
   // Le tissu change de forme : ses normales se recalculent sur ses triangles (les premiers du fichier). Le col et les
   // liserés sont cousus dessus : chaque point garde sa place sur un triangle du tissu et sa hauteur au-dessus de lui.
   const { sommets: nt, triangles: tt, avecAccessoires: [na, ta] } = perso.tissu, { attTri, attBar, attH } = perso;
@@ -381,13 +405,14 @@ export function maillageDuPersonnage(perso, J, f, paumes, x = {}) {
   // Longueur 1, sauf là où le trait ferait une tache (orteils, nez, creux de l'aisselle) : une normale de 0,6 garde sa
   // direction pour la lumière, et le shader du trait fin n'y trace rien.
   // sansTrait : 1, pas de trait ; mais sur une main, un trait devant ce qui est loin derrière (le dobok), et 3 plus loin encore (la racine du pouce).
+  // 5, un orteil (fabrique/pied.py) : une normale de 0,5, et son contour se trace aussi sur l'orteil voisin.
   // Dans le poing seulement : 2, pas de trait (la face cachée des doigts pliés) ; 4, comme 1 (la paume).
   const poingG = (doses[0][2].poing || 0) > 0.5, poingD = (doses[1][2].poing || 0) > 0.5;
-  for (let i = 0; i < n; i++) { const a = i * 3, st = perso.sansTrait[i], l = (st === 0 ? 1 : i < H.deb.R || i >= H.deb.L + H.n ? 0.6 : st === 1 ? 0.85 : st === 3 ? 0.72 : (i >= H.deb.L ? poingG : poingD) ? (st === 4 ? 0.85 : 0.6) : 1) / (Math.hypot(nor[a], nor[a + 1], nor[a + 2]) || 1); nor[a] *= l; nor[a + 1] *= l; nor[a + 2] *= l; }
+  for (let i = 0; i < n; i++) { const a = i * 3, st = perso.sansTrait[i], l = (st === 0 ? 1 : st === 5 ? 0.5 : i < H.deb.R || i >= H.deb.L + H.n ? 0.6 : st === 1 ? 0.85 : st === 3 ? 0.72 : (i >= H.deb.L ? poingG : poingD) ? (st === 4 ? 0.85 : 0.6) : 1) / (Math.hypot(nor[a], nor[a + 1], nor[a + 2]) || 1); nor[a] *= l; nor[a + 1] *= l; nor[a + 2] *= l; }
   // Les lignes d'encre des coutures : deux points par segment.
   const S = perso.traits, lignes = new Float32Array(S.length * 3); for (let i = 0; i < S.length; i++) { const a = S[i] * 3; lignes[i * 3] = pos[a]; lignes[i * 3 + 1] = pos[a + 1]; lignes[i * 3 + 2] = pos[a + 2]; }
   // Sur les pans de la veste, de quel côté regarde le tissu le long de chaque segment (nul ailleurs) : vue par la tranche, la fente du côté n'est pas tracée.
   const pans = new Float32Array(S.length * 1.5), Z = perso.fixe.zone; for (let i = 0; i < S.length; i += 2) { const a = S[i], b = S[i + 1]; if (Z[a] === 2 && Z[b] === 2) for (let k = 0; k < 3; k++) pans[i * 1.5 + k] = nor[a * 3 + k] + nor[b * 3 + k]; }
   const T = F[3], flex = (c) => { const q = pts[c], g = (a, b, A) => Math.acos(clamp(-dot(unit(sub(b, a)), A.up), -1, 1)); return [Math.PI - mesures[c].coude * D, Math.PI - mesures[c].genou * D, g(q.H, q.K, pts.bas), g(q.S, q.E, pts.haut)]; };
-  return { pos, nor, col: perso.col, idx, mesures, fixe: perso.fixe, lignes, pans, anime: { teteX: T.x, teteY: T.y, teteZ: T.z, flexG: flex('L'), flexD: flex('R'), clin: x.clin || 0, bouches: bouchesDesJambes(perso, M, pos), mains: new Float32Array(['L', 'R'].flatMap((c, i) => repereDeMain(F[indiceOs(c, 'main')], c, doses[i][2].poing || 0))), visage: reglagesDuVisage(x.expression) } };
+  return { pos, nor, col: perso.col, idx, mesures, fixe: perso.fixe, lignes, pans, anime: { teteX: T.x, teteY: T.y, teteZ: T.z, flexG: flex('L'), flexD: flex('R'), clin: x.clin || 0, ...bouchesDesJambes(perso, M, pos), mains: new Float32Array(['L', 'R'].flatMap((c, i) => repereDeMain(F[indiceOs(c, 'main')], c, doses[i][2].poing || 0))), visage: reglagesDuVisage(x.expression) } };
 }

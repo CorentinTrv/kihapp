@@ -1,6 +1,6 @@
 // Kihapp, ecrans/sources.js (lot K9) : l'écran #sources.
 // D'où vient chaque mot : les documents de contenu/sources.js avec leur date et
-// leur lien, puis les neuf doutes en clair avec les mots qu'ils concernent. Le
+// leur lien, puis les dix doutes en clair avec les mots qu'ils concernent. Le
 // contenu est fixe : l'écran se remplit une seule fois.
 //
 // Aucune adresse ni numéro personnel ici : le dépôt de Kihapp est public. La
@@ -8,6 +8,7 @@
 
 import { SOURCES } from '../contenu/sources.js';
 import { VOCABULAIRE } from '../contenu/vocabulaire.js';
+import { SONS_DISPONIBLES } from './ecouter.js';
 import { creer } from './session.js';
 
 /** Ce qui se lit sous un document sans adresse : sa mention puis sa date (« Reçue le 16/12/2026 »). Avec une adresse, la date seule. */
@@ -30,7 +31,7 @@ function ligneDocument(source) {
   return li;
 }
 
-// Les doutes de 1 à 9 : le texte (le même pour tous les mots qui le portent) et les graphies concernées.
+// Les doutes de 1 à 10 : le texte (le même pour tous les mots qui le portent) et les graphies concernées.
 function ligneDoute(n) {
   const concernes = VOCABULAIRE.filter((m) => m.doute?.n === n);
   const li = creer('li', 'src-doute');
@@ -50,4 +51,5 @@ export function afficherSources(racine) {
   racine.querySelector('#src-documents').replaceChildren(...Object.values(SOURCES).map(ligneDocument));
   const numeros = [...new Set(VOCABULAIRE.filter((m) => m.doute).map((m) => m.doute.n))].sort((a, b) => a - b);
   racine.querySelector('#src-doutes').replaceChildren(...numeros.map(ligneDoute));
+  racine.querySelector('#src-voix').hidden = !SONS_DISPONIBLES;
 }

@@ -110,10 +110,11 @@ export function joints(f) {
 }
 
 // Les sept points du contour d'un pied posé en (x, z), orteils vers l'angle a
-// (degrés), à la hauteur y.
-export function footPts(x, z, a, y) {
+// (degrés), à la hauteur y. incline : la semelle dressée de tant de radians sur les orteils (le pied qui part, chronologie.js).
+export function footPts(x, z, a, y, incline = 0) {
   const d = [Math.sin(a * D), 0, Math.cos(a * D)], r = [Math.cos(a * D), 0, -Math.sin(a * D)], c = [x, y, z];
-  const at = (fd, fr) => add(add(c, mul(d, fd)), mul(r, fr));
+  const co = Math.cos(incline), si = Math.sin(incline), bas = (fd) => Math.max(-y, 0.08 * (1 - co) - fd * si);
+  const at = (fd, fr) => add(add(c, incline ? add(mul(d, fd * co - 0.08 * si), [0, bas(fd), 0]) : mul(d, fd)), mul(r, fr));
   return [at(-0.07, -0.04), at(-0.08, 0), at(-0.07, 0.04), at(0.15, 0.05), at(0.19, 0.01), at(0.18, -0.03), at(0.15, -0.05)];
 }
 

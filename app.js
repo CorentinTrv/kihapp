@@ -9,6 +9,7 @@
 // finir : sans elle (adresse tapée, rechargement), retour à l'accueil.
 // D2 : #defi (la partie) et #defi-fin n'ont de sens qu'avec une partie lancée ou finie, sinon retour à #defis ; la barre d'onglets y est
 // cachée comme sur #lecon et #fin, et quitter #defi, par quelque chemin que ce soit, arrête son horloge (arreterDefi).
+// S1 : tout changement d'écran coupe le mot en cours d'écoute (arreterLeMot), avant que la dictée ne prenne la session audio.
 // DD2 : #dictee (la dictée debout) s'ouvre toujours sur son écran prêt ; la quitter coupe le son et rend l'écran (arreterDictee).
 // E2 : #examen-blanc montre toujours son écran de départ (rien à rouvrir) ; en le quittant, oublierExamenBlanc vide ses réponses ; la barre
 // d'onglets et le bandeau de mise à jour y sont cachés comme en leçon.
@@ -21,6 +22,7 @@ import { afficherFinDefi } from "./ecrans/defi_fin.js";
 import { afficherDefi, arreterDefi, defiCourant, defiTermine } from "./ecrans/defi_jeu.js";
 import { afficherDefis } from "./ecrans/defis.js";
 import { afficherDictee, arreterDictee } from "./ecrans/dictee.js";
+import { arreterLeMot } from "./ecrans/ecouter.js";
 import { afficherExamen } from "./ecrans/examen.js";
 import { afficherExamenBlanc, oublierExamenBlanc } from "./ecrans/examen_blanc.js";
 import { afficherFin } from "./ecrans/fin_lecon.js";
@@ -54,6 +56,7 @@ document.addEventListener("click", (e) => {
 
 function afficherEcran() {
   ecranChangeA = performance.now();
+  arreterLeMot();
   const ecrans = [...document.querySelectorAll("main > section[id]")];
   const demande = location.hash.slice(1).split("?")[0];
   let cible = ecrans.some((e) => e.id === demande) ? demande : ECRAN_PAR_DEFAUT;

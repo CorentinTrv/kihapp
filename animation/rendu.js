@@ -72,8 +72,8 @@ export function floorSvg(f, pr, labels) {
   const ax = anchor[0], az = anchor[2], R = 2.6;
   for (let g = Math.ceil((ax - R) * 2) / 2; g <= ax + R; g += 0.5) fl += segOf(P, [g, 0, az - R], [g, 0, az + R], 'grid');
   for (let g = Math.ceil((az - R) * 2) / 2; g <= az + R; g += 0.5) fl += segOf(P, [ax - R, 0, g], [ax + R, 0, g], 'grid');
-  fl += segOf(P, [0, 0, -0.35], [0, 0, 1.48], 'mark', 4);
-  for (const z of [-0.08, 0.7, 1.48]) fl += segOf(P, [-1.05, 0, z], [1.05, 0, z], 'mark', 9);
+  fl += segOf(P, [0, 0, -0.35], [0, 0, 1.12], 'mark', 4);
+  for (const z of [-0.04, 0.54, 1.12]) fl += segOf(P, [-1.05, 0, z], [1.05, 0, z], 'mark', 9);
   let libelle = null;
   if (labels) { const fr = P([ax, 0, az + 1.9]); libelle = fr; fl += `<text class="lab" x="${f1(fr[0])}" y="${f1(fr[1])}" text-anchor="middle">avant de la salle</text>`; }
   // Regard
@@ -85,8 +85,8 @@ export function floorSvg(f, pr, labels) {
   fl += `<line class="gz${on}" x1="${f1(pg0[0])}" y1="${f1(pg0[1])}" x2="${f1(pg1[0])}" y2="${f1(pg1[1])}"/>` + arrowHead(pg0, pg1, 12, 'gzh' + on);
   if (on && labels) { const r = placerRegard(pg1, libelle); fl += `<text class="labk" x="${r.x}" y="${r.y}" text-anchor="${r.ancre}">regard</text>`; }
   if (f.ghost) fl += polyOf(P, footPts(f.ghost.x, f.ghost.z, f.ghost.a, 0), f.ghost.k === 'L' ? 'ghostl' : 'ghostr');
-  fl += polyOf(P, footPts(f.feet.L.x, f.feet.L.z, f.feet.L.a, f.feet.L.lift), 'footl');
-  fl += polyOf(P, footPts(f.feet.R.x, f.feet.R.z, f.feet.R.a, f.feet.R.lift), 'footr');
+  // Seul le pied qui se déroule porte `orteils` : le pied d'appui, dont le talon se lève d'un ou deux centimètres, reste dessiné à plat.
+  for (const [F, cls] of [[f.feet.L, 'footl'], [f.feet.R, 'footr']]) fl += polyOf(P, footPts(F.x, F.z, F.a, F.lift, F.orteils === undefined ? 0 : F.incline), cls);
   return fl;
 }
 

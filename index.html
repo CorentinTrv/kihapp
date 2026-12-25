@@ -95,6 +95,7 @@
         </div>
       </div>
       <div id="lecon-geste" class="geste-question" hidden></div>
+      <div id="lecon-reponse" class="lecon-reponse"></div>
       <div id="lecon-choix" class="choix"></div>
       <button type="button" id="lecon-verifier" class="bouton principal" hidden disabled>Vérifier</button>
       <div id="lecon-correction" class="correction" hidden>
@@ -104,6 +105,7 @@
         </span>
         <p id="lecon-retour" class="correction-titre" role="status"></p>
         <p id="lecon-retour-detail" class="correction-detail"></p>
+        <div id="lecon-ecoute" class="lecon-ecoute"></div>
         <button type="button" id="lecon-continuer" class="bouton principal" aria-describedby="lecon-retour lecon-retour-detail" hidden>Continuer</button>
       </div>
     </section>
@@ -252,6 +254,7 @@
         <p class="lien-retour"><a href="#reviser" aria-label="Retour"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M20 7 L11 16 L20 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
         <h2>Lexique</h2>
       </div>
+      <p id="lex-voix" class="reglage-aide lex-voix" hidden>Voix de synthèse, fabriquée par ordinateur. Au club, écoute ton professeur.</p>
       <div id="lex-groupes"></div>
     </section>
     <section id="images" class="ecran" hidden>
@@ -271,6 +274,10 @@
       <h3>Les doutes</h3>
       <p class="reglage-aide">Là où les sources se contredisent ou ne disent pas tout.</p>
       <ol id="src-doutes" class="src-liste"></ol>
+      <div id="src-voix" hidden>
+        <h3>La voix</h3>
+        <p class="reglage-aide">Les mots coréens sont dits par une voix de synthèse, fabriquée par ordinateur avec VoxCPM2 (OpenBMB). Ce n'est pas une vraie personne. Prononciation pas encore vérifiée par une personne qui parle coréen : au club, écoute ton professeur.</p>
+      </div>
       <p class="src-phrase">L'app prépare, le professeur corrige.</p>
       <p>Tu vois une erreur ? Dis-le à Corentin au club.</p>
     </section>
@@ -418,6 +425,7 @@
           <div class="scene" id="scene">
             <svg id="stage" viewBox="0 0 600 400" role="img" aria-label="Figure animée qui exécute le mouvement en cours"></svg>
             <p class="fig-message" id="figMessage" role="status"></p>
+            <p class="vue-note" id="vueNote" hidden>Vu de côté</p>
           </div>
           <div class="controls">
             <button id="prev" title="Temps précédent (flèche gauche)">← Temps</button>
@@ -494,7 +502,7 @@
           <li><b>Le pied du mouvement 1.</b> Mets ton poids sur l'avant du pied droit pour libérer le gauche. Il glisse au ras du sol et se pose par l'avant. Quand le talon descend, le blocage est terminé.</li>
           <li><b>Le pas des mouvements 2 et 4.</b> Marche comme d'habitude, sans raideur dans les genoux, mais pose l'avant du pied avant le talon.</li>
           <li><b>Le demi-tour du mouvement 3.</b> Ton pivot, c'est l'avant du pied gauche : tout ton poids est dessus pendant que tu tournes.</li>
-          <li><b>La position longue du mouvement 5.</b> Vérifie ton talon arrière : il reste collé au sol.</li>
+          <li><b>La position longue du mouvement 5.</b> Vérifie ton talon arrière : à la fin, il est posé au sol.</li>
           <li><b>Blocage bas (Ale Maki).</b> À la fin, le bras est presque droit et le poing s'arrête deux poings au-dessus du genou. Pour y arriver, il balaie en courbe, en même temps que le buste tourne. L'autre poing rentre juste au-dessus de la ceinture, paume vers le haut, poignet droit.</li>
           <li><b>Coup de poing (Montong Jileugui).</b> Vise la hauteur du plexus. Le poing part de la taille et file droit, coude près du corps, et ne se retourne qu'à la toute fin. L'autre bras rentre à la taille sans entraîner son épaule vers l'arrière.</li>
           <li><b>Ap Seugui.</b> Un pas de marche, buste droit, poids réparti sur les deux pieds. L'intérieur du pied avant et celui du talon arrière suivent une même ligne. Le pied arrière s'ouvre d'environ 30°.</li>
@@ -505,7 +513,7 @@
       <div class="tips">
         <div class="tip"><h3>La règle du timing</h3><p>Les bras se préparent pendant tout le trajet du pied. Le blocage ou le coup part à l'instant où le pied touche le sol. « Un » pendant le pas, « deux » à la pose : jamais le coup avant le pied.</p></div>
         <div class="tip"><h3>Les deux bras bougent ensemble</h3><p>Quand un bras bloque ou frappe, l'autre revient à la hanche, poing paume vers le haut. Si un bras reste immobile, il manque la moitié du geste.</p></div>
-        <div class="tip"><h3>Ce qui reste un schéma</h3><p>L'ordre des mouvements, la place des poings et le bras qui remonte devant avant un coup de poing sont relus image par image sur la vidéo du Kukkiwon, et recoupés avec la fiche de la FFTDA. Le bonhomme ne montre ni le poids du corps ni la rotation des hanches : ça, c'est le cours. Le personnage tourne sur le talon. Toi, tourne sur la plante, talon à peine levé. Sur le tapis, on finit en principe sur son point de départ ; le schéma, qui garde des pas de longueur fixe, finit environ 60 cm derrière.</p></div>
+        <div class="tip"><h3>Ce qui reste un schéma</h3><p>L'ordre des mouvements, la place des poings et le bras qui remonte devant avant un coup de poing sont relus image par image sur la vidéo du Kukkiwon, et recoupés avec la fiche de la FFTDA. Le bonhomme ne montre ni le poids du corps ni la rotation des hanches : ça, c'est le cours. Le personnage tourne sur la plante du pied, talon à peine levé : fais comme lui. Il finit environ un mètre derrière son point de départ. Dans la vidéo du Kukkiwon, c'est environ 1,20 m.</p></div>
       </div>
     </section>
     <section id="dictee" class="ecran" hidden>

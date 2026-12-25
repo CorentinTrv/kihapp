@@ -45,7 +45,19 @@ const mains = (o) => ({ ...o, LH: paumeDe(o.LH, 'L'), RH: paumeDe(o.RH, 'R') });
 const tourne = (lt) => smooth(clamp((lt - 0.75) / 0.25, 0, 1));
 const courbe = (m) => (m.technique?.endsWith('jileugui') ? { [m.cote === 'gauche' ? 'LH' : 'RH']: tourne } : undefined);
 
+// Aux blocages intérieur et haut, la paume part et arrive presque à l'opposé. La moyenne des deux directions passe par zéro,
+// et la main se retournait d'un coup (175 degrés en une image). Pendant la frappe, c'est donc la torsion de l'avant-bras
+// qui passe de l'une à l'autre : supination en degrés à la préparation, puis à la tenue (celles que donnent les
+// directions ci-dessus, vérifiées par passages_test.js).
+// Rendu : [supination, part], part à 0 aux deux bouts, où la direction de la pose reprend la main sans écart.
+export const TORSIONS = { 'montong-an-maki': [30, 61], 'eulgoul-maki': [22, -49] };
+const torsion = (m) => {
+  const v = TORSIONS[m.technique]; if (!v) return undefined;
+  const k = (a, b, lt) => smooth(clamp((lt - a) / (b - a), 0, 1));
+  return { [m.cote === 'gauche' ? 'L' : 'R']: (lt) => [v[0] + (v[1] - v[0]) * k(0.5, 1, lt), Math.min(k(0, 0.15, lt), 1 - k(0.94, 1, lt))] };
+};
+
 export function chronologieDesPaumes(poomsae) {
-  const f = (m) => ({ ...m, arc: undefined, courbe: courbe(m), prep: mains(m.prep), to: mains(m.to), ...(m.kick ? { kick: { ...m.kick, bras: mains(m.kick.bras) } } : {}) });
+  const f = (m) => ({ ...m, arc: undefined, courbe: courbe(m), torsion: torsion(m), prep: mains(m.prep), to: mains(m.to), ...(m.kick ? { kick: { ...m.kick, devant: undefined, bras: mains(m.kick.bras) } } : {}) });
   return construireSegments(poomsae.mouvements.map(f), mains(poomsae.depart), poomsae.arrivee && f(poomsae.arrivee));
 }

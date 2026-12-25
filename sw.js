@@ -33,15 +33,18 @@
 // 23/12/2026 : v18, le poomsae au rythme et avec les gestes du film (tenues corrigées) ; un second toucher trop rapide ne saute plus la première question ni la correction.
 // 24/12/2026 : v19, le personnage dans la grande scène de Poomsae (sol et caméra immobiles, trois vitesses, repli sur les bâtons), la frappe du mouvement 9 corrigée.
 // 24/12/2026 : v20, la dictée debout (trois niveaux, claquement, écran allumé) ; un son trop lent n'arrête plus l'installation ; une version n'efface plus le cache de la suivante.
-const CACHE_NAME = 'kihapp-v20';
+// 24/12/2026 : données du personnage kihapp-corps-2 (pied, pantalon, ceinture et pouce neufs). Un numéro kihapp-corps-N ne se réutilise jamais, même après un retour arrière.
+// 24/12/2026 : v21, Il Jang corrigé (pied d'appui, talons, bras, mains, vue de côté aux 17 et 18), les mots coréens dits par une voix de synthèse (cache à part, kihapp-sons-1).
+const CACHE_NAME = 'kihapp-v21';
 
 // ---- DEBUT bloc pur ----
 // Pas d'accès à self ici : sw_test.js extrait ce bloc du texte de ce fichier et
 // l'exécute. Un service worker n'est pas importable, on teste donc le code réel.
 
 // La coquille : TOUS les fichiers de app/, écrits à la main, hors *_test.js, hors
-// sw.js, hors audio/ (lu à part, voir fichiersAudio), hors les données du personnage
-// (FICHIERS_CORPS) et hors fichiers cachés.
+// sw.js, hors les sons .mp3 (leur cache, voir CACHE_SONS), hors les données du personnage
+// (FICHIERS_CORPS) et hors fichiers cachés. La liste des sons, audio/liste.json, y est :
+// elle s'installe avec le code, ou la version ne s'installe pas.
 // sw_test.js compare cette liste au disque : un module oublié casse le test.
 const FICHIERS_COQUILLE = [
   './',
@@ -51,6 +54,7 @@ const FICHIERS_COQUILLE = [
   './manifest.json',
   './polices/nunito-latin-wght-normal.woff2',
   './polices/OFL.txt',
+  './audio/liste.json',
   './animation/carte.js',
   './animation/chronologie.js',
   './animation/geometrie.js',
@@ -69,6 +73,7 @@ const FICHIERS_COQUILLE = [
   './ecrans/defi_jeu.js',
   './ecrans/defis.js',
   './ecrans/dictee.js',
+  './ecrans/ecouter.js',
   './ecrans/ecran_allume.js',
   './ecrans/examen.js',
   './ecrans/examen_blanc.js',
@@ -107,6 +112,7 @@ const FICHIERS_COQUILLE = [
   './moteur/sauvegarde_code.js',
   './moteur/serie.js',
   './moteur/stockage.js',
+  './moteur/vue.js',
   './personnage/camera.js',
   './personnage/paumes.js',
   './personnage/personnage.js',
@@ -122,11 +128,11 @@ const FICHIERS_COQUILLE = [
 // Les données du personnage en 3D, dans un cache à part : une version neuve de l'app ne les retélécharge pas,
 // et leur absence n'empêche rien (les bâtons les remplacent). Elles changent : nouveau numéro ET nouvelles
 // empreintes SHA-256 (sw_test.js les compare aux fichiers), sinon les téléphones gardent les anciennes.
-const CACHE_CORPS = 'kihapp-corps-1';
+const CACHE_CORPS = 'kihapp-corps-2';
 const FICHIERS_CORPS = ['./personnage/personnage.json', './personnage/personnage.bin'];
 const EMPREINTES_CORPS = [
-  '0281ca09a69b56c39c778d0c24b821808d878978625974334820e219e07d9986',
-  '657e7e941f0511511a06879c1db23a09839e5fd379bed9d1e2fb62b4dbc377d7',
+  '3a07dc48665e5de961fa5a53bfd22da3d23db39e517bb5e9a71718e2d7ee347d',
+  '686764d703ee534321a7a2e75bcfca1e745ead0214468390353460f0ce399d0d',
 ];
 
 // Cette adresse est-elle une des données du personnage, sous notre portée ?
@@ -134,39 +140,40 @@ function estUnFichierDuCorps(adresse, portee) {
   return FICHIERS_CORPS.some((chemin) => new URL(chemin, portee).href === adresse);
 }
 
-// Les caches à effacer : les anciennes versions de Kihapp et les anciennes données du personnage, c'est-à-dire,
-// dans chacune de ces deux familles, les numéros STRICTEMENT plus petits que celui gardé (comparés en nombres :
-// v9 est avant v10). Un numéro plus grand est une version en train de s'installer : l'effacer la laisserait
-// vide, et l'app ne s'ouvrirait plus hors ligne. Une famille sans cache gardé, un nom de Stovo
+// Les sons des mots (MP3), dans leur cache : une version neuve de l'app ne les retélécharge pas, et leur absence
+// n'empêche rien. Remplacer un son : un nouveau numéro (kihapp-sons-2), sinon les téléphones gardent l'ancien
+// (sw_test.js garde la table des empreintes publiées).
+const CACHE_SONS = 'kihapp-sons-1';
+
+// Les caches à effacer : dans chaque famille (version, corps, sons), les numéros STRICTEMENT plus petits que celui
+// gardé (comparés en nombres : v9 est avant v10). Un numéro plus grand est une version en train de s'installer :
+// l'effacer la laisserait vide, et l'app ne s'ouvrirait plus hors ligne. Une famille sans cache gardé, un nom de Stovo
 // (stovo-app-v63), un nom mal formé (kihapp-v2-old) ou celui d'un autre outil restent intacts.
 function familleEtNumero(nom) {
-  const trouve = /^(kihapp-(?:v|corps-))(\d+)$/.exec(nom);
+  const trouve = /^(kihapp-(?:v|corps-|sons-))(\d+)$/.exec(nom);
   return trouve ? { famille: trouve[1], numero: Number(trouve[2]) } : null;
 }
 
-function cachesAEffacer(noms, versionCourante, corpsCourant) {
-  const gardes = [versionCourante, corpsCourant].map(familleEtNumero).filter(Boolean);
+function cachesAEffacer(noms, aGarder) {
+  const gardes = aGarder.map(familleEtNumero).filter(Boolean);
   return (noms || []).filter((nom) => {
     const cache = familleEtNumero(nom);
     return gardes.some((garde) => garde.famille === cache?.famille && cache.numero < garde.numero);
   });
 }
 
-// Les fichiers son listés par audio/liste.json (écrite par l'outil audio, un
-// tableau d'entrées { id, fichier, ... }). `fichier` est le nom dans audio/, avec
-// ou sans le préfixe « audio/ ». Une entrée mal formée ou qui sort du dossier
-// (.., chemin absolu) est ignorée, jamais une erreur : l'installation doit réussir.
+// Les sons listés par audio/liste.json (écrite par outils/liste-sons.mjs) : [{ id, fichier, empreinte }]. Une entrée
+// dont le nom n'est pas « minuscules, chiffres, tirets, .mp3 » ou dont l'empreinte n'a pas 64 caractères
+// hexadécimaux est ignorée, jamais une erreur : l'installation doit réussir.
 function fichiersAudio(liste) {
   if (!Array.isArray(liste)) return [];
-  const chemins = [];
+  const sons = new Map();
   for (const entree of liste) {
-    if (!entree || typeof entree.fichier !== 'string') continue;
-    const nom = entree.fichier.replace(/^audio\//, '');
-    if (nom === '' || nom.includes('..') || nom.includes('\\') || nom.includes(':') || nom.startsWith('/')) continue;
-    const chemin = './audio/' + nom;
-    if (!chemins.includes(chemin)) chemins.push(chemin);
+    if (!/^[a-z0-9-]+\.mp3$/.test(entree?.fichier) || !/^[0-9a-f]{64}$/.test(entree.empreinte)) continue;
+    const chemin = './audio/' + entree.fichier;
+    if (!sons.has(chemin)) sons.set(chemin, { chemin, empreinte: entree.empreinte });
   }
-  return chemins;
+  return [...sons.values()];
 }
 
 // Une requête est-elle sous la portée de Kihapp (même origine ET même dossier) ?
@@ -197,19 +204,47 @@ async function telecharger(chemin, signal) {
   return new Response(await reponse.arrayBuffer(), reponse);
 }
 
-// Le son arrive plus tard. S'il est absent (404, hors ligne), l'installation réussit
-// quand même : la coquille suffit, l'app se passe de son. Un fichier son muet ou coupé
-// ne fait perdre que lui : ceux déjà reçus restent rangés.
-async function precacherLeSon(cache) {
+// La liste des sons, lue dans le cache de la version (elle s'y installe avec le code) ; vide si elle est illisible.
+async function lireLesSons(cacheDeLaVersion) {
+  const rangee = await cacheDeLaVersion.match('./audio/liste.json');
+  return rangee ? fichiersAudio(await rangee.json().catch(() => null)) : [];
+}
+
+// La réponse, seulement si son contenu a l'empreinte annoncée par la liste ; null sinon.
+async function garderSiIntact(reponse, empreinte) {
+  const octets = await reponse.arrayBuffer();
+  const somme = new Uint8Array(await crypto.subtle.digest('SHA-256', octets));
+  const hexa = [...somme].map((o) => o.toString(16).padStart(2, '0')).join('');
+  return hexa === empreinte ? new Response(octets, reponse) : null;
+}
+
+// Les sons absents du téléphone, six à la fois, avec un seul délai pour l'ensemble. Chacun est rangé seul : un échec
+// (réseau, contenu faux, place) ne fait perdre que lui, et il se rangera à sa première écoute. Rien ne bloque la version.
+const SONS_A_LA_FOIS = 6;
+
+async function precacherLeSon(cacheDeLaVersion) {
   const abandon = new AbortController();
   const minuterie = setTimeout(() => abandon.abort(), DELAI_TELECHARGEMENT_MS);
   try {
-    const liste = await telecharger('./audio/liste.json', abandon.signal);
-    const fichiers = fichiersAudio(await liste.clone().json());
-    await cache.put('./audio/liste.json', liste);
-    await Promise.allSettled(fichiers.map(async (chemin) => cache.put(chemin, await telecharger(chemin, abandon.signal))));
+    const cache = await caches.open(CACHE_SONS);
+    const aPrendre = [];
+    for (const son of await lireLesSons(cacheDeLaVersion)) {
+      if (!(await cache.match(son.chemin))) aPrendre.push(son);
+    }
+    const prendre = async () => {
+      while (aPrendre.length && !abandon.signal.aborted) {
+        const son = aPrendre.shift();
+        try {
+          const intact = await garderSiIntact(await telecharger(son.chemin, abandon.signal), son.empreinte);
+          if (intact) await cache.put(son.chemin, intact);
+        } catch (_e) {
+          // ce son-là manque pour l'instant
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: SONS_A_LA_FOIS }, prendre));
   } catch (_e) {
-    // pas de liste lisible : pas de son pour cette version
+    // pas de stockage : les sons viendront du réseau
   } finally {
     clearTimeout(minuterie);
   }
@@ -251,7 +286,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const noms = await caches.keys();
-    await Promise.all(cachesAEffacer(noms, CACHE_NAME, CACHE_CORPS).map((nom) => caches.delete(nom)));
+    await Promise.all(cachesAEffacer(noms, [CACHE_NAME, CACHE_CORPS, CACHE_SONS]).map((nom) => caches.delete(nom)));
     // Sans risque : l'activation n'arrive jamais toute seule (pas de skipWaiting
     // automatique), seulement au prochain lancement à froid ou après le toucher de
     // l'élève sur le bandeau, et app.js recharge alors la page lui-même.
@@ -269,10 +304,34 @@ async function repondreCorps(requete) {
   return reponse;
 }
 
+// Le son de la liste que demande cette adresse, ou undefined (la liste n'est lue que pour une adresse de audio/).
+async function sonDemande(adresse) {
+  const portee = self.registration.scope;
+  if (!adresse.startsWith(new URL('./audio/', portee).href)) return undefined;
+  const sons = await lireLesSons(await caches.open(CACHE_NAME));
+  return sons.find((son) => new URL(son.chemin, portee).href === adresse);
+}
+
+// Un son : dans son cache, sinon au réseau, vérifié puis rangé. Contenu différent de la liste : 502 et rien de rangé.
+// Téléphone plein : le son est rendu quand même.
+async function repondreSon(requete, son) {
+  const cache = await caches.open(CACHE_SONS);
+  const rangee = await cache.match(requete);
+  if (rangee) return rangee;
+  const reponse = await fetch(requeteNeuve(requete.url));
+  if (!reponse.ok) return reponse;
+  const intact = await garderSiIntact(reponse, son.empreinte);
+  if (!intact) return new Response('Son différent de la liste', { status: 502 });
+  await cache.put(requete, intact.clone()).catch(() => {});
+  return intact;
+}
+
 // Cache d'abord, dans le cache de CETTE version seulement (caches.match chercherait
 // dans les caches de Stovo aussi). Une navigation hors ligne retombe sur index.html.
 async function repondre(requete) {
   if (estUnFichierDuCorps(requete.url, self.registration.scope)) return repondreCorps(requete);
+  const son = await sonDemande(requete.url);
+  if (son) return repondreSon(requete, son);
   const cache = await caches.open(CACHE_NAME);
   const navigation = requete.mode === 'navigate';
   const rangee = await cache.match(requete);

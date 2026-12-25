@@ -27,6 +27,7 @@ import { renderMap } from '../animation/carte.js';
 import { TAEGEUK_IL_JANG } from '../contenu/taegeuk_il_jang.js';
 import { VOCABULAIRE } from '../contenu/vocabulaire.js';
 import { choisirFigure, suitAuDepart } from '../moteur/figure.js';
+import { vueMontree } from '../moteur/vue.js';
 import { figurePreferee } from './session.js';
 
 let ecran = null; // l'écran construit (un seul dans l'app)
@@ -101,7 +102,7 @@ function creerEcran(racine) {
   const { segs, total: TOTAL, bornes: BOUNDS, mouvements } = chrono;
 
   const cadre = $('scene');
-  let vue = 'miroir';
+  let vue = 'miroir', alaMain = false; // alaMain : un bouton de vue touché depuis l'ouverture de l'écran
   // Le choix de la figure : le réglage et « Réduire les animations », relus à chaque ouverture de l'onglet.
   let preference, reduit, figure = null, importEnCours = false, lentDit = false;
   const choix = () => choisirFigure({ preference, webgl2: aWebgl2(), mouvementReduit: reduit, enPanne: figure?.enPanne() ?? null });
@@ -203,13 +204,16 @@ function creerEcran(racine) {
   }
 
   // La grande scène : le personnage s'il peut se montrer, sinon les bâtons. Une seule des deux est visible.
+  // Aux 17 et 18, la vue peut passer de côté d'elle-même (moteur/vue.js) : le bouton choisi reste allumé.
   function renderGrandeScene(f) {
-    const c = choix();
-    const personnage = figure !== null && c.figure === 'personnage' && figure.image(chrono, t, { vue, suit: camera.follow, lecture: playing, reduit });
+    const c = choix(), montree = vueMontree(vue, camera.follow, f.m, alaMain);
+    const personnage = figure !== null && c.figure === 'personnage' && figure.image(chrono, t, { vue: montree, suit: camera.follow, lecture: playing, reduit });
     if (c.figure !== 'personnage') figure?.cacher();
     if (c.raison === 'lent' && !lentDit) { lentDit = true; $('figMessage').textContent = MESSAGE_LENT; }
+    // L'étiquette se tait tant que le message parle : ils sont au même endroit.
+    $('vueNote').hidden = montree === vue || !!$('figMessage').textContent;
     $('stage').style.visibility = personnage ? 'hidden' : '';
-    if (!personnage) $('stage').innerHTML = renderScene(f, camera, { trails: 'auto', ghost: true, labels: true, chrono });
+    if (!personnage) $('stage').innerHTML = renderScene(f, cameraDe(montree, camera.follow), { trails: 'auto', ghost: true, labels: true, chrono });
   }
 
   function render() {
@@ -265,6 +269,7 @@ function creerEcran(racine) {
   }));
   racine.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click', () => {
     vue = b.dataset.cam;
+    alaMain = true;
     camera = cameraDe(vue, camera.follow);
     racine.querySelectorAll('[data-cam]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     dirty = true; refreshStills();
@@ -296,7 +301,7 @@ function creerEcran(racine) {
     // Relance la boucle (écran affiché). Une seule boucle à la fois.
     reprendre() {
       if (actif) return;
-      actif = true; last = null; dirty = true;
+      actif = true; last = null; dirty = true; alaMain = false;
       lireLeChoix();
       rafId = requestAnimationFrame(tick);
     },

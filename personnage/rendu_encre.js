@@ -26,10 +26,10 @@ export const JOUR = {
 export const NUIT = { ...JOUR, tissu: ['#F3F1FF', '#9C9FDC'], pan: ['#F3F1FF', '#9C9FDC'], col: ['#E2E3FA', '#888ED0'], ciel: ['#5A4E94', '#8579B8'], tapis: '#EE8636', bord: '#F7BE83', marque: '#FFE3BC', ombreTapis: '#B34C18', joint: '#C25A1A', depart: '#642510' };
 // ---- Le sol : un tapis posé dans la salle, le même à toutes les images. L'élève avance dessus, rien ne le suit que son ombre.
 export const DECORS = ['dalles', 'quadrillage', 'uni'];
-// Trois dalles de 1 m sur trois, centrées sur le tracé, et un bord de 10 cm : sans lui, les orteils du 18 sortent de 9 mm.
-export const TAPIS = { x: 0, z: 0.7, champ: 1.5, bord: 0.1 };
+// Trois dalles de 1 m sur trois, centrées sur les pieds de tout le poomsae (de -1,11 au retour à 1,48 au 11), et un bord de 10 cm.
+export const TAPIS = { x: 0, z: 0.2, champ: 1.5, bord: 0.1 };
 // Le tracé du poomsae, celui de floorSvg : trois barres, la ligne du milieu, le point de départ en (0, 0).
-export const TRACE = [[-1.05, -0.08, 1.05, -0.08], [-1.05, 0.7, 1.05, 0.7], [-1.05, 1.48, 1.05, 1.48], [0, -0.35, 0, 1.48]];
+export const TRACE = [[-1.05, -0.04, 1.05, -0.04], [-1.05, 0.54, 1.05, 0.54], [-1.05, 1.12, 1.05, 1.12], [0, -0.35, 0, 1.12]];
 // Le dessin du sol dépasse le tapis de 10 cm, pour que son bord soit lissé.
 const DEMI = TAPIS.champ + TAPIS.bord, DESSIN = DEMI + 0.1;
 export const coinsDuSol = () => [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [TAPIS.x + a * DESSIN, 0, TAPIS.z + b * DESSIN]);
@@ -42,19 +42,24 @@ const TETE = `#version 300 es
 precision highp float; precision highp int;
 `;
 // Ce qu'on voit par le bas d'une jambe levée vers nous : le tube est creux, on y verrait la ceinture et la veste. 1 : jambe gauche, 2 : droite, 0 : rien.
+// Au-delà du tissu de la jambe, le regard doit entrer presque dans l'axe (0,8) : de biais, il bute sur l'envers. Sans cela, une ouverture vue par la tranche teintait l'autre jambe.
 const PAR_LA_JAMBE = `
-uniform vec3 oeil, bouches[4];
-int parLaJambe(vec3 p){
-  for (int i = 0; i < 2; i++) { vec3 c = bouches[2 * i], n = bouches[2 * i + 1], d = p - oeil; float k = dot(n, d), t = dot(n, c - oeil) / k; vec3 e = oeil + d * t - c; if (k < 0.0 && t > 0.0 && t < 0.95 && dot(e, e) < 0.97 * dot(n, n)) return i + 1; }
+uniform vec3 oeil, bouches[8], ovales[8];
+int parLaJambe(vec3 p, float axe){ // axe : le cosinus qu'il faut au moins entre le regard et l'ouverture
+  for (int i = 0; i < 2; i++) { vec3 c = bouches[2 * i], n = bouches[2 * i + 1], d = p - oeil; float k = dot(n, d), t = dot(n, c - oeil) / k; vec3 e = oeil + d * t - c; vec2 q = vec2(dot(e, ovales[2 * i]), dot(e, ovales[2 * i + 1])); if (k < -axe * length(n) * length(d) && t > 0.0 && t < 0.95 && dot(q, q) < 0.97) return i + 1; }
   return 0;
 }`;
+// Coude très plié, le haut de la manche entre dans le bas : par l'ouverture du poignet, son endroit blanc trouait la doublure. Le vrai tissu s'y écrase.
+// Vrai si le regard qui arrive en p est passé par l'ouverture de cette manche (i : 2, la gauche ; 3, la droite), en y entrant.
+const PAR_LA_MANCHE = `
+bool parLaManche(vec3 p, int i){ vec3 c = bouches[2 * i], n = bouches[2 * i + 1], d = p - oeil; float k = dot(n, d), t = dot(n, c - oeil) / k; vec3 e = oeil + d * t - c; vec2 q = vec2(dot(e, ovales[2 * i]), dot(e, ovales[2 * i + 1])); return k < 0.0 && t > 0.0 && t < 1.0 && dot(q, q) < 1.0; }`;
 // ---- Le corps -------------------------------------------------------------------------------------------------
 const VS_CORPS = TETE + `
 layout(location=0) in vec3 pos; layout(location=1) in vec3 nor; layout(location=2) in vec3 col; layout(location=3) in vec3 rep; layout(location=4) in float zone;
 uniform mat4 vp; out vec3 vn, vc, vp3; centroid out vec3 vr; flat out int vz; // centroid : au bord d'une forme, on ne peint jamais avec un point pris dehors
 void main(){ gl_Position = vp * vec4(pos, 1.0); vn = nor; vc = col; vr = rep; vp3 = pos; vz = int(zone + 0.5) - 1; }`;
 
-const FS_CORPS = TETE + PAR_LA_JAMBE + `
+const FS_CORPS = TETE + PAR_LA_JAMBE + PAR_LA_MANCHE + `
 precision highp sampler2DShadow;
 in vec3 vn, vc, vp3; centroid in vec3 vr; flat in int vz;
 uniform vec3 soleil, teinte, encre, reflet, profond, teteO, teteX, teteY, teteZ; uniform float force, alpha, sens, teteK, clin, finesse; uniform mat4 ombreVP; uniform sampler2DShadow carte; uniform int avecOmbre;
@@ -225,9 +230,13 @@ void main(){
     if (z == 0) {
       bool pant = vr.y < -0.02; float d = pant ? -dot(R - jP, jN) - 0.034 : -dot(R - mP, mN) - 0.030; // distance à l'ourlet
       if (dehors && (pant ? vr.y < -0.5 : R.x > 0.3)) pose(c, mix(sombre[g], clair[g], jour), couvre(d));
+      if (dehors && !pant && R.x > 0.215 && d > 0.030 && parLaManche(vp3, g - 5)) c = mix(sombre[e], clair[e], jour); // le haut de la manche, vu par le poignet : il prend le ton de la doublure
     } else if (dehors && vr.z > 0.0) { float x = vr.x - 0.070 - 0.055 * (0.05 - vr.y) - 0.10 * (0.05 - vr.y) * (0.05 - vr.y); ink = couvre(abs(x) - 0.0011 * finesse) * step(-0.19, vr.y); } // le bord du pan qui ferme la veste
   } else c = dehors ? mix(sombre[z], clair[z], jour) : sombre[z];
-  if (z < 4) { int i = parLaJambe(vp3); if (i > 0) { c = sombre[10 + i]; ink = 0.0; } }
+  if (z < 4) { // l'envers de la jambe : clair au bord, plus foncé au fond, et tout de suite en haut, où le tissu fait de l'ombre
+    int i = z == 0 && dehors && vr.y < -0.45 ? 0 : parLaJambe(vp3, z == 0 && !dehors && vr.y < -0.02 ? 0.0 : 0.8);
+    if (i > 0) { vec3 e = vp3 - bouches[2 * i - 2]; float fond = -dot(e, normalize(bouches[2 * i - 1])) - 0.050 + 0.035 * dot(e, ovales[2 * i - 1]); c = sombre[10 + i]; c = mix(c, sombre[6 + i], 0.45 * couvre(-fond)); ink = 0.0; }
+  }
   if (z == 5) visage(c, q, jour);
   if (z == 4 && abs(q.x) > 0.074 && q.y > -0.06) { vec2 e = vec2(q.z + 0.0105, q.y + 0.0095); pose(c, sombre[4], couvre(max(ov(e, vec2(0.0), vec2(0.0105, 0.0165)), -ov(e, vec2(0.0045, -0.0040), vec2(0.0075, 0.0115))))); } // le creux de l'oreille
   if (z == 6) { // un reflet en vague sur la masse des cheveux
@@ -238,11 +247,11 @@ void main(){
 }`;
 
 // ---- Le trait : le corps gonflé de quelques pixels, vu de dos ; et les lignes de couture, un rectangle par segment. ----------
-const VS_TRAIT = TETE + PAR_LA_JAMBE + `
-layout(location=0) in vec3 pos; layout(location=1) in vec3 nor; layout(location=4) in float zone; uniform mat4 vp; uniform vec2 ecran; uniform float trait, recul; uniform int partout; out float cache;
+const VS_TRAIT = TETE + PAR_LA_JAMBE + PAR_LA_MANCHE + `
+layout(location=0) in vec3 pos; layout(location=1) in vec3 nor; layout(location=3) in vec3 rep; layout(location=4) in float zone; uniform mat4 vp; uniform vec3 mP, mN; uniform vec2 ecran; uniform float trait, recul; uniform int partout; out float cache;
 void main(){ // sur la main, une normale entre 0,72 et 1 dit de combien la coque recule (jusqu'à 27 mm) : plus elle recule, moins la main se trace sur elle-même, et le bord reste devant le dobok ; à 0,6, « pas de trait ici » : la coque n'y est pas dessinée ; dehors, on la rallonge : le contour est toujours fermé
-  bool pied = zone > 4.5 && zone < 5.5 && dot(nor, nor) < 0.5, sans = partout == 0 && ((dot(nor, nor) < 0.5 && !pied) || (zone > 0.5 && zone < 4.5 && parLaJambe(pos) > 0)); vec4 q = vp * vec4(pos, 1.0), n = vp * vec4(pos + normalize(nor) * 0.01, 1.0); vec2 d = (n.xy / n.w - q.xy / q.w) * ecran; float l = length(d); cache = sans ? 1.0 : 0.0;
-  if (l > 0.02 && !sans) q.xy += d / l * trait / ecran * 2.0 * q.w; q.z += (partout == 1 ? recul : zone > 10.5 ? (sans ? 0.0020 : 0.0020 + 0.09 * max(0.999 - length(nor), 0.0)) : zone > 6.5 || zone < 4.5 ? recul : zone > 5.5 ? 0.018 : pied ? 0.060 : 0.006) * 0.2 / q.w; gl_Position = q; // recul en mètres : la coque passe derrière la surface, les lignes devant ; plus loin sur la peau, pour qu'un simple pli n'y laisse pas d'éclat noir
+  bool pied = zone > 4.5 && zone < 5.5 && dot(nor, nor) < 0.5, sans = partout == 0 && ((dot(nor, nor) < 0.5 && !pied) || (zone > 0.5 && zone < 4.5 && parLaJambe(pos, 0.8) > 0) || (zone > 0.5 && zone < 1.5 && rep.y > 0.1 && abs(rep.x) > 0.215 && dot(vec3(abs(rep.x), rep.yz) - mP, mN) < -0.060 && parLaManche(pos, rep.x < 0.0 ? 2 : 3))); vec4 q = vp * vec4(pos, 1.0), n = vp * vec4(pos + normalize(nor) * 0.01, 1.0); vec2 d = (n.xy / n.w - q.xy / q.w) * ecran; float l = length(d); cache = sans ? 1.0 : 0.0;
+  if (l > 0.02 && !sans) q.xy += d / l * trait / ecran * 2.0 * q.w; q.z += (partout == 1 ? recul : zone > 10.5 ? (sans ? 0.0020 : 0.0020 + 0.09 * max(0.999 - length(nor), 0.0)) : zone > 6.5 || zone < 4.5 ? recul : zone > 5.5 ? 0.018 : pied ? (dot(nor, nor) < 0.3 ? 0.005 : 0.060) : 0.006) * 0.2 / q.w; gl_Position = q; // recul en mètres : la coque passe derrière la surface, les lignes devant ; plus loin sur la peau, pour qu'un simple pli n'y laisse pas d'éclat noir
  }`;
 // Ne pas dessiner vaut mieux qu'enfoncer : une marche de profondeur entre deux sommets voisins fait percer l'encre par points.
 const FS_TRAIT = TETE + `in float cache; uniform vec3 encre; uniform float alpha; out vec4 o; void main(){ if (cache > 0.5) discard; o = vec4(encre * alpha, alpha); }`;
@@ -252,11 +261,28 @@ void main(){
   vec4 p = vp * vec4(a, 1.0), q = vp * vec4(b, 1.0); vec2 d = (q.xy / q.w - p.xy / p.w) * ecran; float l = length(d); d = l > 1e-4 ? d / l : vec2(1.0, 0.0);
   // La fente du pan : vue par la tranche ou par l'envers, son bord rejoint le contour et la cuisse, et quatre traits côte à côte font une tache.
   float vu = dehors == 1 || dot(pan, pan) < 0.1 ? 1.0 : smoothstep(0.15, 0.40, dot(normalize(pan), normalize(oeil - a)));
-  if (dehors == 0 && parLaJambe(0.5 * (a + b)) > 0) vu = 0.0;
+  if (dehors == 0 && parLaJambe(0.5 * (a + b), 0.8) > 0) vu = 0.0;
   vec4 r = coin.x < 0.5 ? p : q; vec2 e = (vec2(-d.y, d.x) * coin.y + d * (coin.x * 2.0 - 1.0) * 0.6) * trait * vu; r.xy += e / ecran * 2.0 * r.w; r.z += recul * 0.2 / r.w; gl_Position = r; }`;
 const FS_UNI = TETE + `uniform vec3 encre; uniform float alpha; out vec4 o; void main(){ o = vec4(encre * alpha, alpha); }`;
 const VS_CARTE = TETE + `layout(location=0) in vec3 pos; uniform mat4 vp; void main(){ gl_Position = vp * vec4(pos, 1.0); }`;
 const FS_CARTE = TETE + `void main(){}`;
+
+// L'ouverture de chaque manche (gauche, droite), sur le bord du tissu posé : l'ellipse qui passe au plus près de ses points. Même format que les jambes :
+// bouches, le centre puis la direction qui en sort ; ovales, de quoi ramener l'ellipse à un cercle de rayon 1. m : ce que rend maillageDuPersonnage.
+const bordsDeManche = new WeakMap();
+export function bouchesDesManches(m, bouches = new Float32Array(12), ovales = new Float32Array(12)) {
+  const { rep, zone, plis: { mP, mN } } = m.fixe, cx = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  let bords = bordsDeManche.get(m.fixe);
+  if (!bords) bordsDeManche.set(m.fixe, bords = [-1, 1].map((s) => { // les points du bord, et leur place autour de l'ouverture au repos
+    const l = [], u = cx([0, 1, 0], mN), v = cx(mN, u); for (let a = 0; a < zone.length * 3; a += 3) { const d = [rep[a] * s - mP[0], rep[a + 1] - mP[1], rep[a + 2] - mP[2]]; if (zone[a / 3] === 1 && rep[a] * s > 0.3 && rep[a + 1] > 0 && Math.abs(d[0] * mN[0] + d[1] * mN[1] + d[2] * mN[2]) < 0.006) l.push([a, d]); }
+    const o = [0, 1, 2].map((k) => l.reduce((t, p) => t + p[1][k], 0) / l.length); return l.map(([a, d]) => { const e = d.map((x, k) => x - o[k]); return [a, s * Math.atan2(e[0] * v[0] + e[1] * v[1] + e[2] * v[2], e[0] * u[0] + e[1] * u[1] + e[2] * u[2])]; }).sort((a, b) => a[1] - b[1]).map(([a], i, t) => [a, Math.cos(i / t.length * 2 * Math.PI) * 2 / t.length, Math.sin(i / t.length * 2 * Math.PI) * 2 / t.length]);
+  }));
+  bords.forEach((l, i) => {
+    const o = [0, 0, 0], A = [0, 0, 0], B = [0, 0, 0]; for (const [a, c, s] of l) for (let k = 0; k < 3; k++) { const x = m.pos[a + k]; o[k] += x / l.length; A[k] += x * c; B[k] += x * s; }
+    const n = cx(A, B), f = 1 / (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]), a = cx(B, n), b = cx(n, A), r = Math.sqrt(Math.sqrt(f)); for (let k = 0; k < 3; k++) { bouches[i * 6 + k] = o[k]; bouches[i * 6 + 3 + k] = n[k] * r; ovales[i * 6 + k] = a[k] * f; ovales[i * 6 + 3 + k] = b[k] * f; }
+  });
+  return { bouches, ovales };
+}
 
 // ---- Le ciel et le tapis ------------------------------------------------------------------------------------
 const VS_PLEIN = TETE + `layout(location=0) in vec2 pos; out vec2 e; void main(){ e = pos; gl_Position = vec4(pos, 0.0, 1.0); }`;
@@ -352,7 +378,8 @@ export function creerRenduEncre(canvas) {
     tampon(o.pos, F(m.pos)); att(0, o.pos); tampon(o.nor, F(m.nor)); att(1, o.nor);
     if (f) { att(2, f.col); att(3, f.rep); att(4, f.zone, 1); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, f.idx); o.n = f.n; }
     else { tampon(o.col, F(m.col)); att(2, o.col); for (const k of [3, 4]) { gl.disableVertexAttribArray(k); gl.vertexAttrib4f(k, 0, 0, 0, 0); } tampon(o.idx, m.idx instanceof Uint32Array ? m.idx : new Uint32Array(m.idx), gl.ELEMENT_ARRAY_BUFFER); o.n = m.idx.length; }
-    o.nl = 0; o.bouches = m.anime?.bouches || SANS_BOUCHE;
+    o.nl = 0; o.bouches ||= new Float32Array(24); o.ovales ||= new Float32Array(24); o.bouches.set(m.anime?.bouches || SANS_BOUCHE); o.ovales.set(m.anime?.ovales || SANS_BOUCHE); // les jambes, puis les manches
+    if (m.fixe) bouchesDesManches(m, o.bouches.subarray(12), o.ovales.subarray(12));
     if (m.lignes) {
       if (!o.vl) { o.vl = quad([0, -1, 1, -1, 0, 1, 1, 1]); gl.bindBuffer(gl.ARRAY_BUFFER, o.lig); for (const k of [1, 2]) { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 3, gl.FLOAT, false, 24, (k - 1) * 12); gl.vertexAttribDivisor(k, 1); } gl.bindBuffer(gl.ARRAY_BUFFER, o.pan); gl.vertexAttribPointer(3, 3, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(3, 1); }
       gl.bindVertexArray(o.vl); if (m.pans) { tampon(o.pan, m.pans); gl.enableVertexAttribArray(3); } else gl.disableVertexAttribArray(3); tampon(o.lig, m.lignes); o.nl = m.lignes.length / 6;
@@ -388,7 +415,7 @@ export function creerRenduEncre(canvas) {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.enable(gl.DEPTH_TEST);
     // Largeur du trait : elle grandit avec le personnage, moins vite que lui. grand = pixels par mètre.
     const grand = h / r / (2 * camera.dist * Math.tan(camera.champ / 2)), fin = Math.min(2.4, 1.0 * (grand / 210) ** 0.45) * r, gros = Math.min(5.6, 2.5 * (grand / 210) ** 0.55) * r;
-    const ligne = (o, ep, encre, al, dehors = 0) => { if (!o.nl) return; gl.useProgram(Li.p); gl.uniformMatrix4fv(Li.u.vp, false, vp); gl.uniform2f(Li.u.ecran, w, h); gl.uniform1f(Li.u.trait, ep / 2); gl.uniform1f(Li.u.recul, -0.0028); gl.uniform3fv(Li.u.oeil, oeil); gl.uniform1i(Li.u.dehors, dehors); gl.uniform3fv(Li.u.bouches, o.bouches); gl.uniform3fv(Li.u.encre, encre); gl.uniform1f(Li.u.alpha, al); gl.bindVertexArray(o.vl); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, o.nl); };
+    const ligne = (o, ep, encre, al, dehors = 0) => { if (!o.nl) return; gl.useProgram(Li.p); gl.uniformMatrix4fv(Li.u.vp, false, vp); gl.uniform2f(Li.u.ecran, w, h); gl.uniform1f(Li.u.trait, ep / 2); gl.uniform1f(Li.u.recul, -0.0028); gl.uniform3fv(Li.u.oeil, oeil); gl.uniform1i(Li.u.dehors, dehors); gl.uniform3fv(Li.u.bouches, o.bouches); gl.uniform3fv(Li.u.ovales, o.ovales); gl.uniform3fv(Li.u.encre, encre); gl.uniform1f(Li.u.alpha, al); gl.bindVertexArray(o.vl); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, o.nl); };
     const derriere = (c) => !c.maillage.fixe && (c.alpha ?? 1) < 1, ordre = corps.map((_, i) => i).sort((a, b) => derriere(corps[b]) - derriere(corps[a]) || a - b);
     ordre.forEach((i) => {
       const c = corps[i], al = c.alpha ?? 1, m = c.maillage, X = m.fixe, u = C.u, o = obs[i], encre = c.encre || P.encre, e = c.trait ?? 1, k = e > 0 ? Math.min(1.4, e) : 0;
@@ -398,13 +425,13 @@ export function creerRenduEncre(canvas) {
       gl.uniform3fv(u.teinte, c.teinte || [0, 0, 0]); gl.uniform1f(u.force, c.force || 0); gl.uniform3fv(u.encre, encre); gl.uniform3fv(u.reflet, P.reflet); gl.uniform3fv(u.profond, P.profond); gl.uniform3fv(u.clair, P.clair); gl.uniform3fv(u.sombre, P.sombre); gl.uniform1f(u.finesse, fin / r * 210 / grand * 2.0);
       if (X) {
         gl.uniform3fv(u.teteO, X.tete.o); gl.uniform1f(u.teteK, X.tete.k); for (const [n, v] of Object.entries(X.plis)) gl.uniform3fv(u[n], v);
-        const a = m.anime; gl.uniform3fv(u.teteX, a.teteX); gl.uniform3fv(u.teteY, a.teteY); gl.uniform3fv(u.teteZ, a.teteZ); if (a.mains) gl.uniformMatrix4fv(u.mains, false, a.mains); gl.uniform4fv(u.flexG, a.flexG); gl.uniform4fv(u.flexD, a.flexD); gl.uniform1f(u.clin, a.clin); gl.uniform3fv(u.bouches, o.bouches); gl.uniform1fv(u.V, a.visage); gl.uniform1f(u.PX, 1 / (grand * r * X.tete.k));
+        const a = m.anime; gl.uniform3fv(u.teteX, a.teteX); gl.uniform3fv(u.teteY, a.teteY); gl.uniform3fv(u.teteZ, a.teteZ); if (a.mains) gl.uniformMatrix4fv(u.mains, false, a.mains); gl.uniform4fv(u.flexG, a.flexG); gl.uniform4fv(u.flexD, a.flexD); gl.uniform1f(u.clin, a.clin); gl.uniform3fv(u.bouches, o.bouches); gl.uniform3fv(u.ovales, o.ovales); gl.uniform1fv(u.V, a.visage); gl.uniform1f(u.PX, 1 / (grand * r * X.tete.k));
       }
       if (derriere(c)) { tracer(o); gl.clear(gl.DEPTH_BUFFER_BIT); return; }
       gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); tracer(o); gl.disable(gl.STENCIL_TEST);
       if (k > 0) {
-        gl.enable(gl.CULL_FACE); gl.cullFace(camera.miroir ? gl.FRONT : gl.BACK); gl.useProgram(T.p); gl.uniformMatrix4fv(T.u.vp, false, vp); gl.uniform2f(T.u.ecran, w, h); gl.uniform3fv(T.u.encre, encre); gl.uniform1f(T.u.alpha, al); gl.uniform3fv(T.u.oeil, oeil); gl.uniform3fv(T.u.bouches, o.bouches);
-        gl.uniform1f(T.u.recul, 0.0050); gl.uniform1i(T.u.partout, 0); gl.uniform1f(T.u.trait, fin * k); tracer(o);
+        gl.enable(gl.CULL_FACE); gl.cullFace(camera.miroir ? gl.FRONT : gl.BACK); gl.useProgram(T.p); gl.uniformMatrix4fv(T.u.vp, false, vp); gl.uniform2f(T.u.ecran, w, h); gl.uniform3fv(T.u.encre, encre); gl.uniform1f(T.u.alpha, al); gl.uniform3fv(T.u.oeil, oeil); gl.uniform3fv(T.u.bouches, o.bouches); gl.uniform3fv(T.u.ovales, o.ovales);
+        if (X) { gl.uniform3fv(T.u.mP, X.plis.mP); gl.uniform3fv(T.u.mN, X.plis.mN); } gl.uniform1f(T.u.recul, 0.0050); gl.uniform1i(T.u.partout, 0); gl.uniform1f(T.u.trait, fin * k); tracer(o);
         if (al === 1) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); gl.uniform1i(T.u.partout, 1); gl.uniform1f(T.u.trait, gros * k); tracer(o); gl.disable(gl.CULL_FACE); ligne(o, 2 * gros * k, encre, al, 1); gl.disable(gl.STENCIL_TEST); }
         gl.disable(gl.CULL_FACE); ligne(o, fin * k * 1.15, encre, al);
       }

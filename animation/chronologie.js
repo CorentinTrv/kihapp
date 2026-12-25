@@ -101,14 +101,52 @@ function parLePoint(x, xk, yk) {
 
 // Le trajet d'un pas (mouvement qui porte `trajet`) : part du pied mobile et de la rotation du bassin à l'instant t.
 // `dep` et `pose` : départ et pose du pied, en part du pas ; au-delà de 1, le reste est en part de la frappe.
-// `piv` : part de la rotation faite quand la frappe commence. Sans `trajet`, les deux suivent `mu`.
+// `piv` : part de la rotation faite quand la frappe commence. `appui` : début et fin du pivot du pied d'appui, comptés
+// pareil (le pied reste à plat pendant le pas et tourne pendant la frappe). Sans `trajet`, tout suit `mu`.
 function avancement(m, t, mu) {
   const tr = m.trajet;
-  if (!tr) return { pied: mu, tour: mu };
+  if (!tr) return { pied: mu, tour: mu, appui: mu };
   const dB = m.tB - m.tm0, dC = m.tm1 - m.tB, instant = (p) => m.tm0 + (p <= 1 ? p * dB : dB + (p - 1) * dC);
-  const pied = smooth(clamp((t - instant(tr.dep)) / (instant(tr.pose) - instant(tr.dep)), 0, 1));
+  const part = (de, a) => smooth(clamp((t - instant(de)) / (instant(a) - instant(de)), 0, 1));
+  const roule = tr.deroule ? deroulement(m, t, instant(tr.dep), instant(tr.pose)) : null;
+  const pied = part(tr.dep, tr.pose), appui = tr.appui ? part(...tr.appui) : mu;
   const tour = parLePoint(clamp((t - m.tm0) / (dB + dC), 0, 1), dB / (dB + dC), tr.piv);
-  return { pied, tour };
+  return { pied, tour, appui, roule };
+}
+
+// `trajet.deroule` : [angle, fin]. Le pied mobile qui part d'une longue position se déroule, comme sur le film (Kukkiwon, 13:56, le
+// 18 vu de côté) : le talon monte dès le début du pas, la semelle se dresse jusqu'à `angle` (degrés), le pied quitte le sol par
+// les orteils, puis se remet à plat, à `fin` (part du trajet du pied, 1 : à la pose). Sans lui la cheville pliait à 64 degrés.
+// DEROULE_HAUT : quand la semelle est le plus dressée, en part du trajet. Rend l'angle de la semelle et le pli des orteils, en radians.
+const DEROULE_HAUT = 0.3;
+function deroulement(m, t, depart, pose) {
+  const s = clamp((t - depart) / (pose - depart), 0, 1), haut = depart + DEROULE_HAUT * (pose - depart);
+  const [angle, fin] = m.trajet.deroule, i = angle * D * smooth(clamp((t - m.tm0) / (haut - m.tm0), 0, 1)) * (1 - smooth(clamp((s - DEROULE_HAUT) / (fin - DEROULE_HAUT), 0, 1)));
+  return { i, orteils: lerp(Math.min(i, 0.95), 0.3 * i, smooth(clamp(s / 0.35, 0, 1))) };
+}
+
+// Le pied d'appui pivote sur sa plante (Kukkiwon, 9:03 : le talon se lève et tourne, la plante est l'axe). Mesuré sur le
+// maillage du personnage : de la cheville à la tête des métatarses, puis de la cheville au bout du talon, en mètres.
+export const PLANTE = 0.147;
+const TALON = 0.067, CHEVILLE = 0.08;
+export const planteDe = (p) => ({ x: p.x + PLANTE * Math.sin(p.a * D), z: p.z + PLANTE * Math.cos(p.a * D) });
+// Le pied qui tourne de la pose `a` à la pose `b` (k : 0 à 1). La plante reste sur place, la cheville tourne autour d'elle ;
+// `talon` : la hauteur du talon au milieu du pivot. `incline` : l'angle du pied autour de la plante, en radians.
+function surLaPlante(a, b, k, talon) {
+  if (k <= 0 || k >= 1) return { ...(k <= 0 ? a : b), lift: 0 };
+  const p = planteDe(a), q = planteDe(b), cap = lerp(a.a, b.a, k), i = Math.asin(talon * Math.sin(Math.PI * k) / (PLANTE + TALON));
+  const r = PLANTE * Math.cos(i) - CHEVILLE * Math.sin(i), haut = PLANTE * Math.sin(i) + CHEVILLE * Math.cos(i);
+  return { x: lerp(p.x, q.x, k) - r * Math.sin(cap * D), z: lerp(p.z, q.z, k) - r * Math.cos(cap * D), a: cap, lift: haut - CHEVILLE, incline: i };
+}
+
+// Le pied mobile `F`, à plat, dressé sur sa plante : elle garde son trajet, la cheville tourne autour, et le tout monte de ce que
+// les orteils prennent sous elle : leur bout ne traverse jamais le sol. ORTEILS : de la plante au bout ; PLI et PULPE : ce que
+// leur pli fait descendre sous la semelle, mesuré sur le maillage.
+const ORTEILS = 0.065, PLI = 0.026, PULPE = 0.007;
+function surLesOrteils(F, { i, orteils }) {
+  const p = planteDe(F), r = PLANTE * Math.cos(i) - CHEVILLE * Math.sin(i), haut = PLANTE * Math.sin(i) + CHEVILLE * Math.cos(i);
+  const sol = ORTEILS * Math.sin(i - orteils) + PLI * (1 - Math.cos(orteils)) + PULPE * Math.sin(orteils);
+  return { ...F, x: p.x - r * Math.sin(F.a * D), z: p.z - r * Math.cos(F.a * D), lift: 0.4 * F.lift + sol + haut - CHEVILLE, incline: i, orteils };
 }
 
 // Écart de la cheville à la hanche, à plat : [x, z] du monde. `cote` : -1 la gauche, 1 la droite.
@@ -121,9 +159,11 @@ function jambeDe(pose, cote) {
 }
 // Aucune jambe trop longue pendant le pas : le pied se pose avant le poids, donc le bassin glisse vers le pied trop
 // loin, puis descend de ce qui manque encore. La portée admise n'est jamais plus courte que celle des deux tenues.
+// Les jambes sont corrigées l'une après l'autre : un geste en miroir (m.miroir, posé par l'atelier) commence par la droite.
 const PORTEE = 0.838;
-function aPortee(feet, pel, th, A, B) {
+function aPortee(feet, pel, th, A, B, miroir) {
   const jambes = [['L', -1], ['R', 1]].map(([k, c]) => ({ k, c, max: Math.max(PORTEE, jambeDe(A, c), jambeDe(B, c)) }));
+  if (miroir) jambes.reverse();
   for (let n = 0; n < 8; n++) for (const { k, c, max } of jambes) {
     const v = aPlat(feet[k], pel, th, c), d = Math.hypot(...v), plat = Math.sqrt(max * max - (pel.h - 0.08 - feet[k].lift) ** 2);
     if (d > plat) { const q = 0.5 * (d - plat) / d; pel.x += v[0] * q; pel.z += v[1] * q; }
@@ -140,7 +180,13 @@ const versLePoing = (q) => smooth(clamp((q - Q_FRAPPE - 0.08) / 0.22, 0, 1));
 // Les poings pendant la phase B d'un coup de pied : devant la poitrine (kick.bras), puis vers la préparation.
 function poingsDuCoup(m, A, q) {
   const bras = m.kick.bras;
-  if (q < Q_ARME) { const k = smooth(q / Q_ARME); return [lerp3(A.LH, bras.LH, k), lerp3(A.RH, bras.RH, k)]; }
+  // kick.devant : le poing qui descend d'un blocage haut passe devant le visage au lieu de le traverser (nul aux deux bouts).
+  // La cloche monte vite (0,6) : le poing est collé à la mèche du front au départ, il faut avancer avant de descendre.
+  if (q < Q_ARME) {
+    const k = smooth(q / Q_ARME), b = Math.sin(Math.PI * Math.pow(k, 0.6)), dv = m.kick.devant || {};
+    const v = (n) => { const p = lerp3(A[n], bras[n], k); return dv[n] ? add(p, mul(dv[n], b)) : p; };
+    return [v('LH'), v('RH')];
+  }
   const k = versLePoing(q);
   return [lerp3(bras.LH, m.prep.LH, k), lerp3(bras.RH, m.prep.RH, k)];
 }
@@ -162,7 +208,8 @@ function fouet(arme, extension, cote, e) {
 // Pieds, bassin et orientation du corps d'un mouvement à coup de pied, en phases
 // B et C (la tenue H est celle de tout mouvement). Le pied qui frappe (m.foot)
 // suit sa cheville : sol, armé, extension, armé, puis sol à to ; le pied d'appui
-// ne bouge qu'à partir de Q_RETOUR. Le bassin glisse (jusqu'à Q_ARME, même courbe que la montée) au
+// ne bouge qu'à partir de Q_RETOUR, sauf avec kick.appui (début et fin, en parts q) : il pivote alors sur sa plante, à plat,
+// et le bassin reste au-dessus de sa cheville. Le bassin glisse (jusqu'à Q_ARME, même courbe que la montée) au
 // point d'appui, où la hanche d'appui est à la verticale de la cheville d'appui : la jambe d'appui
 // reste droite de l'armé au retour. Il monte en même temps à H_COUP_DE_PIED, garde ce point et cette
 // hauteur jusqu'à Q_RETOUR, puis rejoint sa place finale avec le même `u` que le pied d'appui. Les points
@@ -179,7 +226,8 @@ function piedsEtBassinDuCoup(m, A, B, t) {
   const qDepart = m.kick.montee ? Q_ARME - m.kick.montee / dB : 0, leve = smooth(clamp((q - qDepart) / (Q_ARME - qDepart), 0, 1));
   const pa = pelv(A), pb = pelv(B);
   // Le point d'appui : hipL = bassin - DEMI_BASSIN x rt, hipR = bassin + DEMI_BASSIN x rt (rt de A).
-  const rtA = [Math.cos(A.th * D), 0, -Math.sin(A.th * D)], sens = m.foot === 'R' ? 1 : -1, cA = A[m.foot === 'R' ? 'L' : 'R'];
+  const rtA = [Math.cos(A.th * D), 0, -Math.sin(A.th * D)], sens = m.foot === 'R' ? 1 : -1, n = m.foot === 'R' ? 'L' : 'R', piv = m.kick.appui;
+  const tourne = piv && surLaPlante(A[n], B[n], smooth(clamp((q - piv[0]) / (piv[1] - piv[0]), 0, 1)), 0), cA = tourne || A[n];
   const app = { x: cA.x + sens * DEMI_BASSIN * rtA[0], z: cA.z + sens * DEMI_BASSIN * rtA[2] };
   const monte = { x: lerp(pa.x, app.x, leve), z: lerp(pa.z, app.z, leve), h: lerp(A.h, H_COUP_DE_PIED, leve) };
   const pel = { x: lerp(monte.x, pb.x, u), z: lerp(monte.z, pb.z, u), h: lerp(monte.h, pb.h, u) };
@@ -203,7 +251,7 @@ function piedsEtBassinDuCoup(m, A, B, t) {
   for (const n of ['L', 'R']) {
     feet[n] = n === k
       ? { x: c[0], z: c[2], a, lift: c[1] }
-      : { x: lerp(A[n].x, B[n].x, u), z: lerp(A[n].z, B[n].z, u), a: lerp(A[n].a, B[n].a, u), lift: 0 };
+      : tourne || { x: lerp(A[n].x, B[n].x, u), z: lerp(A[n].z, B[n].z, u), a: lerp(A[n].a, B[n].a, u), lift: 0 };
   }
   return { feet, pel, th };
 }
@@ -213,10 +261,10 @@ function piedsEtBassinDuCoup(m, A, B, t) {
 export function frameAt(chrono, t) {
   const s = segAt(chrono, t), m = s.m, A = s.from, B = s.to;
   const lt = clamp((t - s.t0) / (s.t1 - s.t0), 0, 1);
-  let u = 0, pied = 0, tour = 0, LH = A.LH, RH = A.RH, gaze = A.gaze, cam = A.th, buste = A.buste || 0;
+  let u = 0, pied = 0, tour = 0, appui = 0, roule = null, LH = A.LH, RH = A.RH, gaze = A.gaze, cam = A.th, buste = A.buste || 0;
   if (m) {
     const mu = smooth(clamp((t - m.tm0) / (m.tm1 - m.tm0), 0, 1));
-    ({ pied, tour } = avancement(m, t, mu));
+    ({ pied, tour, appui, roule } = avancement(m, t, mu));
     // Le buste suit les poings : de la tenue d'avant à l'angle de la préparation (prep.buste), puis à la tenue. Au
     // coup de pied, il est de face dès l'armé et ne tourne vers la préparation du poing qu'avec les bras.
     // Pendant le pas, la tête tourne avec les bras (même courbe qu'eux).
@@ -238,26 +286,37 @@ export function frameAt(chrono, t) {
       // `courbe` : une main qui suit sa propre courbe (la paume du coup de poing, voir essai-3d/paumes.js).
       LH = lerp3(m.prep.LH, B.LH, m.courbe?.LH ? m.courbe.LH(lt) : k); RH = lerp3(m.prep.RH, B.RH, m.courbe?.RH ? m.courbe.RH(lt) : k);
       if (m.arc) { if (m.arc.LH) LH = add(LH, mul(m.arc.LH, b)); if (m.arc.RH) RH = add(RH, mul(m.arc.RH, b)); }
+      // arc.avance (blocages hauts) : un second détour, compté en temps et non en avancement du poing. Il agit donc plus tôt,
+      // et le poing qui bloque passe devant l'autre avant-bras avant de monter, comme sur le film (5:53).
+      const av = m.arc?.avance, tot = Math.sin(Math.PI * smooth(lt));
+      if (av?.LH) LH = add(LH, mul(av.LH, tot)); if (av?.RH) RH = add(RH, mul(av.RH, tot));
     }
-    else { u = pied = tour = 1; gaze = B.gaze; LH = B.LH; RH = B.RH; buste = B.buste || 0; cam = lerp(A.th, B.th, smooth(lt)); }
+    else { u = pied = tour = appui = 1; gaze = B.gaze; LH = B.LH; RH = B.RH; buste = B.buste || 0; cam = lerp(A.th, B.th, smooth(lt)); }
   }
   let feet = {}, pel, th;
   if (m && m.kick && s.ph !== 'H') ({ feet, pel, th } = piedsEtBassinDuCoup(m, A, B, t));
   else {
     // Le pied mobile suit son propre avancement et son détour en cloche (nul au départ et à l'arrivée) ; le pied
-    // d'appui et le bassin suivent `u`.
-    const d = (m && m.trajet?.detour) || [0, 0];
+    // d'appui pivote sur sa plante quand le trajet le dit (surPlante).
+    const d = (m && m.trajet?.detour) || [0, 0], surPlante = m?.trajet?.appui && s.ph !== 'H';
     for (const k of ['L', 'R']) {
       const mobile = m && m.foot === k, w = mobile ? pied : u, cloche = mobile ? Math.sin(Math.PI * w) : 0;
+      if (surPlante && !mobile) { feet[k] = surLaPlante(A[k], B[k], appui, m.trajet.talon || 0); continue; }
       // La pointe du pied mobile tourne avec le bassin, pas avec son trajet : posé avant que le corps ait tourné, un
       // pied déjà à sa direction finale pointait à l'opposé du corps et le genou partait sur le côté.
-      feet[k] = { x: lerp(A[k].x, B[k].x, w) + d[0] * cloche, z: lerp(A[k].z, B[k].z, w) + d[1] * cloche, a: lerp(A[k].a, B[k].a, mobile ? tour : w), lift: 0.07 * cloche };
+      // Lui aussi se pose et tourne sur sa plante : c'est elle qui suit le trajet, la cheville tourne autour.
+      const a = lerp(A[k].a, B[k].a, mobile ? tour : w), r = surPlante ? PLANTE : 0, p = r ? planteDe(A[k]) : A[k], q = r ? planteDe(B[k]) : B[k];
+      feet[k] = { x: lerp(p.x, q.x, w) + d[0] * cloche - r * Math.sin(a * D), z: lerp(p.z, q.z, w) + d[1] * cloche - r * Math.cos(a * D), a, lift: 0.07 * cloche };
     }
     const pa = pelv(A), pb = pelv(B);
     // Le bassin ne descend qu'à mesure que le pied se pose (u au carré) : descendu trop tôt, il écrasait le genou d'appui.
     pel = { x: lerp(pa.x, pb.x, u), z: lerp(pa.z, pb.z, u), h: lerp(pa.h, pb.h, pb.h < pa.h ? u * u : u) };
     th = lerp(A.th, B.th, tour);
-    if (s.ph === 'B' || s.ph === 'C') aPortee(feet, pel, th, A, B);
+    // Le bassin reste entre les deux pieds, comme aux tenues : ils ne suivent plus `u`, et la jambe trop longue le tirait d'un coup.
+    if (surPlante) pel = { ...pelv({ ...feet, th, shift: lerp(A.shift, B.shift, u) }), h: pel.h };
+    if (s.ph === 'B' || s.ph === 'C') aPortee(feet, pel, th, A, B, m.miroir);
+    // Après le bassin, qui ne bouge donc pas : seule la jambe qui part change.
+    if (roule?.i) feet[m.foot] = surLesOrteils(feet[m.foot], roule);
   }
   // Les poings et les épaules se lisent dans leur propre cap, celui de la cible : il part du cap d'avant avec les bras
   // et l'atteint à la fin du pas, sans attendre le bassin. Lus dans le cap du bassin encore en route, le bras tendu
@@ -276,6 +335,9 @@ export function frameAt(chrono, t) {
     coudeBas = { [agit]: m.prep.coudeBas * k };
     epauleEnAvant = { [agit === 'L' ? 'R' : 'L']: k };
   }
+  // arc.coudeBas (blocages hauts) : pareil au début de la frappe seulement, pour que l'avant-bras monte à plat, comme sur le
+  // film. Sans lui, le coude partait devant le premier, vingt centimètres plus haut que le poing.
+  if (m?.arc?.coudeBas && s.ph === 'C') coudeBas = { [m.cote === 'gauche' ? 'L' : 'R']: m.arc.coudeBas * Math.sin(Math.PI * smooth(clamp(lt / 0.8, 0, 1))) };
   const ghost = (m && m.foot && s.ph === 'B') ? { k: m.foot, x: B[m.foot].x, z: B[m.foot].z, a: B[m.foot].a } : null;
-  return { s, m, feet, pel, th, buste, dAxe, coudeBas, epauleEnAvant, gaze, LH, RH, cam, ghost };
+  return { s, m, lt, feet, pel, th, buste, dAxe, coudeBas, epauleEnAvant, gaze, LH, RH, cam, ghost };
 }

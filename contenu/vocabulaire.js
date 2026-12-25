@@ -32,6 +32,7 @@ const DOUTES = {
   7: "Composé pour Kihapp : le lexique FFTDA donne Yeul et les unités, pas les nombres de 11 à 19.",
   8: "Kihapp disait « distants d'un pied » jusqu'à la v6. Le club donne cette distance à Jounbi Seugui, et la largeur d'épaules à Naranhi Seugui. Kihapp suit le club.",
   9: "관장님 veut dire mot à mot « directeur du club ». Le club le traduit « maître fondateur, grand maître » : Kihapp suit le club.",
+  10: "Pour ce mot, la voix dit « momtong an makgi ». En coréen, « an » (안) veut dire « vers l'intérieur » : c'est bien ce blocage. Au club, on dit Montong Maki.",
 };
 
 // Ap Koubi Seugui garde le doute 4, et cette phrase se lit à la suite (un seul doute par élément, donc pas de numéro à elle).
@@ -135,7 +136,7 @@ export const VOCABULAIRE = [
 
   // Techniques (10)
   el("ale-maki", "technique", "techniques", "Ale Maki", ["Arae Makgi", "Ale Makki"], "Blocage circulaire niveau bas, côté jambe avant", "아래막기", ["T1", "C"], null, true),
-  el("montong-an-maki", "technique", "techniques", "Montong Maki", ["Montong An Maki", "Momtong An Makgi", "Montong An Makki"], "Blocage circulaire niveau moyen vers l'intérieur, côté jambe avant", "몸통안막기", ["T1", "C"], null, true),
+  el("montong-an-maki", "technique", "techniques", "Montong Maki", ["Montong An Maki", "Momtong An Makgi", "Montong An Makki"], "Blocage circulaire niveau moyen vers l'intérieur, côté jambe avant", "몸통안막기", ["T1", "C"], 10, true),
   el("eulgoul-maki", "technique", "techniques", "Eulgoul Maki", ["Eolgul Makgi", "Olgul Makgi", "Eulgoul Makki"], "Blocage ascendant niveau haut, côté jambe avant", "얼굴막기", ["T1", "C"], null, true),
   el("ale-jileugui", "technique", "techniques", "Ale Jileugui", [], "Attaque directe niveau bas (en dessous de la ceinture)", "아래지르기", ["C"], null, true),
   el("montong-jileugui", "technique", "techniques", "Montong Jileugui", [], "Attaque directe niveau moyen (plexus)", "몸통지르기", ["C"], null, true),

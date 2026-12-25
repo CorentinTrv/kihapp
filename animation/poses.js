@@ -31,37 +31,42 @@ export const RELACHE_L = [-0.06, 0.30, 0.58];
    (essai-3d/traversees_test.js : ni bras dans le buste, ni avant-bras l'un dans l'autre), aucune source ne les donne. */
 export const ARC_L = [-0.05, 0.17, 0.18], ARC_R = mir(ARC_L); // le blocage bas descend en arc (Kukkiwon), par-dessus l'autre bras
 export const ARC_SOUTIEN_BAS_R = [0.01, 0.03, -0.02]; // le bras de soutien, qui rentre à la hanche (1, 3, 5 et 11)
-// Le 11 pendant son pas, et le 17 (de face à la fin du pas, les bras n'ont pas la même place) : des détours à eux.
+// Le 11 pendant son pas, et le bras de soutien du 17 (de face à la fin du pas) : des détours à eux. Le poing gauche du 17 suit ARC_L, comme au 5.
 export const PREP_DETOUR_BAS_11_L = [0.01, 0.0, 0.21], PREP_DETOUR_SOUTIEN_BAS_11_R = [0.04, -0.01, -0.05];
-export const ARC_BAS_17_L = [-0.06, 0.12, 0.03], ARC_SOUTIEN_BAS_17_R = [0.14, 0.07, 0.02];
-export const PREP_DETOUR_BAS_17_L = [-0.02, -0.03, -0.07], PREP_DETOUR_SOUTIEN_BAS_17_R = [0.09, 0.03, 0.03];
+export const ARC_SOUTIEN_BAS_17_R = [0.14, 0.07, 0.02], PREP_DETOUR_SOUTIEN_BAS_17_R = [0.09, 0.03, 0.03];
 export const PREP_DETOUR_AN_L = [-0.08, 0.0, 0.05];
 // Le 9 refait le geste du 7 en demi-tour : ses détours sont les siens. Pendant le pas, le poing passe au large de
 // l'épaule, sans quoi le coude bascule d'une image à l'autre. Pendant la frappe aussi il balaie par le large : plus près,
-// le coude reculait, se pliait à 15 degrés puis fouettait (30,6 cm en une image). Valeur trouvée par balayage.
-export const ARC_AN_DEMI_TOUR_L = [-0.30, -0.12, 0.09], PREP_DETOUR_AN_DEMI_TOUR_L = [-0.12, 0.18, 0.12];
+// le coude reculait, se pliait à 15 degrés puis fouettait (30,6 cm en une image). Valeur trouvée par balayage ; depuis que
+// l'armé est plus dehors, réglée pour que le milieu du trajet, donc la frappe, reste au même endroit.
+export const ARC_AN_DEMI_TOUR_L = [-0.22, -0.11, 0.025], PREP_DETOUR_AN_DEMI_TOUR_L = [-0.12, 0.18, 0.12];
 export const ARC_EULGOUL_L = [0.0, -0.2, 0.15]; // le blocage haut monte devant l'autre avant-bras
+// Le bras qui bloque passe devant l'autre avant de monter (écran 5:53, avant-bras à plat devant la poitrine), et le poing
+// de soutien se dégage de l'épaule d'en face avant de descendre à la hanche : un second détour, qui agit dès le début de
+// la frappe. Sans lui, chaque poing traversait la manche de l'autre bras jusqu'aux deux tiers de la frappe.
+export const AVANCE_EULGOUL_L = [-0.012, -0.005, 0.154], AVANCE_SOUTIEN_HAUT_R = [0.045, 0.03, 0.152];
 export const ARC_SOUTIEN_HAUT_R = [-0.04, 0.02, -0.02];
 export const PREP_DETOUR_HAUT_L = [-0.07, 0.0, -0.03], PREP_DETOUR_SOUTIEN_HAUT_R = [-0.04, 0.14, 0.25];
 
 /* Pieds dans la salle : x vers la droite, z vers l'avant (le jury). a = direction des orteils, 0 = vers l'avant, -90 = vers la gauche. */
 export const P0 = { L: { x: -0.15, z: 0, a: 0 }, R: { x: 0.15, z: 0, a: 0 }, shift: 0, h: 0.912, th: 0, gaze: 0, LH: JUN_L, RH: JUN_R };
-export const KUBI_FEET = { L: { x: -0.23, z: 0.70, a: 0 }, R: { x: 0.15, z: -0.20, a: 30 } };
+export const KUBI_FEET = { L: { x: -0.304, z: 0.572, a: 0 }, R: { x: 0.076, z: -0.328, a: 30 } };
 
 /* Lot K15 : les poses des mouvements 7 à 18 (blocage intérieur, blocage haut, coup de pied de face).
    Fichier de données : context/import/taekwondo/2026-10-24_contenu-K15-K16_mouvements-7-a-18.md, §2. */
 
 // Montong An Maki (blocage intérieur), Kukkiwon 5:03 à 5:43.
 // Préparation : le poing qui va bloquer part en arrière de son côté, environ un poing au-dessus de l'épaule
-// (écran 5:25 « a fist's length above the shoulder »), coude écarté.
-export const AN_PREP_L = [-0.16, 0.70, -0.46];
+// (écran 5:25 « a fist's length above the shoulder »), coude écarté. Vu de face, il est dehors et visible, à 0,30 à 0,34 m
+// de l'axe (Kukkiwon 5:25 à 5:28, Taegeuk 4 11:50 et 11:52) : à 0,16 m, il disparaissait derrière la tête.
+export const AN_PREP_L = [-0.32, 0.68, -0.33];
 // L'autre bras, tendu devant, légèrement fléchi, à hauteur du plexus (écran 5:21).
 export const AN_TENDU_R = [0.06, 0.31, 0.68];
 // Fin : avant-bras devant, poing sur l'axe central, poignet extérieur au niveau du plexus,
 // coude ramené vers le corps (écrans 5:09, 5:17, 5:33).
 export const AN_L = [-0.02, 0.45, 0.50];
 // Le poing balaie de l'extérieur vers le centre, en avançant : arc ajouté pendant la phase C.
-export const ARC_AN_L = [-0.25, -0.12, 0.0];
+export const ARC_AN_L = [-0.12, -0.10, 0.02];
 
 // Eulgoul Maki (blocage haut), Kukkiwon 5:44 à 6:15 et 12:22 à 13:00.
 // Préparation : bras croisés devant le plexus, le bras qui bloque passe DESSOUS
@@ -76,6 +81,8 @@ export const EULGOUL_L = [0.01, 0.88, 0.12];
 // (vu 1:49.1 à 1:49.6 ; FFTDA : « les bras se positionnent naturellement devant la poitrine »).
 export const POITRINE_L = [-0.07, 0.40, 0.18];
 // Son miroir : mir(POITRINE_L), comme pour toutes les poses ci-dessus.
+// Le poing qui descend du blocage haut à la garde passe 8 cm devant ce trajet : il coupait le front, le nez et la mèche.
+export const DEVANT_VISAGE_L = [0, 0, 0.08];
 
 // Le coup de pied : deux positions de la cheville du pied qui frappe, dans le repère du corps,
 // depuis le bassin (y négatif = sous le bassin), pour le pied droit ; le gauche est le miroir en x.

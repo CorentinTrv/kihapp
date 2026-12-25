@@ -23,11 +23,11 @@ export function matriceCamera({ cible, yaw, haut, dist, champ, miroir }, aspect)
 // Cible remontée de 12 cm en Miroir, De dos et De côté (conseil du directeur artistique : la bande pâle sous le tapis
 // disparaît presque), la marge reste d'au moins 14 points à 354 de large (personnage_test.js le mesure).
 export const CAMERAS_IMMOBILES = {
-  miroir: { dist: 6.1, cible: [-0.11, 0.90, 0.42] },
-  tq: { dist: 6.3, cible: [-0.15, 0.81, 0.48] },
-  dos: { dist: 5.5, cible: [-0.09, 0.88, 0.41] },
-  cote: { dist: 5.8, cible: [-0.06, 0.94, 0.35] },
-  dessus: { dist: 5.9, cible: [-0.06, 0.80, 0.43] },
+  miroir: { dist: 5.7, cible: [-0.13, 1.03, 0.43] },
+  tq: { dist: 6.3, cible: [-0.06, 0.81, 0.38] },
+  dos: { dist: 5.4, cible: [-0.09, 0.74, 0.38] },
+  cote: { dist: 6.0, cible: [-0.05, 1.06, 0.21] },
+  dessus: { dist: 6.7, cible: [-0.10, 0.79, 0.18] },
 };
 export const CHAMP = 0.52; // angle de vue, en radians
 

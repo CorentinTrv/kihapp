@@ -2,14 +2,15 @@
 // Tous les mots que Kihapp interroge, groupés par unité dans l'ordre du parcours,
 // puis les mots de famille (Seugui, Maki...) qui ne sont jamais interrogés. Chaque groupe est un menu déroulant
 // fermé (v9) : son titre et son nombre de mots se lisent sans l'ouvrir, plusieurs peuvent l'être ensemble.
-// Chaque mot : graphie FFTDA, français, hangeul en petit, et la boîte atteinte
-// en clair. Pas de bouton son : l'audio est en pause (lot K8).
+// Chaque mot : graphie FFTDA, français, hangeul en petit, la boîte atteinte
+// en clair et, à droite, le haut-parleur qui le dit (ecouter.js, lot S1).
 //
 // afficherLexique(racine) est appelé à chaque affichage : la boîte atteinte
 // vient de l'état courant, qui change à chaque leçon.
 
 import { UNITES } from '../contenu/parcours.js';
 import { VOCABULAIRE } from '../contenu/vocabulaire.js';
+import { boutonEcouter, SONS_DISPONIBLES } from './ecouter.js';
 import { creer, creerMenu, etatCourant } from './session.js';
 
 // Le nom d'une boîte, le même ici et sur l'écran de fin de leçon (qui l'importe) :
@@ -38,6 +39,11 @@ function ligneMot(mot, etat) {
     nom.append(creer('span', fragile ? 'lex-boite fragile' : 'lex-boite', suivi ? nomDeLaBoite(suivi.b) : 'Pas encore vu'));
   }
   li.append(nom, creer('span', 'lex-fr', mot.fr));
+  if (SONS_DISPONIBLES) {
+    const { bouton, ligne } = boutonEcouter(mot);
+    li.classList.add('avec-son');
+    li.append(bouton, ligne);
+  }
   return li;
 }
 
@@ -57,5 +63,6 @@ export function afficherLexique(racine) {
   const interrogeables = VOCABULAIRE.filter((m) => m.exercice);
   const parUnite = UNITES.map((u) => groupe(u.titre, interrogeables.filter((m) => m.unite === u.id), etat, u.sousTitre));
   const familles = groupe('Les familles de mots', VOCABULAIRE.filter((m) => m.categorie === 'famille'), etat);
+  racine.querySelector('#lex-voix').hidden = !SONS_DISPONIBLES;
   racine.querySelector('#lex-groupes').replaceChildren(...parUnite, familles);
 }
