@@ -1,11 +1,15 @@
-// Kihapp, contenu/images.js (lots I1, I1b et I2a) : le lexique en images, les six positions de la grille du club et cinq gestes animés.
-// Données pures : les familles, leurs fiches et la pose du bonhomme de chaque fiche. Une fiche ne porte AUCUN texte de mot :
-// elle cite un id de vocabulaire.js, et l'écran en tire le nom (fftda) et la définition (fr). Le personnage est celui de
-// l'onglet Poomsae (animation/*), jamais une image d'Internet.
+// Kihapp, contenu/images.js (lots I1, I1b, I2a, T1 et T3) : le lexique en images, les six positions de la grille du club, sept gestes animés et
+// trois coups de pied en images fixes.
+// Données pures : les familles, leurs fiches, leur image et la pose du bonhomme. Une fiche ne porte AUCUN texte de mot :
+// elle cite un id de vocabulaire.js, et l'écran en tire le nom (fftda) et la définition (fr). Jamais une image d'Internet.
+// Les images fixes (v22, P1) : l'élève en dobok, app/images/, copies de essai-3d/images-v22/ (leurs empreintes sont dans
+// sw.js). Ce qui bouge, et ce qui remplace une image (réglage « Bâtons », image absente), est le bonhomme de l'onglet
+// Poomsae (animation/*), sous la même vue que l'image.
 //
 // Les gestes (I2a) : une fiche de geste cite en plus l'id d'un mouvement de Taegeuk Il Jang (« t1-01 »), que ecrans/gestes.js rejoue
-// en boucle, tel quel, avec son « Rejouer ». Les gestes de la grille pas encore animés (comparés à la vidéo du Kukkiwon d'abord) ne
-// sont que nommés, dans `bientot` de leur famille, par id de vocabulaire.
+// en boucle, tel quel, avec son « Rejouer ». Depuis T1, elle peut citer à la place une technique de contenu/techniques.js (son id
+// est celui du mot), pour un geste qu'Il Jang ne montre pas. Les gestes de la grille pas encore animés (comparés à la vidéo du
+// Kukkiwon d'abord) ne sont que nommés, dans `bientot` de leur famille, par id de vocabulaire.
 //
 // Une pose est une frame (pieds, bassin, poings, cap) que animation/geometrie.js sait mettre en articulations. Toutes regardent
 // vers l'avant de la vue (th = 0), sauf Kyorugui Jounbi dont le buste est tourné de 40° :
@@ -20,6 +24,7 @@
 import { construireSegments, frameAt } from '../animation/chronologie.js';
 import { D, footPts, joints } from '../animation/geometrie.js';
 import { COTE_L, COTE_R, GARDE_L, GARDE_R, P0 } from '../animation/poses.js';
+import { vueDuGeste } from '../personnage/regle.js';
 import { TAEGEUK_IL_JANG } from './taegeuk_il_jang.js';
 import { VOCABULAIRE } from './vocabulaire.js';
 
@@ -28,9 +33,7 @@ export const LEGENDE_TROIS_QUARTS = 'De trois quarts';
 export const LEGENDE_DESSUS = 'De dessus';
 export const MENTION_BRAS = 'Bras : à faire valider par ton professeur.';
 export const MENTION_PAS_COMPRIS = 'Tiré du Taegeuk Il Jang : le pas du poomsae est compris.';
-// Sous Montong Maki : l'image montre le mouvement 7 d'Il Jang (bras opposé à la jambe avant), la définition de la feuille du
-// club dit « côté jambe avant ». La phrase dit les deux, pour que personne ne change de bras dans Il Jang.
-export const MENTION_BRAS_OPPOSE = "Ici, le mouvement 7 d'Il Jang : bras opposé à la jambe avant. Garde-le ainsi dans Il Jang. Pour l'épreuve Techniques, la feuille du club dit : bras du côté de la jambe avant.";
+export const MENTION_APRES_LE_PIED = 'Tiré du mouvement 14 de Taegeuk Il Jang : après le coup de pied, le pied se pose et le poing frappe.';
 
 // Sous la vue de dessus de deux fiches : ce que le trait des épaules permet de lire.
 const NOTE_JOUNBI = "Un pied d'écart";
@@ -40,6 +43,20 @@ const NOTE_NARANHI = 'Pieds sous les épaules';
 // tourné de 35°, le même écart que la caméra « Trois-quarts » du poomsae (rendu.js, CAMERAS.tq) qui, elle, regarde par derrière.
 // Il sert à Kyorugui Jounbi, dont le buste est tourné : de face, le poing arrière se cache derrière le poing avant.
 export const CAMERA_TROIS_QUARTS = { camOff: 215, elev: 14, flip: true };
+// La vue « De face » d'une position : la caméra miroir, à la hauteur de l'image (14 degrés).
+export const CAMERA_DE_FACE = { camOff: 180, elev: 14, flip: true };
+
+// ---- Les images de la leçon -----------------------------------------------------------------------------------------
+// Le 17 montre exactement la pose du 5 sous la même vue : un seul fichier (essai-3d/images-v22/images.json).
+const REPRISES = { 't1-17': 't1-05' };
+/** L'image d'un mouvement d'Il Jang, relative à app/. */
+export const imageDeLecon = (id) => `images/lecon/${REPRISES[id] ?? id}.webp`;
+// « Remets dans l'ordre » : la tuile de 48 sur 64 points perd les côtés de l'image ; aux 14 et 16 le pied serait coupé,
+// l'image y est calée d'un côté (object-position, en %, repris d'images.json).
+const DANS_LA_TUILE = { 't1-14': 100, 't1-16': 0 };
+export const positionDansLaTuile = (id) => DANS_LA_TUILE[id] ?? 50;
+/** La seconde image d'une fiche qui a un bouton « De face » : jamais la première montrée, jamais dans un exercice. */
+export const imageDeFace = (f) => f.image.replace(/\.webp$/, '-face.webp');
 
 // La chronologie d'Il Jang, la même que celle de ecrans/gestes.js : on n'y lit que les poses finales des mouvements.
 const CHRONO = construireSegments(TAEGEUK_IL_JANG.mouvements, TAEGEUK_IL_JANG.depart, TAEGEUK_IL_JANG.arrivee);
@@ -129,14 +146,22 @@ export const POSES = {
   'ap-koubi-seugui': ramenerDeFace(poseFinale('t1-05')),
 };
 
-// Une fiche de position : { mot, troisQuarts, brasAValider, noteDessus }. `mot` est l'id de vocabulaire.js. `troisQuarts` : la vue « De face » est prise de
-// trois quarts (Kyorugui Jounbi seul). `noteDessus` : la ligne sous la légende de la vue de dessus, ou null.
-const fiche = (mot, { troisQuarts = false, brasAValider = false, noteDessus = null } = {}) => ({ mot, troisQuarts, brasAValider, noteDessus });
+// Une fiche de position : { mot, image, troisQuarts, brasAValider, noteDessus }. `mot` est l'id de vocabulaire.js. `troisQuarts` : la vue « De face » est prise de
+// trois quarts (Kyorugui Jounbi, Ap Seugui et Ap Koubi : un pied devant l'autre). `noteDessus` : la ligne sous la légende de la vue de dessus, ou null.
+const fiche = (mot, { troisQuarts = false, brasAValider = false, noteDessus = null } = {}) => ({ mot, image: `images/positions/${mot}.webp`, troisQuarts, brasAValider, noteDessus });
 
-// Une fiche de geste : { mot, geste, pasCompris, brasOppose }. `geste` est l'id du mouvement d'Il Jang (taegeuk_il_jang.js). `pasCompris` :
-// le mouvement du poomsae est un geste suivi d'un pas (Montong Jileugui, Ap Tchagui). `brasOppose` : le mouvement d'Il Jang prend
-// l'autre bras que la définition (Montong Maki). La fiche le dit en une ligne.
-const ficheGeste = (mot, geste, { pasCompris = false, brasOppose = false } = {}) => ({ mot, geste, pasCompris, brasOppose });
+// Une fiche de geste : { mot, geste, mention, image, vue }. `image` : sa première vue, à l'écran tant qu'il ne bouge pas.
+// `vue` : { off, el } de ses bâtons, la même que l'image ; null pour une technique, qui porte la sienne (techniques.js). `geste` est l'id d'un mouvement d'Il Jang (taegeuk_il_jang.js) ou d'une technique
+// (techniques.js, qui porte sa vue et ses textes). `mention` : la ligne sous la fiche quand le mouvement du poomsae montre plus que
+// le geste nommé (un pas, ou un coup de poing après le coup de pied), ou null.
+const ficheGeste = (mot, geste, { mention = null, image = `images/gestes/${mot}.webp`, vue = null } = {}) => ({ mot, geste, mention, image, vue });
+// Ale Maki et Eulgoul Maki : la vue de la règle, et l'image de la leçon (1 et 13). Les autres gestes gardent la vue du juge.
+const commeEnLecon = (id, technique) => ({ image: imageDeLecon(id), vue: vueDuGeste(technique, 'gauche') });
+
+// Une fiche de coup de pied en images fixes (T3) : { mot, images: [{ fichier, legende }] (deux, dans l'ordre du geste), phrase }.
+// Ces dessins ne se retournent pas (essai-3d/images-v22/coups). Le moteur n'a pas ces gestes, donc pas de bâtons ni de
+// « Rejouer ».
+const ficheCoup = (mot, legendes, phrase) => ({ mot, images: legendes.map((legende, i) => ({ fichier: `images/coups/${mot}-${i + 1}.webp`, legende })), phrase });
 
 // Les quatre familles de la grille, dans l'ordre. `singulier` : le nom d'une fiche seule dans le résumé du menu (« 1 coup de poing »,
 // le pluriel est le titre en minuscules). `bientot` : les ids de vocabulaire des gestes de la grille pas encore animés.
@@ -151,8 +176,8 @@ export const FAMILLES = [
       fiche('jounbi-seugui', { noteDessus: NOTE_JOUNBI }),
       fiche('naranhi-seugui', { noteDessus: NOTE_NARANHI }),
       fiche('kyorugui-jounbi-seugui', { troisQuarts: true, brasAValider: true }),
-      fiche('ap-seugui'),
-      fiche('ap-koubi-seugui'),
+      fiche('ap-seugui', { troisQuarts: true }),
+      fiche('ap-koubi-seugui', { troisQuarts: true }),
     ],
   },
   {
@@ -160,21 +185,37 @@ export const FAMILLES = [
     titre: 'Blocages',
     singulier: 'blocage',
     bientot: [],
-    fiches: [ficheGeste('ale-maki', 't1-01'), ficheGeste('montong-an-maki', 't1-07', { brasOppose: true }), ficheGeste('eulgoul-maki', 't1-13')],
+    fiches: [
+      ficheGeste('ale-maki', 't1-01', commeEnLecon('t1-01', 'ale-maki')),
+      ficheGeste('montong-an-maki', 'montong-an-maki'),
+      ficheGeste('eulgoul-maki', 't1-13', commeEnLecon('t1-13', 'eulgoul-maki')),
+    ],
   },
   {
     id: 'coups-de-poing',
     titre: 'Coups de poing',
     singulier: 'coup de poing',
-    bientot: ['ale-jileugui', 'eulgoul-jileugui'],
-    fiches: [ficheGeste('montong-jileugui', 't1-02', { pasCompris: true })],
+    bientot: [],
+    fiches: [
+      ficheGeste('ale-jileugui', 'ale-jileugui'),
+      ficheGeste('montong-jileugui', 't1-02', { mention: MENTION_PAS_COMPRIS, vue: { off: 100, el: 6 } }),
+      ficheGeste('eulgoul-jileugui', 'eulgoul-jileugui'),
+    ],
   },
   {
     id: 'coups-de-pied',
     titre: 'Coups de pied',
     singulier: 'coup de pied',
-    bientot: ['bandal-tchagui', 'nelyeu-tchagui', 'mireu-tchagui'],
-    fiches: [ficheGeste('ap-tchagui', 't1-14', { pasCompris: true })],
+    bientot: [],
+    fiches: [
+      ficheGeste('ap-tchagui', 't1-14', { mention: MENTION_APRES_LE_PIED, vue: { off: 90, el: 5 } }),
+      ficheCoup('bandal-tchagui', ['Le genou est monté, de dos', 'La frappe, de dos'],
+        "Ici, on touche avec le bol du pied, l'avant de la plante. On peut aussi toucher avec le dessus du pied."),
+      ficheCoup('nelyeu-tchagui', ['En haut, avant de descendre', 'La frappe, en descendant'],
+        'Le genou monte plié et la jambe se tend vers le haut. Puis elle redescend, tendue, de haut en bas.'),
+      ficheCoup('mireu-tchagui', ['Le genou est monté', 'La poussée'],
+        'Pousse avec tout le dessous du pied. Ici, on vise le haut du ventre. On peut aussi pousser à la poitrine.'),
+    ],
   },
 ];
 

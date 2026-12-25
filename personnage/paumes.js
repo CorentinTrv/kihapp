@@ -18,6 +18,8 @@ const g = (pose, paume, source, dit) => ({ pose, paume, source, dit });
 export const PAUMES = [
   g(P.HIP_L, [0.3, 0.95, 0], 'K', 'dos de la main vers le bas, à la hanche'),
   g(P.mir(P.PUNCH_R), [0.3, -0.95, 0], 'WTF', 'paume vers le bas, poignet droit'),
+  g(P.mir(P.EULGOUL_POING_R), [0.3, -0.95, 0], 'WTF', 'coup de poing haut : la même paume que le moyen'),
+  g(P.mir(P.ALE_POING_R), [0.3, -0.95, 0], 'WTF', 'coup de poing bas : la même paume que le moyen'),
   g(P.RELACHE_L, [0.3, -0.95, 0], 'FFTDA', 'bras relâché, paume face au sol'),
   g(P.JUN_L, [0.15, 0, -1], 'K', 'poings sous la ceinture, paumes vers soi'),
   g(P.PREP_LOW_L, [0.1, 0.1, -1], 'V1', "poing à l'épaule opposée, paume vers soi"),

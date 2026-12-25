@@ -3,7 +3,8 @@
 // Les éléments du vocabulaire. Depuis le complément 3 du lot « grille du club » (16/12/2026), les unités 1 à 7 ne
 // contiennent que les mots de la grille du club (source C), avec ses noms et ses définitions mot pour mot ; les autres
 // mots (14, hors grille) sont dans l'unité 8 « plus-loin », ids et définitions inchangés. Les nombres 11 à 18 et les
-// mots de famille n'ont pas d'unité. Le nom d'avant (FFTDA) d'un mot renommé est en tête de ses variantes.
+// mots de famille n'ont pas d'unité. Le nom d'avant (FFTDA) d'un mot renommé est en tête de ses variantes
+// (sauf « Montong Maki » : son ancien nom est celui d'un autre blocage, voir plus bas).
 // Données pures : aucun accès à window, document ni localStorage.
 //
 // Un élément : { id, categorie, unite, fftda, variantes, fr, hangeul,
@@ -32,7 +33,7 @@ const DOUTES = {
   7: "Composé pour Kihapp : le lexique FFTDA donne Yeul et les unités, pas les nombres de 11 à 19.",
   8: "Kihapp disait « distants d'un pied » jusqu'à la v6. Le club donne cette distance à Jounbi Seugui, et la largeur d'épaules à Naranhi Seugui. Kihapp suit le club.",
   9: "관장님 veut dire mot à mot « directeur du club ». Le club le traduit « maître fondateur, grand maître » : Kihapp suit le club.",
-  10: "Pour ce mot, la voix dit « momtong an makgi ». En coréen, « an » (안) veut dire « vers l'intérieur » : c'est bien ce blocage. Au club, on dit Montong Maki.",
+  10: "Le club et la FFTDA séparent deux blocages : Montong Maki, bras du côté de la jambe avant ; Montong An Maki, bras du côté de la jambe arrière, comme aux mouvements 7 et 9 d'Il Jang. En coréen, « an » (안) veut dire « vers l'intérieur » : le Kukkiwon dit « anmakgi » pour les deux bras.",
 };
 
 // Ap Koubi Seugui garde le doute 4, et cette phrase se lit à la suite (un seul doute par élément, donc pas de numéro à elle).
@@ -45,7 +46,8 @@ const ILLUSTRATIONS = {
   "montong-baro-jileugui": { poomsae: "taegeuk-il-jang", mouvement: "t1-06" },
   "ap-seugui": { poomsae: "taegeuk-il-jang", mouvement: "t1-01" },
   "ap-koubi-seugui": { poomsae: "taegeuk-il-jang", mouvement: "t1-05" },
-  "montong-an-maki": { poomsae: "taegeuk-il-jang", mouvement: "t1-07" },
+  // Le geste neuf de contenu/techniques.js (bras du côté de la jambe avant) : les 7 et 9 d'Il Jang montrent l'autre bras.
+  "montong-an-maki": { poomsae: "techniques", mouvement: "montong-an-maki" },
   "eulgoul-maki": { poomsae: "taegeuk-il-jang", mouvement: "t1-13" },
   "ap-tchagui": { poomsae: "taegeuk-il-jang", mouvement: "t1-14" },
 };
@@ -136,7 +138,9 @@ export const VOCABULAIRE = [
 
   // Techniques (10)
   el("ale-maki", "technique", "techniques", "Ale Maki", ["Arae Makgi", "Ale Makki"], "Blocage circulaire niveau bas, côté jambe avant", "아래막기", ["T1", "C"], null, true),
-  el("montong-an-maki", "technique", "techniques", "Montong Maki", ["Montong An Maki", "Momtong An Makgi", "Montong An Makki"], "Blocage circulaire niveau moyen vers l'intérieur, côté jambe avant", "몸통안막기", ["T1", "C"], 10, true),
+  // Id trompeur : « an maki » est le nom du blocage du côté de la jambe arrière (mouvements 7 et 9), pas de celui-ci. Il ne change
+  // pas, les sauvegardes le portent. D'où aucune variante « An Maki » : ce serait un autre blocage.
+  el("montong-an-maki", "technique", "techniques", "Montong Maki", [], "Blocage circulaire niveau moyen vers l'intérieur, côté jambe avant", "몸통안막기", ["T1", "C"], 10, true),
   el("eulgoul-maki", "technique", "techniques", "Eulgoul Maki", ["Eolgul Makgi", "Olgul Makgi", "Eulgoul Makki"], "Blocage ascendant niveau haut, côté jambe avant", "얼굴막기", ["T1", "C"], null, true),
   el("ale-jileugui", "technique", "techniques", "Ale Jileugui", [], "Attaque directe niveau bas (en dessous de la ceinture)", "아래지르기", ["C"], null, true),
   el("montong-jileugui", "technique", "techniques", "Montong Jileugui", [], "Attaque directe niveau moyen (plexus)", "몸통지르기", ["C"], null, true),

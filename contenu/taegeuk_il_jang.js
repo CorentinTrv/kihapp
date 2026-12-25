@@ -14,6 +14,8 @@
 // - arrivee : le retour Baro, qui n'est pas un mouvement numéroté.
 // - technique et position sont des ids de vocabulaire.js : le nom affiché, le
 //   hangeul et plus tard l'audio viennent de là, jamais recopiés dans un texte.
+// - nom : seulement aux mouvements 7 et 9. Leur technique `montong-an-maki` est l'id du mot « Montong Maki » (bras du côté
+//   de la jambe avant), trompeur à lire ; ici le bras est celui de la jambe arrière, et ce blocage s'appelle Montong An Maki.
 // - rythme (M1) : les secondes du pas, de la frappe et de la tenue, mesurées sur la vidéo du Kukkiwon ; à ×1, 27,7 s du
 //   premier geste au dernier coup. Au coup de pied, kick.montee est la durée de la montée de la jambe et kick.pose le
 //   temps entre son repli et le pied posé ; les repères de la frappe sont dans chronologie.js (Q_ARME, Q_FRAPPE, Q_RETOUR).
@@ -152,7 +154,7 @@ export const TAEGEUK_IL_JANG = {
     },
     {
       id: 't1-07', numeroKukkiwon: 7, numerosFftda: [9],
-      technique: 'montong-an-maki', position: 'ap-seugui', cote: 'gauche', precision: 'quart de tour à droite', kihap: false,
+      technique: 'montong-an-maki', nom: 'Montong An Maki', position: 'ap-seugui', cote: 'gauche', precision: 'quart de tour à droite', kihap: false,
       foot: 'R', turn: true, repere: { x: 0.18, z: 0.85 },
       rythme: { pas: 0.72, frappe: 0.27, tenue: 0.65 },
       trajet: { dep: 0.2, pose: 0.75, piv: 0.25, appui: [1.35, 2], talon: 0.01, deroule: [50, 1] },
@@ -161,7 +163,7 @@ export const TAEGEUK_IL_JANG = {
       txt: {
         B: "<b>Tu pousses sur le pied droit et passes ton poids à gauche ; la tête et les bras se tournent d'un même élan vers la droite.</b> Le pied droit quitte l'arrière et vient se placer vers la droite. Pendant ce pas, le poing gauche s'arme en arrière, un poing au-dessus de l'épaule, et le bras droit s'avance devant toi, au niveau du plexus.",
         C: "<b>Le pied droit se pose et l'avant-bras gauche balaie de l'extérieur vers le centre</b> : le poing s'arrête sur la ligne du milieu, poignet au niveau du plexus, coude rentré près du corps. Le poing droit revient à la hanche, au ras de la taille.",
-        H: "<b>Ap Seugui</b>, pied droit devant, et pourtant c'est le bras gauche qui bloque : ici le bras et la jambe avant sont opposés. Garde le coude près du corps, la force vient du buste qui tourne.",
+        H: "<b>Montong An Maki</b> : le même blocage que Montong Maki, mais avec le bras du côté de la jambe arrière. <b>Ap Seugui</b>, pied droit devant : c'est donc le bras gauche qui bloque. Garde le coude près du corps, la force vient du buste qui tourne.",
       },
       verifie: verifie('1:38.7', '1:39.6', '2026-10-24'),
     },
@@ -182,7 +184,7 @@ export const TAEGEUK_IL_JANG = {
     },
     {
       id: 't1-09', numeroKukkiwon: 9, numerosFftda: [11],
-      technique: 'montong-an-maki', position: 'ap-seugui', cote: 'droite', precision: 'demi-tour', kihap: false,
+      technique: 'montong-an-maki', nom: 'Montong An Maki', position: 'ap-seugui', cote: 'droite', precision: 'demi-tour', kihap: false,
       foot: 'L', turn: true, repere: { x: -0.16, z: 0.85 },
       rythme: { pas: 0.70, frappe: 0.32, tenue: 0.65 },
       trajet: { dep: 0.1, pose: 0.66, piv: 0.5, detour: [-0.1, 0.3], appui: [0.88, 1.6], talon: 0.02 },

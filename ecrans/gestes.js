@@ -1,27 +1,35 @@
 // Kihapp, ecrans/gestes.js (lot K19b) : montrer un geste du poomsae dans une leçon.
-// Un geste est un mouvement du Taegueug Il Jang (id « t1-05 »). Le bonhomme est
-// celui de l'écran du poomsae : même chronologie, même rendu, même caméra miroir
+// Un geste est un mouvement du Taegueug Il Jang (id « t1-05 »). Ce qui bouge est le
+// bonhomme en bâtons de l'écran du poomsae : même chronologie, même rendu
 // (animation/chronologie.js et animation/rendu.js), jamais redessiné ici.
 //
-// - une IMAGE FIXE est la pose à la fin du mouvement (juste avant son instant t1,
-//   quand le bonhomme tient la pose) ;
-// - une BOUCLE ANIMÉE rejoue le mouvement de son début à cette même pose, fait une
-//   courte pause, et recommence. Elle s'arrête d'elle-même dès que son cadre quitte
-//   la page ou qu'un écran masqué le contient : aucune boucle ne survit à l'exercice.
-//   Un bouton « Rejouer » la relance depuis le début, sans jamais en lancer une seconde.
-//   Avec « Réduire les animations », il n'y a pas de boucle : le cadre montre l'image
-//   fixe de la pose finale, et « Rejouer » joue le mouvement une seule fois.
+// - une IMAGE FIXE (v22, P1) est l'élève en dobok (app/images/, contenu/images.js) :
+//   la fin du mouvement, un coup de pied à l'impact. Les bâtons la remplacent, à la
+//   même place et sous la même vue, avec le réglage « Bâtons » ou si l'image est
+//   absente ou illisible ;
+// - une BOUCLE ANIMÉE rejoue le mouvement de son début à sa pose finale, fait une
+//   courte pause, et recommence, sous la vue de personnage/regle.js. Elle s'arrête
+//   d'elle-même dès que son cadre quitte la page ou qu'un écran masqué le contient :
+//   aucune boucle ne survit à l'exercice. Un bouton « Rejouer » la relance depuis le
+//   début, sans jamais en lancer une seconde. Avec « Réduire les animations », il n'y
+//   a pas de boucle : le cadre montre l'image fixe, et « Rejouer » joue le mouvement
+//   une seule fois, puis y revient.
+//
+// Le Lexique en images (v22) s'en sert aussi : une autre chronologie, sa vue, son
+// image, et une boucle « à la demande » (l'image attend le toucher de « Rejouer »).
 //
 // Les aides DOM de la fin (boutons, blocs de nom) sont assemblées par lecon.js.
 
-import { construireSegments, frameAt } from '../animation/chronologie.js';
-import { cameraDe, renderScene } from '../animation/rendu.js';
+import { construireSegments, frameAt, Q_FRAPPE } from '../animation/chronologie.js';
+import { renderScene } from '../animation/rendu.js';
 import { ELEMENTS, nomDuGeste } from '../contenu/elements.js';
+import { imageDeLecon, positionDansLaTuile } from '../contenu/images.js';
 import { TAEGEUK_IL_JANG } from '../contenu/taegeuk_il_jang.js';
-import { creer } from './session.js';
+import { PERSONNAGE_DISPONIBLE } from '../moteur/figure.js';
+import { vueDesBatons } from '../personnage/regle.js';
+import { creer, figurePreferee } from './session.js';
 
-const chrono = construireSegments(TAEGEUK_IL_JANG.mouvements, TAEGEUK_IL_JANG.depart, TAEGEUK_IL_JANG.arrivee);
-const camera = cameraDe('miroir', true);
+export const chronoIlJang = construireSegments(TAEGEUK_IL_JANG.mouvements, TAEGEUK_IL_JANG.depart, TAEGEUK_IL_JANG.arrivee);
 
 // Le cadrage des images fixes de l'écran du poomsae (index.html : viewBox des .still). Changer une pose change la place
 // du bonhomme dans le cadre : ecrans/cadrage_test.js vérifie que rien n'en sort.
@@ -39,8 +47,8 @@ const elementDe = (id) => {
   return e;
 };
 
-const mouvementDe = (id) => {
-  const m = chrono.mouvements.find((x) => x.id === id);
+const mouvementDe = (id, c = chronoIlJang) => {
+  const m = c.mouvements.find((x) => x.id === id);
   if (m === undefined) throw new Error(`gestes : « ${id} » est absent de la chronologie`);
   return m;
 };
@@ -59,8 +67,8 @@ export function nomColore(fftda) {
 }
 
 /** Le bonhomme à l'instant t, en SVG. Sans flèches, sans fantôme, sans libellés : on ne donne pas la réponse. */
-function svgA(t) {
-  const scene = renderScene(frameAt(chrono, t), camera, { trails: 'none', ghost: false, labels: false, chrono });
+function svgA(t, c, cam) {
+  const scene = renderScene(frameAt(c, t), cam, { trails: 'none', ghost: false, labels: false, chrono: c });
   return `<svg viewBox="${CADRAGE}" aria-hidden="true" focusable="false">${scene}</svg>`;
 }
 
@@ -71,11 +79,45 @@ function instantDeLaBoucle(ecoule, debut, fin) {
   return debut + Math.min(duree, (ecoule % cycle) * VITESSE);
 }
 
-/** Un cadre carré avec la pose finale du geste. */
-export function imageDuGeste(id) {
+// La pose d'une image fixe en bâtons : la fin du mouvement ; un coup de pied à l'impact (sa pose finale est un coup de
+// poing, au centimètre celle du 2 et du 4).
+const instantFixe = (m) => (m.kick ? m.tm0 + Q_FRAPPE * (m.tB - m.tm0) : m.t1 - AVANT_T1);
+
+/** La caméra des bâtons pour une vue { off, el } (personnage/regle.js) : en miroir, et elle suit le corps. */
+export const cameraDesBatons = ({ off, el }) => ({ camOff: off, elev: el, flip: true, follow: true });
+
+/** Le dessin en bâtons qui remplace l'image d'un mouvement en leçon, sous la vue des bâtons (les 7 et 9 de face). */
+export function batonsDuGeste(id) {
   const m = mouvementDe(id);
+  return svgA(instantFixe(m), chronoIlJang, cameraDesBatons(vueDesBatons(m)));
+}
+
+/** L'élève est-il montré ? Non avec le réglage « Bâtons » (ni si le personnage est retiré de l'app, moteur/figure.js). */
+export const montreLEleve = () => PERSONNAGE_DISPONIBLE && figurePreferee() !== 'batons';
+
+/**
+ * Pose dans `cadre` l'image `src` de l'élève ou, à sa place, le dessin en bâtons que rend `batons` : réglage « Bâtons »,
+ * image absente ou illisible. L'image est muette (alt vide) : le nom du cadre ou du bouton reste celui qu'on entend.
+ */
+export function poserLImage(cadre, src, batons) {
+  if (!montreLEleve()) {
+    cadre.innerHTML = batons();
+    return;
+  }
+  const image = creer('img');
+  image.alt = '';
+  image.decoding = 'async';
+  image.width = image.height = src.startsWith('images/positions/') ? 480 : 660; // les pixels des fichiers : la place est gardée
+  image.addEventListener('error', () => { if (image.parentNode === cadre) cadre.innerHTML = batons(); });
+  image.src = src;
+  cadre.replaceChildren(image);
+}
+
+/** Un cadre carré avec l'image fixe du geste. */
+export function imageDuGeste(id) {
+  mouvementDe(id); // un id inconnu échoue ici, pas au chargement de l'image
   const cadre = creer('span', 'geste-image');
-  cadre.innerHTML = svgA(m.t1 - AVANT_T1);
+  poserLImage(cadre, imageDeLecon(id), () => batonsDuGeste(id));
   return cadre;
 }
 
@@ -91,32 +133,44 @@ function boutonRejouer() {
 }
 
 /**
- * Le geste du cadre de G1 : un tapis qui porte le cadre animé et son bouton « Rejouer ».
- * Rend { tapis, arreter } : `tapis` est à poser dans la page, `arreter` coupe la boucle.
+ * Le geste du cadre de G1 et des fiches du Lexique : un tapis qui porte le cadre et son bouton « Rejouer ».
+ * Rend { tapis, arreter, lancer, joue } : `tapis` est à poser dans la page ; `lancer` fait jouer depuis le début ;
+ * `arreter` coupe la boucle et rend le repos ; `joue` dit si ça bouge.
  * `nom` est le nom accessible du cadre : en G1 il ne donne pas la réponse, le Lexique en images y met le nom du geste.
  * La boucle ne sait pas qu'un menu <details> fermé la cache : qui la range dans un menu en retire le cadre à la fermeture, et elle s'éteint
  * d'elle-même (cadre hors de la page, voir tick ; ecrans/images.js).
+ * `chrono`, `camera`, `image` : un geste hors de la leçon. `aLaDemande` : la boucle ne part qu'au toucher (tant que l'élève est
+ * montré). `auToucher` : appelé à la place de `lancer` au toucher de « Rejouer ».
  */
-export function cadreEnBoucle(id, nom = 'Le geste à reconnaître') {
-  const m = mouvementDe(id);
+export function cadreEnBoucle(id, nom = 'Le geste à reconnaître', { chrono: c = chronoIlJang, camera = null, image = imageDeLecon(id), aLaDemande = false, auToucher = null } = {}) {
+  const m = mouvementDe(id, c);
+  const cam = camera ?? cameraDesBatons(vueDesBatons(m));
   const fin = m.t1 - AVANT_T1;
+  const fixe = instantFixe(m);
   const duree = fin - m.t0;
-  // Lu une fois, à la création du cadre : « Réduire les animations » ne change pas en pleine question.
+  // Lus une fois, à la création du cadre : ni « Réduire les animations » ni le réglage ne changent en pleine question.
   const reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const eleve = montreLEleve();
   const cadre = creer('span', 'geste-image geste-cadre');
   cadre.setAttribute('role', 'img');
-  cadre.setAttribute('aria-label', reduit ? nom : `${nom}, en boucle`);
   const bouton = boutonRejouer();
   const tapis = creer('div', 'geste-tapis');
   tapis.append(cadre, bouton);
   let rafId = null;
   let depart = null;
-  let dernier = reduit ? fin : m.t0;
+  let dernier = null; // l'instant dessiné en bâtons ; null : l'image de l'élève
   let unePasse = false; // une seule passe, sans pause : le passage de « Rejouer » en mouvement réduit
-  cadre.innerHTML = svgA(dernier);
-  const arreter = () => {
-    if (rafId !== null) cancelAnimationFrame(rafId);
-    rafId = null;
+  const nommer = (enBoucle) => cadre.setAttribute('aria-label', enBoucle ? `${nom}, en boucle` : nom);
+  const dessiner = (t) => {
+    if (t === dernier) return;
+    cadre.innerHTML = svgA(t, c, cam);
+    dernier = t;
+  };
+  // Le repos : l'image de l'élève, ou à sa place les bâtons à la pose visée (exactement elle, pas « début + durée »).
+  const repos = () => {
+    nommer(false);
+    poserLImage(cadre, image, () => svgA(fixe, c, cam));
+    dernier = eleve ? null : fixe;
   };
   const tick = (ts) => {
     rafId = null;
@@ -124,27 +178,37 @@ export function cadreEnBoucle(id, nom = 'Le geste à reconnaître') {
     if (!cadre.isConnected || cadre.closest('[hidden]')) return;
     depart ??= ts;
     const ecoule = (ts - depart) / 1000;
-    const fini = unePasse && ecoule * VITESSE >= duree;
-    // La dernière image est exactement la pose finale (pas « début + durée », qui peut s'en écarter d'un rien).
-    const t = fini ? fin : unePasse ? m.t0 + ecoule * VITESSE : instantDeLaBoucle(ecoule, m.t0, fin);
-    if (t !== dernier) {
-      cadre.innerHTML = svgA(t);
-      dernier = t;
+    // Quand le repos n'est pas la pose finale en bâtons, celle-ci reste une demi-seconde avant de lui rendre la place.
+    if (unePasse && ecoule >= duree / VITESSE + (eleve || fixe !== fin ? PAUSE : 0)) {
+      repos();
+      return;
     }
-    if (!fini) rafId = requestAnimationFrame(tick);
+    dessiner(unePasse ? Math.min(fin, m.t0 + ecoule * VITESSE) : instantDeLaBoucle(ecoule, m.t0, fin));
+    rafId = requestAnimationFrame(tick);
   };
   // Relancer coupe d'abord la demande en cours : il n'y a jamais deux boucles.
-  bouton.addEventListener('click', () => {
-    arreter();
+  const lancer = () => {
+    if (rafId !== null) cancelAnimationFrame(rafId);
     depart = null;
     unePasse = reduit;
+    nommer(!reduit);
     rafId = requestAnimationFrame(tick);
-  });
-  if (!reduit) rafId = requestAnimationFrame(tick);
-  return { tapis, arreter };
+  };
+  const arreter = () => {
+    if (rafId === null) return;
+    cancelAnimationFrame(rafId);
+    rafId = null;
+    repos();
+  };
+  bouton.addEventListener('click', () => (auToucher ?? lancer)());
+  if (!reduit && !(aLaDemande && eleve)) {
+    dessiner(m.t0);
+    lancer();
+  } else repos();
+  return { tapis, arreter, lancer, joue: () => rafId !== null };
 }
 
-/** Un bouton-image : la pose finale du geste, sans nom (son nom accessible ne donne pas la réponse). */
+/** Un bouton-image : l'image fixe du geste, sans nom (son nom accessible ne donne pas la réponse). */
 export function boutonImage(id, rang) {
   const b = creer('button', 'reponse reponse-image');
   b.type = 'button';
@@ -177,7 +241,7 @@ export function blocNom(id) {
 }
 
 /**
- * Une tuile de G3 : la pose finale en petit à gauche, le nom FFTDA à côté (mot de côté coloré).
+ * Une tuile de G3 : l'image fixe en petit à gauche, le nom FFTDA à côté (mot de côté coloré).
  * Le nom est écrit, donc c'est aussi son nom accessible (question 5, tranchée le 26/10).
  */
 export function boutonOrdre(id) {
@@ -188,6 +252,8 @@ export function boutonOrdre(id) {
   b.setAttribute('aria-label', nom.fftda);
   const texte = creer('span', 'geste-nom');
   texte.append(...nomColore(nom.fftda));
-  b.append(imageDuGeste(id), texte);
+  const vignette = imageDuGeste(id);
+  vignette.firstElementChild.style.objectPosition = `${positionDansLaTuile(id)}% 50%`; // aux 14 et 16, le pied reste entier
+  b.append(vignette, texte);
   return b;
 }

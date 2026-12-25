@@ -12,7 +12,8 @@ export const mir = (v) => [-v[0], v[1], v[2]];
 
 /* Positions des poings, dans le repère du corps : x vers la droite, y vers le haut depuis le bassin, z vers l'avant (mètres). */
 export const HIP_L = [-0.17, 0.14, -0.03], HIP_R = mir(HIP_L); // juste au-dessus de la ceinture
-export const JUN_L = [-0.095, 0.0, 0.18], JUN_R = mir(JUN_L); // poings entiers sous la ceinture (vidéo 199 à 205 s)
+// Poings entiers sous la ceinture (vidéo 199 à 205 s), un poing de jour entre eux : à 0,095, il en restait 1,3 cm (v22).
+export const JUN_L = [-0.12, 0.0, 0.18], JUN_R = mir(JUN_L);
 export const PREP_LOW_L = [0.17, 0.53, 0.03]; // poing gauche à l'épaule droite, hauteur de l'oreille
 export const REACH_R_FOR_L = [-0.07, 0.10, 0.33]; // bras droit en travers devant, poing à la ceinture (film)
 // Coude presque tendu, poing à deux poings au-dessus de la cuisse (WTF p. 16 et le texte du mouvement 1, pas l'athlète
@@ -21,6 +22,9 @@ export const REACH_R_FOR_L = [-0.07, 0.10, 0.33]; // bras droit en travers devan
 export const LOW_L = [-0.13, -0.03, 0.32];
 export const LOW_L_KUBI = [-0.13, 0.08, 0.49];
 export const PUNCH_R = [0.0, 0.34, 0.617]; // bras tendu vers le plexus, épaule en avant (buste) ; le centre du poing, pas le poignet
+// Les deux autres hauteurs du coup de poing (Lexique, v22), valeurs jugées de l'atelier (essai-3d/techniques/techniques.js).
+export const EULGOUL_POING_R = [0, 0.63, 0.627]; // à hauteur de la bouche de notre personnage
+export const ALE_POING_R = [0, 0.03, 0.389]; // au bas-ventre, sous la ceinture
 // Bras qui a bloqué, relâché devant le plexus pendant le pas (Kukkiwon, R-poing ; FFTDA :
 // « l'autre bras semi fléchi au niveau du plexus, le bras est relâché, paume face au sol »).
 // Moins loin que le coup de poing (PUNCH_R), du côté du bras, à peu près à sa hauteur. Son miroir : mir(RELACHE_L).
@@ -97,7 +101,8 @@ export const TCHAGUI_EXTENSION_R = [0.05, 0.30, 0.78];
 /* Lot I1 (lexique en images) : les bras des deux positions qui ne viennent pas d'Il Jang. Ils ne sortent pas de la grille du club,
    qui ne décrit que les pieds : l'écran le dit (« à faire valider par ton professeur »). Même repère que les poings ci-dessus. */
 // Tchaliot Seugui : les poings fermés le long des cuisses, bras presque tendus (l'épaule est à 0,19 m de l'axe, à 0,5 m au-dessus du bassin).
-export const COTE_L = [-0.21, -0.04, 0.0];
+// À 0,21 de l'axe, la main entrait dans la veste du personnage (v22).
+export const COTE_L = [-0.28, -0.08, 0.03];
 export const COTE_R = mir(COTE_L);
 // Kyorugui Jounbi Seugui : la garde. Poing avant (le gauche) à hauteur du menton, loin devant ; poing arrière près du menton.
 export const GARDE_L = [-0.10, 0.56, 0.32];

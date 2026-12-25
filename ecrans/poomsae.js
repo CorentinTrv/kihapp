@@ -75,10 +75,11 @@ function libelleDuTemps(m, ph) {
 const AUTRE_BRAS = { gauche: 'droit', droite: 'gauche' };
 
 // Les noms d'un mouvement : { fftda, hangeul } de sa technique ; un mouvement à deux techniques
-// (le 14 et le 16 : coup de pied, puis coup de poing) les nomme dans l'ordre, séparées par une virgule.
+// (le 14 et le 16 : coup de pied, puis coup de poing) les nomme dans l'ordre, séparées par une virgule. `m.nom` (les 7 et 9)
+// prime sur la graphie du mot.
 function techniqueAffichee(m) {
   const t = voc(m.technique);
-  if (!m.avant) return { fftda: t.fftda, hangeul: t.hangeul };
+  if (!m.avant) return { fftda: m.nom ?? t.fftda, hangeul: t.hangeul };
   const a = voc(m.avant);
   return { fftda: `${a.fftda}, puis ${t.fftda}`, hangeul: `${a.hangeul}, ${t.hangeul}` };
 }

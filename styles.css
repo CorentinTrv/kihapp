@@ -562,11 +562,11 @@ body:has(.guide-feuille[open]) { overflow: hidden; }
    --------------------------------------------------------------------------- */
 
 .geste-question { margin: 0 0 16px; }
-.geste-image { display: block; background: var(--k-tapis); border-radius: 10px; overflow: hidden; }
-.geste-image svg { display: block; width: 100%; height: auto; }
+/* Carré : l'image de l'élève et le dessin en bâtons qui la remplace prennent la même place. */
+.geste-image { display: block; aspect-ratio: 1; background: var(--k-tapis); border-radius: 10px; overflow: hidden; }
+.geste-image svg, .geste-image img { display: block; width: 100%; height: 100%; }
 /* Le cadre posé sur le tapis (G1 et G2) : carré de 220 px, rayon 20 px, sans bordure, centré. */
-.geste-cadre { width: 220px; max-width: 100%; aspect-ratio: 1; border-radius: var(--k-rayon-carte); }
-.geste-cadre svg { height: 100%; }
+.geste-cadre { width: 220px; max-width: 100%; border-radius: var(--k-rayon-carte); }
 .geste-question > .geste-cadre { margin: 0 auto 12px; }
 /* G1 : le cadre et, dans son coin haut droit, « Rejouer » (44 px de zone tactile, un rond de 32 px dessiné par l'icône). */
 .geste-tapis { position: relative; width: 220px; max-width: 100%; margin: 0 auto 20px; }
@@ -599,15 +599,19 @@ p.geste-fr { margin: 4px 0 0; }
 
 /* G3 : quatre places en colonne (un rond numéroté à gauche, la case à droite), la réserve dessous en 2 x 2.
    Une case vide est en pointillés ; une tuile rangée ou dans la réserve montre l'image en vignette et son nom. */
-.geste-rang { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 10px; }
+.geste-rang { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
 .geste-place { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 12px; min-width: 0; }
 .geste-numero { display: grid; place-items: center; width: 34px; height: 34px; font: 900 15px/1 var(--k-police); color: var(--k-texte2); font-variant-numeric: tabular-nums; background: var(--k-surface); border-radius: 50%; }
 .geste-case { min-width: 0; min-height: 63px; border-radius: var(--k-rayon-tuile); }
 .geste-case:empty { background: var(--k-surface); border: 2px dashed var(--k-trait); }
-.choix.choix-ordre { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.reponse.reponse-ordre { display: flex; align-items: center; gap: 10px; width: 100%; height: 100%; min-height: 63px; padding: 6px 10px 6px 6px; font: 900 15px/1.2 var(--k-police); text-align: left; overflow-wrap: anywhere; }
-.reponse-ordre .geste-image { flex: none; width: 48px; height: 48px; }
-.reponse-ordre .geste-image svg { height: 100%; }
+.choix.choix-ordre { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: -2px; row-gap: 6px; } /* à 14 px de la case 4, plus que ses rangées */
+.reponse.reponse-ordre { display: flex; align-items: center; gap: 10px; width: 100%; height: 100%; min-height: 63px; padding: 0 10px 0 6px; font: 900 15px/1.2 var(--k-police); text-align: left; overflow-wrap: anywhere; }
+/* La vignette fait 48 sur 64 points (v22) : l'image carrée de l'élève y perd ses côtés, vides. Elle a sa propre marge : la
+   tuile n'en ajoute pas en haut ni en bas, et les rangées se serrent, pour que « Vérifier » se voie sans défiler. */
+.reponse-ordre .geste-image { flex: none; width: 48px; height: 64px; background: none; } /* l'élève posé sur la tuile, verte ou rose comprise */
+.reponse-ordre .geste-image img { object-fit: cover; }
+/* Un nom long ne colle pas au bord de la tuile ; un nom court reste sous la hauteur de la vignette. */
+.reponse-ordre .geste-nom { padding: 4px 0; }
 #lecon-verifier { width: 100%; margin-top: 12px; }
 
 
@@ -844,11 +848,14 @@ p.geste-fr { margin: 4px 0 0; }
 .img-vues { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .img-vue { margin: 0; display: grid; gap: 4px; align-content: start; min-width: 0; }
 .img-cadre { display: block; aspect-ratio: 1; overflow: hidden; background: var(--k-tapis); border-radius: var(--k-rayon-tuile); }
-.img-cadre svg { display: block; width: 100%; height: 100%; }
+.img-cadre svg, .img-cadre img { display: block; width: 100%; height: 100%; }
 .img-vue figcaption { font: 800 15px/1.3 var(--k-police); color: var(--k-texte2); text-align: center; }
 .img-note { display: block; font-size: 14px; }
 .img-mention { margin: 8px 0 0; font: 800 15px/1.35 var(--k-police); color: var(--k-texte2); }
 .img-fiche .geste-tapis { margin-bottom: 0; }
+/* T1 : « De face », sous le geste ; enfoncé, il prend la mandarine douce des segments du poomsae. */
+.img-face { display: flex; margin: 8px auto 0; }
+.img-face[aria-pressed="true"] { color: var(--k-id-texte); background: var(--k-id-doux); border-color: var(--k-id-bord); }
 .img-bientot { margin: 0 0 12px; font: 800 16px/1.3 var(--k-police); color: var(--k-texte2); }
 
 /* Sources : les documents en une carte de lignes, les doutes en cartes numérotées (le numéro est celui de li.value, dans la marge). */

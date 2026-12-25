@@ -133,8 +133,8 @@ export const GUIDES = [
         mots: ["ap-seugui", "ale-maki", "ap-koubi-seugui"],
       },
       {
-        texte: "Le blocage monte d'une partie à l'autre : Ale Maki, puis Montong Maki, puis Eulgoul Maki.",
-        mots: ["ale-maki", "montong-an-maki", "eulgoul-maki"],
+        texte: "Le blocage monte d'une partie à l'autre : Ale Maki, puis Montong An Maki, puis Eulgoul Maki.",
+        mots: ["ale-maki", "eulgoul-maki"],
       },
       {
         texte: "Dans la troisième partie, Ap Tchagui vient avant les coups de poing ; le Kihap tombe sur le tout dernier, le 18.",

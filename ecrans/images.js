@@ -1,26 +1,33 @@
-// Kihapp, ecrans/images.js (lots I1, I1b et I2a) : l'écran #images, « Lexique en images ».
+// Kihapp, ecrans/images.js (lots I1, I1b, I2a et T1) : l'écran #images, « Lexique en images ».
 // Les positions et les gestes de la grille du club, par famille, chaque famille étant un menu déroulant fermé (v9). Chaque fiche : le nom (fftda)
 // en titre, la définition (fr) dessous, puis
-// - pour une position : deux vues carrées côte à côte, de face et de dessus, immobiles ;
-// - pour un geste (I2a) : le bonhomme qui fait le mouvement d'Il Jang en boucle, avec son « Rejouer » (ecrans/gestes.js, cadreEnBoucle).
+// - pour une position : deux vues carrées côte à côte, l'image de l'élève (« De face » ou « De trois quarts ») et, de dessus,
+//   les pieds en bâtons, immobiles ;
+// - pour un geste : l'image fixe de l'élève, et son « Rejouer » qui fait bouger les bâtons sous la même vue (ecrans/gestes.js,
+//   cadreEnBoucle), une seule fiche à la fois ; un mouvement d'Il Jang ou une technique hors poomsae (animation/techniques.js),
+//   parfois avec un bouton « De face » ;
+// - pour un coup de pied que le moteur n'anime pas (T3) : deux images fixes légendées, puis une phrase.
+// Avec le réglage « Bâtons » (v22, P1), les images laissent la place aux dessins en bâtons et les boucles partent seules.
 // Rien n'est dessiné et rien ne tourne tant que le menu est fermé : à chaque ouverture ses fiches se dessinent, à chaque fermeture elles
 // partent du DOM, ce qui éteint leurs boucles (une boucle ne sait pas qu'un <details> fermé la cache, mais elle s'arrête dès que son
 // cadre quitte la page). Les poses, les familles et les textes sont dans contenu/images.js ; index.html ne fournit que le conteneur.
 //
-// Les positions : le bonhomme est celui de l'onglet Poomsae (animation/rendu.js : makeProj, figureSvg), mais la scène n'est pas celle de
+// Les bâtons des positions : le bonhomme est celui de l'onglet Poomsae (animation/rendu.js : makeProj, figureSvg), mais la scène n'est pas celle de
 // renderScene, qui dessine aussi les barres du dojang et la flèche du regard : ici ni barres, ni flèche, ni fantôme, ni libellés.
 // (Les gestes animés, eux, passent par renderScene via cadreEnBoucle, comme en leçon : le CSS masque seulement le pied fantôme.)
-// - De face : le bonhomme entier et ses deux pieds, un trait de sol fin dessous.
+// - De face (ou de trois quarts) : le bonhomme entier et ses deux pieds, un trait de sol fin dessous.
 // - De dessus : les PIEDS et le trait des épaules, rien d'autre (ni tête, ni torse, ni bras, qui couvriraient les pieds). Le trait des
 //   épaules est ce qui fait lire « une largeur d'épaules » contre « un pied d'écart ».
 
 import { f1, footPts, joints } from '../animation/geometrie.js';
 import { cameraDe, figureSvg, makeProj } from '../animation/rendu.js';
+import { chronologieDeTechnique } from '../animation/techniques.js';
 import {
-  CAMERA_TROIS_QUARTS, FAMILLES, LEGENDE_DESSUS, LEGENDE_FACE, LEGENDE_TROIS_QUARTS, ligneBientot, MENTION_BRAS, MENTION_BRAS_OPPOSE, MENTION_PAS_COMPRIS, motDeLaFiche,
-  nombreDeFiches, POSES,
+  CAMERA_DE_FACE, CAMERA_TROIS_QUARTS, FAMILLES, imageDeFace, LEGENDE_DESSUS, LEGENDE_FACE, LEGENDE_TROIS_QUARTS, ligneBientot, MENTION_BRAS,
+  motDeLaFiche, nombreDeFiches, POSES,
 } from '../contenu/images.js';
-import { cadreEnBoucle } from './gestes.js';
+import { LIBELLE_DE_FACE, TECHNIQUES, VUE_DE_FACE } from '../contenu/techniques.js';
+import { cadreEnBoucle, cameraDesBatons, montreLEleve, poserLImage } from './gestes.js';
 import { creer, creerMenu } from './session.js';
 
 // Le cadrage de chaque vue dans la scène de 600 x 400 (centrée sur le bassin). De face : celui des images fixes de l'onglet Poomsae.
@@ -30,7 +37,6 @@ const CADRAGE_DESSUS = '190 95 220 220';
 
 // La caméra ne suit jamais le buste (follow: false) : les poses sont déjà de face, sauf Kyorugui Jounbi dont les pieds sont rangés sur
 // l'axe de la salle, que la vue de dessus doit garder droit.
-const MIROIR = cameraDe('miroir', false);
 const DESSUS = cameraDe('dessus', false);
 
 const pointsSvg = (P, pts) => pts.map((p) => { const q = P(p); return `${f1(q[0])},${f1(q[1])}`; }).join(' ');
@@ -56,12 +62,12 @@ export function sceneDessus(frame) {
   return `<g>${piedsSvg(pr.P, frame)}${epaules}</g>`;
 }
 
-/** Une vue : le dessin dans un cadre carré posé sur le tapis, et sa légende (puis, s'il y en a une, sa note) dessous. */
-function vue(nom, scene, cadrage, legende, note = null) {
+/** Une vue : un cadre carré posé sur le tapis, que `remplir` garnit, et sa légende (puis, s'il y en a une, sa note) dessous. */
+function vue(nom, legende, remplir, note = null) {
   const cadre = creer('span', 'img-cadre');
   cadre.setAttribute('role', 'img');
   cadre.setAttribute('aria-label', `${nom}, ${legende.toLowerCase()}`);
-  cadre.innerHTML = `<svg viewBox="${cadrage}" aria-hidden="true" focusable="false">${scene}</svg>`;
+  remplir(cadre);
   const legendeVue = creer('figcaption', '', legende);
   if (note !== null) legendeVue.append(creer('span', 'img-note', note));
   const figure = creer('figure', 'img-vue');
@@ -80,9 +86,12 @@ function carteDePosition(f) {
   const mot = motDeLaFiche(f);
   const frame = POSES[f.mot];
   const vues = creer('div', 'img-vues');
+  const dessin = (scene, cadrage) => `<svg viewBox="${cadrage}" aria-hidden="true" focusable="false">${scene}</svg>`;
+  const face = sceneDeFace(frame, f.troisQuarts ? CAMERA_TROIS_QUARTS : CAMERA_DE_FACE);
   vues.append(
-    vue(mot.fftda, sceneDeFace(frame, f.troisQuarts ? CAMERA_TROIS_QUARTS : MIROIR), CADRAGE_FACE, f.troisQuarts ? LEGENDE_TROIS_QUARTS : LEGENDE_FACE),
-    vue(mot.fftda, sceneDessus(frame), CADRAGE_DESSUS, LEGENDE_DESSUS, f.noteDessus),
+    // L'élève, et les bâtons à sa place (réglage « Bâtons », image absente).
+    vue(mot.fftda, f.troisQuarts ? LEGENDE_TROIS_QUARTS : LEGENDE_FACE, (c) => poserLImage(c, f.image, () => dessin(face, CADRAGE_FACE))),
+    vue(mot.fftda, LEGENDE_DESSUS, (c) => { c.innerHTML = dessin(sceneDessus(frame), CADRAGE_DESSUS); }, f.noteDessus),
   );
   const carte = carteNommee(mot);
   carte.append(vues);
@@ -90,13 +99,73 @@ function carteDePosition(f) {
   return carte;
 }
 
-// Une fiche de geste : le cadre en boucle du mouvement d'Il Jang, avec son « Rejouer ».
+// Un coup de pied en images fixes (T3). Les bâtons n'ont pas ces gestes : l'image reste avec le réglage « Bâtons » ; absente ou
+// illisible, son cadre s'en va, la légende et la phrase restent.
+function imageDeCoup(cadre, fichier) {
+  const image = Object.assign(creer('img'), { alt: '', decoding: 'async', width: 480, height: 480 });
+  image.addEventListener('error', () => cadre.remove());
+  image.src = fichier;
+  cadre.append(image);
+}
+
+function carteDeCoup(f) {
+  const mot = motDeLaFiche(f);
+  const vues = creer('div', 'img-vues');
+  vues.append(...f.images.map(({ fichier, legende }) => vue(mot.fftda, legende, (c) => imageDeCoup(c, fichier))));
+  const carte = carteNommee(mot);
+  carte.append(vues, creer('p', 'img-mention', f.phrase));
+  return carte;
+}
+
+// Les fiches de geste de l'écran et leur cadre ; celle qui joue. Avec l'élève à l'image, une seule bouge à la fois.
+const LECTEURS = new WeakMap();
+let enLecture = null;
+
+/**
+ * Fait jouer le geste d'une fiche depuis le début ; la fiche qui jouait redevient son image. `carte` : un .img-fiche de geste
+ * d'un menu ouvert, avec son « Rejouer » (pas un coup de pied en images fixes). Exportée : le tirage de la v24 l'appellera,
+ * sans toucher à gestes.js.
+ */
+export function jouerLaFiche(carte) {
+  if (enLecture !== carte && montreLEleve()) LECTEURS.get(enLecture)?.arreter();
+  enLecture = carte;
+  LECTEURS.get(carte).lancer();
+}
+
+// Une fiche de geste : un mouvement d'Il Jang, ou une technique hors poomsae. Si la technique a une vue de face, un bouton à
+// deux états la montre : le cadre est remplacé par le même geste, image et boucle, sous cette vue.
 function carteDeGeste(f) {
   const mot = motDeLaFiche(f);
   const carte = carteNommee(mot);
-  carte.append(cadreEnBoucle(f.geste, mot.fftda).tapis);
-  if (f.pasCompris) carte.append(creer('p', 'img-mention', MENTION_PAS_COMPRIS));
-  if (f.brasOppose) carte.append(creer('p', 'img-mention', MENTION_BRAS_OPPOSE));
+  const t = TECHNIQUES.find((x) => x.id === f.geste);
+  const chrono = t && chronologieDeTechnique(t.id); // sinon la chronologie d'Il Jang, celle de la leçon
+  const cadre = (v, image) => {
+    const montre = cadreEnBoucle(f.geste, mot.fftda, { chrono, camera: cameraDesBatons(v), image, aLaDemande: true, auToucher: () => jouerLaFiche(carte) });
+    LECTEURS.set(carte, montre);
+    return montre;
+  };
+  const vueDeLaFiche = f.vue ?? t.vue;
+  let montre = cadre(vueDeLaFiche, f.image);
+  carte.append(montre.tapis);
+  if (t?.deFace) {
+    const bouton = creer('button', 'bouton img-face', LIBELLE_DE_FACE);
+    bouton.type = 'button';
+    bouton.setAttribute('aria-pressed', 'false');
+    bouton.addEventListener('click', () => {
+      const deFace = bouton.getAttribute('aria-pressed') === 'false';
+      const jouait = montre.joue();
+      montre.arreter();
+      const suivant = cadre(deFace ? VUE_DE_FACE : vueDeLaFiche, deFace ? imageDeFace(f) : f.image);
+      montre.tapis.replaceWith(suivant.tapis);
+      montre = suivant;
+      bouton.setAttribute('aria-pressed', String(deFace));
+      if (jouait) jouerLaFiche(carte); // la nouvelle vue repart du début d'une boucle
+    });
+    carte.append(bouton);
+  }
+  if (t?.phraseDeFace) carte.append(creer('p', 'img-mention', t.phraseDeFace));
+  if (t?.phrase) carte.append(creer('p', 'img-mention', t.phrase));
+  if (f.mention) carte.append(creer('p', 'img-mention', f.mention));
   return carte;
 }
 
@@ -108,7 +177,7 @@ function famille(f) {
   menu.addEventListener('toggle', () => {
     menu.replaceChildren(resume);
     if (!menu.open) return;
-    menu.append(...f.fiches.map((x) => (x.geste === undefined ? carteDePosition(x) : carteDeGeste(x))));
+    menu.append(...f.fiches.map((x) => (x.images ? carteDeCoup(x) : x.geste === undefined ? carteDePosition(x) : carteDeGeste(x))));
     const bientot = ligneBientot(f);
     if (bientot !== null) menu.append(creer('p', 'img-bientot', bientot));
   });

@@ -35,15 +35,16 @@
 // 24/12/2026 : v20, la dictée debout (trois niveaux, claquement, écran allumé) ; un son trop lent n'arrête plus l'installation ; une version n'efface plus le cache de la suivante.
 // 24/12/2026 : données du personnage kihapp-corps-2 (pied, pantalon, ceinture et pouce neufs). Un numéro kihapp-corps-N ne se réutilise jamais, même après un retour arrière.
 // 24/12/2026 : v21, Il Jang corrigé (pied d'appui, talons, bras, mains, vue de côté aux 17 et 18), les mots coréens dits par une voix de synthèse (cache à part, kihapp-sons-1).
-const CACHE_NAME = 'kihapp-v21';
+// 25/12/2026 : v22, trois techniques de plus au Lexique en images, l'élève en dobok dans les images fixes (cache à part, kihapp-images-1), Bandal, Nelyeu et Mireu en deux images.
+const CACHE_NAME = 'kihapp-v22';
 
 // ---- DEBUT bloc pur ----
 // Pas d'accès à self ici : sw_test.js extrait ce bloc du texte de ce fichier et
 // l'exécute. Un service worker n'est pas importable, on teste donc le code réel.
 
 // La coquille : TOUS les fichiers de app/, écrits à la main, hors *_test.js, hors
-// sw.js, hors les sons .mp3 (leur cache, voir CACHE_SONS), hors les données du personnage
-// (FICHIERS_CORPS) et hors fichiers cachés. La liste des sons, audio/liste.json, y est :
+// sw.js, hors les sons .mp3 (leur cache, voir CACHE_SONS), hors les images de l'élève (CACHE_IMAGES),
+// hors les données du personnage (FICHIERS_CORPS) et hors fichiers cachés. La liste des sons, audio/liste.json, y est :
 // elle s'installe avec le code, ou la version ne s'installe pas.
 // sw_test.js compare cette liste au disque : un module oublié casse le test.
 const FICHIERS_COQUILLE = [
@@ -60,6 +61,7 @@ const FICHIERS_COQUILLE = [
   './animation/geometrie.js',
   './animation/poses.js',
   './animation/rendu.js',
+  './animation/techniques.js',
   './contenu/elements.js',
   './contenu/erreurs.js',
   './contenu/guides.js',
@@ -67,6 +69,7 @@ const FICHIERS_COQUILLE = [
   './contenu/parcours.js',
   './contenu/sources.js',
   './contenu/taegeuk_il_jang.js',
+  './contenu/techniques.js',
   './contenu/vocabulaire.js',
   './ecrans/accueil.js',
   './ecrans/defi_fin.js',
@@ -116,6 +119,7 @@ const FICHIERS_COQUILLE = [
   './personnage/camera.js',
   './personnage/paumes.js',
   './personnage/personnage.js',
+  './personnage/regle.js',
   './personnage/rendu_encre.js',
   './personnage/squelette.js',
   './icons/icon.svg',
@@ -145,12 +149,56 @@ function estUnFichierDuCorps(adresse, portee) {
 // (sw_test.js garde la table des empreintes publiées).
 const CACHE_SONS = 'kihapp-sons-1';
 
-// Les caches à effacer : dans chaque famille (version, corps, sons), les numéros STRICTEMENT plus petits que celui
+// Les images fixes de l'élève (v22), dans leur cache : comme les sons, une version neuve ne les retélécharge pas, leur
+// absence n'empêche rien (les bâtons les remplacent ; pour les coups de pied, la légende et la phrase restent), chacune est rangée seule, vérifiée à son empreinte, et une image
+// manquée se range à sa première demande. Une image qui change : nouveau numéro (kihapp-images-2) ET nouvelle empreinte
+// (sw_test.js les compare aux fichiers). Un numéro ne se réutilise jamais, même après un retour arrière.
+const CACHE_IMAGES = 'kihapp-images-1';
+const IMAGES = [
+  ['./images/coups/bandal-tchagui-1.webp', '624ae329d8b38daaf757132e9fc3ec92a94587d062a91bfb37c59b85a9bf6b0a'],
+  ['./images/coups/bandal-tchagui-2.webp', '9ed86a1325e35675d95608a8632783985442bc01c07fdb2eb803ce2b0dbec6c5'],
+  ['./images/coups/mireu-tchagui-1.webp', '3a3ed12f5a94c29532aa0595e5ec9bbf750559bd1d7aade097c78323ea830ef2'],
+  ['./images/coups/mireu-tchagui-2.webp', '3deb683cd5b2a391d7ba3ef52b3dc5b254234facea918d0d9fc801c4d453ddba'],
+  ['./images/coups/nelyeu-tchagui-1.webp', 'b0cdbd77763d4384edb26ea56e65b63af09a856ebd29e9b6e8207944ebd8eb4c'],
+  ['./images/coups/nelyeu-tchagui-2.webp', '2c925abdb42a686f17df023d0eb8c1506c947577807e575cd07b12d2b9233d3b'],
+  ['./images/gestes/ale-jileugui-face.webp', '96de57f7e70ccdf590e8e18f52f954c5f6b1fd0777491824615e8ea4f59bf619'],
+  ['./images/gestes/ale-jileugui.webp', '5d0d0ee576d5eb5c42be1e0fb6616069bd08fce63654945f1a592411dc3e02ee'],
+  ['./images/gestes/ap-tchagui.webp', '99641abf3bb991fccba8410d4955b46292397e9a4db0e0b6a750e7b498e7adb5'],
+  ['./images/gestes/eulgoul-jileugui.webp', '81d73adaad2ed52eb41436087308857f0168153a1b1383bc835aa68c9be4a8d5'],
+  ['./images/gestes/montong-an-maki-face.webp', '4e2297ed08aba38a5f40f959923e07cb30e1c8b0121c81149859956ba86f977c'],
+  ['./images/gestes/montong-an-maki.webp', '8166485d57bf5bb9a2cc8eff5c33985d68a459ff0f88adb99788c3bbb9eb8cc6'],
+  ['./images/gestes/montong-jileugui.webp', '3cc3039300d11378ca6e762272c07bb7172c6e0da20c796d63b8f0b6e12f86f4'],
+  ['./images/lecon/t1-01.webp', 'cfbd97e23d77d33cf0fc37efca5024b2998c2c0db8291c3fb440d2d3ce00acc4'],
+  ['./images/lecon/t1-02.webp', '2b8d7005eb4e5f257923db6a2de55f14762109e0ae2ba3b1147d55f8894e746d'],
+  ['./images/lecon/t1-03.webp', '0b24931eb3d30c397d0e60d86db6b36fc04081fac28b8ae71d2e05c156785dcd'],
+  ['./images/lecon/t1-04.webp', 'f2134d53fd8f4ade71b190b430c7846a061cf796f10df3e8116f9fd0f4d03c40'],
+  ['./images/lecon/t1-05.webp', '25767e70b60d33bea58b0c1a7d14a3c66d5c71a313df7c596ae862a489be66fe'],
+  ['./images/lecon/t1-06.webp', 'f293a18158e4a52841ab0912106492bb19de7560cc4e7e4f096c304aeb801385'],
+  ['./images/lecon/t1-07.webp', 'f38a5411771aabbc4d0af9b6b6d59fbe49d2287512ff3c68219972f9d8a5f74d'],
+  ['./images/lecon/t1-08.webp', '0c5043f4273923b678893637f4fba1cb03e2433c1580da80fd8968340179b663'],
+  ['./images/lecon/t1-09.webp', '89a745321a97bcae944c4c9acf11c77850f47ce617495e4db443483949d4a0a0'],
+  ['./images/lecon/t1-10.webp', 'd0427273e7cd198d34ab2ab0b34f33ae9113f179a6e463b944a73cd1cbb7f4e9'],
+  ['./images/lecon/t1-11.webp', '2090767bc753314ec2495a3daa8d3813bf54754f4a527e225eea59b7b34ad410'],
+  ['./images/lecon/t1-12.webp', '73726af6150d6fc441e91f19bfb64c29deaf5fe017f96d231ec7836608b2910e'],
+  ['./images/lecon/t1-13.webp', 'd8c41b5d311e5c4648722a2b595ea51510004509d16eac0df5ba88c6e1cb1b25'],
+  ['./images/lecon/t1-14.webp', '8018f046640cd5420c0454855f9af7b5da53b5e5940104f8338b5cab20a5bc37'],
+  ['./images/lecon/t1-15.webp', 'c0aab09d36761025907983ae61f274aa4b1876d3e47bc43a0e493c9bc8cd75a5'],
+  ['./images/lecon/t1-16.webp', 'a73cfca275446219b5f207cd64774a3c3c4d4ed2b984c958d7e3f3dcf6a1dcad'],
+  ['./images/lecon/t1-18.webp', '00d4ceeba3b10003cceb01348aca2c61d9fdcf1827bdd71171489fdcabfa1705'],
+  ['./images/positions/ap-koubi-seugui.webp', '75a3bcd7293b9eaec63a1fd3a855c77d2aa326f0d55c68c225f27006d65fe2e5'],
+  ['./images/positions/ap-seugui.webp', 'baeba28ab8adb64fc0bd00e1cd1e202a64e029d84ac8d19f680ce004851e6428'],
+  ['./images/positions/jounbi-seugui.webp', 'b2d2b781c9ae7f901bc40ee40fe4c11fa1f77f224c7baeeeed79f34586f0e4c4'],
+  ['./images/positions/kyorugui-jounbi-seugui.webp', '321e6240f6dca508c3617919c9a67f1fc5a064a2ad4cdc82e7807c842faeb74f'],
+  ['./images/positions/naranhi-seugui.webp', '781ff041e125ee99adba4c24e5def716c8cc948197f7b748c0d546989b474858'],
+  ['./images/positions/tchaliot-seugui.webp', '914d768f72a92431635547e2cc3e7dd39bb229b34f3028b630675134b3a1389f'],
+].map(([chemin, empreinte]) => ({ chemin, empreinte }));
+
+// Les caches à effacer : dans chaque famille (version, corps, sons, images), les numéros STRICTEMENT plus petits que celui
 // gardé (comparés en nombres : v9 est avant v10). Un numéro plus grand est une version en train de s'installer :
 // l'effacer la laisserait vide, et l'app ne s'ouvrirait plus hors ligne. Une famille sans cache gardé, un nom de Stovo
 // (stovo-app-v63), un nom mal formé (kihapp-v2-old) ou celui d'un autre outil restent intacts.
 function familleEtNumero(nom) {
-  const trouve = /^(kihapp-(?:v|corps-|sons-))(\d+)$/.exec(nom);
+  const trouve = /^(kihapp-(?:v|corps-|sons-|images-))(\d+)$/.exec(nom);
   return trouve ? { famille: trouve[1], numero: Number(trouve[2]) } : null;
 }
 
@@ -193,7 +241,7 @@ function sousLaPortee(adresse, portee) {
 // et le cache d'abord les figerait.
 const requeteNeuve = (chemin) => new Request(chemin, { cache: 'reload' });
 
-// Les téléchargements facultatifs (le son, le personnage) ne bloquent jamais l'installation : un serveur muet est abandonné au
+// Les téléchargements facultatifs (le son, le personnage, les images) ne bloquent jamais l'installation : un serveur muet est abandonné au
 // bout du même délai. cache.add n'a pas de délai, d'où le fetch écrit ici, qui lit le corps en entier avant de le rendre : le
 // délai le couvre, et un fichier coupé à moitié n'est jamais rangé.
 const DELAI_TELECHARGEMENT_MS = 20000;
@@ -218,33 +266,34 @@ async function garderSiIntact(reponse, empreinte) {
   return hexa === empreinte ? new Response(octets, reponse) : null;
 }
 
-// Les sons absents du téléphone, six à la fois, avec un seul délai pour l'ensemble. Chacun est rangé seul : un échec
-// (réseau, contenu faux, place) ne fait perdre que lui, et il se rangera à sa première écoute. Rien ne bloque la version.
-const SONS_A_LA_FOIS = 6;
+// Les fichiers d'une liste (les sons, les images) absents du téléphone, six à la fois, avec un seul délai pour l'ensemble.
+// Chacun est rangé seul : un échec (réseau, contenu faux, place) ne fait perdre que lui, et il se rangera à sa première
+// demande. Rien ne bloque la version.
+const FICHIERS_A_LA_FOIS = 6;
 
-async function precacherLeSon(cacheDeLaVersion) {
+async function precacherUnParUn(nomDuCache, listeAttendue) {
   const abandon = new AbortController();
   const minuterie = setTimeout(() => abandon.abort(), DELAI_TELECHARGEMENT_MS);
   try {
-    const cache = await caches.open(CACHE_SONS);
+    const cache = await caches.open(nomDuCache);
     const aPrendre = [];
-    for (const son of await lireLesSons(cacheDeLaVersion)) {
-      if (!(await cache.match(son.chemin))) aPrendre.push(son);
+    for (const fichier of await listeAttendue) {
+      if (!(await cache.match(fichier.chemin))) aPrendre.push(fichier);
     }
     const prendre = async () => {
       while (aPrendre.length && !abandon.signal.aborted) {
-        const son = aPrendre.shift();
+        const { chemin, empreinte } = aPrendre.shift();
         try {
-          const intact = await garderSiIntact(await telecharger(son.chemin, abandon.signal), son.empreinte);
-          if (intact) await cache.put(son.chemin, intact);
+          const intact = await garderSiIntact(await telecharger(chemin, abandon.signal), empreinte);
+          if (intact) await cache.put(chemin, intact);
         } catch (_e) {
-          // ce son-là manque pour l'instant
+          // ce fichier-là manque pour l'instant
         }
       }
     };
-    await Promise.all(Array.from({ length: SONS_A_LA_FOIS }, prendre));
+    await Promise.all(Array.from({ length: FICHIERS_A_LA_FOIS }, prendre));
   } catch (_e) {
-    // pas de stockage : les sons viendront du réseau
+    // pas de stockage : ils viendront du réseau
   } finally {
     clearTimeout(minuterie);
   }
@@ -278,15 +327,15 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await cache.addAll(FICHIERS_COQUILLE.map(requeteNeuve));
-    // En parallèle : deux serveurs muets coûtent 20 secondes, pas 40.
-    await Promise.all([precacherLeSon(cache), precacherLeCorps()]);
+    // En parallèle : des serveurs muets coûtent 20 secondes en tout, pas 60.
+    await Promise.all([precacherUnParUn(CACHE_SONS, lireLesSons(cache)), precacherLeCorps(), precacherUnParUn(CACHE_IMAGES, IMAGES)]);
   })());
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const noms = await caches.keys();
-    await Promise.all(cachesAEffacer(noms, [CACHE_NAME, CACHE_CORPS, CACHE_SONS]).map((nom) => caches.delete(nom)));
+    await Promise.all(cachesAEffacer(noms, [CACHE_NAME, CACHE_CORPS, CACHE_SONS, CACHE_IMAGES]).map((nom) => caches.delete(nom)));
     // Sans risque : l'activation n'arrive jamais toute seule (pas de skipWaiting
     // automatique), seulement au prochain lancement à froid ou après le toucher de
     // l'élève sur le bandeau, et app.js recharge alors la page lui-même.
@@ -312,26 +361,38 @@ async function sonDemande(adresse) {
   return sons.find((son) => new URL(son.chemin, portee).href === adresse);
 }
 
-// Un son : dans son cache, sinon au réseau, vérifié puis rangé. Contenu différent de la liste : 502 et rien de rangé.
-// Téléphone plein : le son est rendu quand même.
-async function repondreSon(requete, son) {
-  const cache = await caches.open(CACHE_SONS);
+// Une image attendue en leçon : un serveur qui ne répond pas laisserait son cadre vide. La demande est abandonnée, elle
+// échoue, et les bâtons prennent le relais. Le son garde l'attente du navigateur.
+const DELAI_IMAGE_MS = 4000;
+
+// Un son ou une image : dans son cache, sinon au réseau, vérifié puis rangé. Contenu différent de la liste : 502 et rien
+// de rangé. Téléphone plein : le fichier est rendu quand même. `delai` (ms) couvre la réponse et son corps ; sans lui, rien.
+async function repondreVerifie(requete, nomDuCache, empreinte, delai) {
+  const cache = await caches.open(nomDuCache);
   const rangee = await cache.match(requete);
   if (rangee) return rangee;
-  const reponse = await fetch(requeteNeuve(requete.url));
-  if (!reponse.ok) return reponse;
-  const intact = await garderSiIntact(reponse, son.empreinte);
-  if (!intact) return new Response('Son différent de la liste', { status: 502 });
-  await cache.put(requete, intact.clone()).catch(() => {});
-  return intact;
+  const abandon = new AbortController();
+  const minuterie = delai && setTimeout(() => abandon.abort(), delai);
+  try {
+    const reponse = await fetch(requeteNeuve(requete.url), { signal: abandon.signal });
+    if (!reponse.ok) return reponse;
+    const intact = await garderSiIntact(reponse, empreinte);
+    if (!intact) return new Response('Fichier différent de la liste', { status: 502 });
+    await cache.put(requete, intact.clone()).catch(() => {});
+    return intact;
+  } finally {
+    clearTimeout(minuterie);
+  }
 }
 
 // Cache d'abord, dans le cache de CETTE version seulement (caches.match chercherait
 // dans les caches de Stovo aussi). Une navigation hors ligne retombe sur index.html.
 async function repondre(requete) {
   if (estUnFichierDuCorps(requete.url, self.registration.scope)) return repondreCorps(requete);
+  const image = IMAGES.find((i) => new URL(i.chemin, self.registration.scope).href === requete.url);
+  if (image) return repondreVerifie(requete, CACHE_IMAGES, image.empreinte, DELAI_IMAGE_MS);
   const son = await sonDemande(requete.url);
-  if (son) return repondreSon(requete, son);
+  if (son) return repondreVerifie(requete, CACHE_SONS, son.empreinte);
   const cache = await caches.open(CACHE_NAME);
   const navigation = requete.mode === 'navigate';
   const rangee = await cache.match(requete);

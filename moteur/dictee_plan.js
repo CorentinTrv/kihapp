@@ -73,7 +73,8 @@ export function planDictee(poomsae, options = {}, vocabulaire = VOCABULAIRE) {
     }
     if (m.avant) plan.push(evenement(t, elementDe(vocabulaire, m.avant), m.id, kihap));
     const tTechnique = m.avant ? t + intervalle / 2 : t;
-    plan.push(evenement(tTechnique, elementDe(vocabulaire, m.technique), m.id, kihap));
+    const dit = evenement(tTechnique, elementDe(vocabulaire, m.technique), m.id, kihap);
+    plan.push(m.nom ? { ...dit, texte: m.nom } : dit); // les 7 et 9 : « Montong An Maki »
   });
 
   const tApres = tPremier + (poomsae.mouvements.length - 1) * intervalle + intervalle;
