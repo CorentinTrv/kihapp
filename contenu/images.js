@@ -208,11 +208,13 @@ export const FAMILLES = [
     singulier: 'coup de pied',
     bientot: [],
     fiches: [
-      ficheGeste('ap-tchagui', 't1-14', { mention: MENTION_APRES_LE_PIED, vue: { off: 90, el: 5 } }),
+      // La boucle part 0,32 s plus tard à l'écran (0,16 s de chronologie) : le bras gauche de la fin du 13 n'est plus au-dessus
+      // du front, le poing est devant la bouche, et le pied droit, encore à 1 cm du sol, part aussitôt.
+      { ...ficheGeste('ap-tchagui', 't1-14', { mention: MENTION_APRES_LE_PIED, vue: { off: 90, el: 5 } }), depart: 0.16 },
       ficheCoup('bandal-tchagui', ['Le genou est monté, de dos', 'La frappe, de dos'],
-        "Ici, on touche avec le bol du pied, l'avant de la plante. On peut aussi toucher avec le dessus du pied."),
+        "Ici, on touche avec le bol du pied, l'avant de la plante. On peut aussi toucher avec le dessus du pied. Le pied d'appui tourne de 45°."),
       ficheCoup('nelyeu-tchagui', ['En haut, avant de descendre', 'La frappe, en descendant'],
-        'Le genou monte plié et la jambe se tend vers le haut. Puis elle redescend, tendue, de haut en bas.'),
+        'Le genou monte plié et la jambe se tend vers le haut. Puis elle redescend, tendue, de haut en bas. On touche avec le talon ou le dessous du pied.'),
       ficheCoup('mireu-tchagui', ['Le genou est monté', 'La poussée'],
         'Pousse avec tout le dessous du pied. Ici, on vise le haut du ventre. On peut aussi pousser à la poitrine.'),
     ],

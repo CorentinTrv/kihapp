@@ -37,7 +37,7 @@ import { noterReponse } from '../moteur/exercices.js';
 import { fusionnerLecon } from '../moteur/fusion_lecon.js';
 import { arreterLeMot, boutonEcouter, SONS_DISPONIBLES } from './ecouter.js';
 import { tropTotPourSuivant } from './examen_blanc.js';
-import { blocNom, boutonImage, boutonNom, boutonOrdre, cadreEnBoucle, imageDuGeste, nomDuMouvement } from './gestes.js';
+import { blocNom, boutonImage, boutonNom, boutonOrdre, cadreEnBoucle, imageDuGeste, nomDuMouvement, preparerLEleve } from './gestes.js';
 import { svgTi } from './ti.js';
 import { creer, enregistrer, estNouveauDansLaLecon, etatCourant, leconCourante, quitterLecon, terminerLecon } from './session.js';
 
@@ -46,7 +46,7 @@ const CONSIGNES = {
   V1: 'Que veut dire ce mot ?',
   V2: 'Comment dit-on en coréen ?',
   G1: 'Quel est ce geste ?',
-  G4: 'Quelle image montre ce geste ?',
+  G4: 'Quelle image montre ce geste\u00a0?', // espace insécable : le « ? » ne passe pas seul à la ligne
   G2: 'Après ce geste, lequel ?',
   G3: "Remets ces gestes dans l'ordre",
   O1: 'Dis ce que ça veut dire, à voix haute',
@@ -71,6 +71,14 @@ const TAILLE_TI = 72;
 const MARGE_FAUTE = 8; // px entre les réponses à revoir et le bandeau (ou le haut de l'écran)
 const GARDE_ECOUTE_MS = 400; // un double toucher sur une réponse ne doit pas faire parler
 
+// L'heure du doigt, pas celle du traitement : un écran qui gèle (le premier dessin de l'élève en 3D) traite le second
+// toucher d'un double toucher bien après, sa garde doit quand même le voir arriver trop tôt. Un timeStamp en avance ou
+// vieux de plus de 5 s ne vient pas de la même horloge : on prend l'heure courante, sinon plus rien ne répondrait.
+const heureDe = ({ timeStamp }) => {
+  const maintenant = performance.now();
+  return timeStamp <= maintenant && maintenant - timeStamp < 5000 ? timeStamp : maintenant;
+};
+
 const hangeulDe = (id) => VOCABULAIRE.find((e) => e.id === id).hangeul;
 const estGeste = (exercice) => exercice.type.startsWith('G');
 const estOral = (exercice) => exercice.type.startsWith('O');
@@ -89,7 +97,7 @@ function ecouteDuMot(exercice) {
 // La capture passe avant le bouton : arrêté ici, le toucher trop tôt ne l'atteint pas.
 function taireTropTot(zone) {
   zone.addEventListener('click', (evenement) => {
-    if (depuis !== null && performance.now() - depuis < GARDE_ECOUTE_MS) evenement.stopPropagation();
+    if (depuis !== null && heureDe(evenement) - depuis < GARDE_ECOUTE_MS) evenement.stopPropagation();
   }, true);
 }
 
@@ -184,10 +192,10 @@ function corriger(racine, lecon, exercice) {
 }
 
 // `choix` : l'index touché (ou la suite d'un G3), ou la note d'un oral (2, 1, 0).
-function toucher(racine, choix) {
+function toucher(racine, choix, evenement) {
   const lecon = leconCourante();
   const exercice = lecon?.exercices[index];
-  if (!exercice || exercice.repondu || tropTotPourSuivant(depuis, performance.now())) return;
+  if (!exercice || exercice.repondu || tropTotPourSuivant(depuis, heureDe(evenement))) return;
   for (const b of tousLesBoutons(racine)) b.disabled = true;
   const avantReponse = lecon.etat;
   noterReponse(lecon, index, choix);
@@ -219,16 +227,16 @@ function dessinerOrdre(racine) {
 }
 
 // Toucher une tuile la range ; toucher une tuile rangée la remet dans la réserve (tant que la réponse n'est pas vérifiée).
-function deplacerImage(racine, i) {
+function deplacerImage(racine, i, evenement) {
   const exercice = leconCourante()?.exercices[index];
-  if (!exercice || exercice.repondu || tropTotPourSuivant(depuis, performance.now())) return;
+  if (!exercice || exercice.repondu || tropTotPourSuivant(depuis, heureDe(evenement))) return;
   rangees = rangees.includes(i) ? rangees.filter((x) => x !== i) : [...rangees, i];
   dessinerOrdre(racine);
   imagesOrdre[i].focus(); // la tuile a changé de place dans la page : le clavier ne la perd pas
 }
 
 function brancherChoix(racine, boutons) {
-  boutons.forEach((b, i) => b.addEventListener('click', () => toucher(racine, i)));
+  boutons.forEach((b, i) => b.addEventListener('click', (evenement) => toucher(racine, i, evenement)));
   return boutons;
 }
 
@@ -266,7 +274,7 @@ function afficherOrdre(racine, exercice) {
   rangees = exercice.repondu ? [...exercice.choisi] : [];
   imagesOrdre = exercice.choix.map((id, i) => {
     const b = boutonOrdre(id);
-    b.addEventListener('click', () => deplacerImage(racine, i));
+    b.addEventListener('click', (evenement) => deplacerImage(racine, i, evenement));
     return b;
   });
   racine.querySelector('#lecon-choix').className = 'choix choix-ordre';
@@ -300,7 +308,7 @@ function montrerNotes(racine, exercice) {
   const notes = NOTES.map(({ note, texte }) => {
     const b = creer('button', 'reponse reponse-note', texte);
     b.type = 'button';
-    b.addEventListener('click', () => toucher(racine, note));
+    b.addEventListener('click', (evenement) => toucher(racine, note, evenement));
     if (exercice.repondu) {
       b.disabled = true;
       b.setAttribute('aria-pressed', String(exercice.note === note));
@@ -321,7 +329,7 @@ function montrerNotes(racine, exercice) {
   }
   const suite = creer('button', 'bouton principal', 'Continuer');
   suite.type = 'button';
-  suite.addEventListener('click', () => continuer(racine));
+  suite.addEventListener('click', (evenement) => continuer(racine, evenement));
   choix.append(suite);
   suite.focus({ preventScroll: true });
 }
@@ -335,8 +343,8 @@ function afficherOral(racine, exercice) {
   }
   const voir = creer('button', 'bouton principal', 'Voir la réponse');
   voir.type = 'button';
-  voir.addEventListener('click', () => {
-    if (!tropTotPourSuivant(depuis, performance.now())) montrerNotes(racine, exercice); // sinon : un double toucher
+  voir.addEventListener('click', (evenement) => {
+    if (!tropTotPourSuivant(depuis, heureDe(evenement))) montrerNotes(racine, exercice); // sinon : un double toucher
   });
   racine.querySelector('#lecon-choix').replaceChildren(voir);
   depuis = performance.now();
@@ -400,10 +408,10 @@ function avancer(racine, lecon) {
   location.hash = '#fin';
 }
 
-function continuer(racine) {
+function continuer(racine, evenement) {
   const lecon = leconCourante();
   // Double toucher : sur « Continuer » (plus rien à passer), ou sur une réponse dont la correction vient de s'afficher.
-  if (!lecon || !lecon.exercices[index].repondu || tropTotPourSuivant(depuis, performance.now())) return;
+  if (!lecon || !lecon.exercices[index].repondu || tropTotPourSuivant(depuis, heureDe(evenement))) return;
   avancer(racine, lecon);
   window.scrollTo(0, 0); // après la dernière correction aussi : l'écran de fin s'ouvre en haut
 }
@@ -417,9 +425,9 @@ function brancher(racine) {
     const exercice = leconCourante()?.exercices[index]; // absent : leçon quittée ou finie
     if (exercice?.repondu && racine.querySelector('#lecon-ecoute .ecouter-erreur:not(:empty)')) montrerLesReponses(racine, exercice);
   }).observe(racine.querySelector('#lecon-correction'), { box: 'border-box' });
-  racine.querySelector('#lecon-continuer').addEventListener('click', () => continuer(racine));
+  racine.querySelector('#lecon-continuer').addEventListener('click', (evenement) => continuer(racine, evenement));
   taireTropTot(racine.querySelector('#lecon-ecoute'));
-  racine.querySelector('#lecon-verifier').addEventListener('click', () => toucher(racine, [...rangees]));
+  racine.querySelector('#lecon-verifier').addEventListener('click', (evenement) => toucher(racine, [...rangees], evenement));
   racine.querySelector('#lecon-quitter').addEventListener('click', () => {
     arreterBoucle();
     quitterLecon();
@@ -440,6 +448,8 @@ export function afficherLecon(racine) {
     index = 0;
     window.scrollTo(0, 0); // l'écran d'avant a pu laisser la page défilée, la consigne serait hors de l'écran
   }
+  // La 3D d'un « Quel est ce geste ? » se prépare dès le premier écran de la leçon, pour ne pas faire attendre.
+  if (lecon.exercices.some((e) => e.type === 'G1')) preparerLEleve();
   afficherExercice(racine, lecon);
   if (neuve) depuis = performance.now(); // ouverte d'un toucher (rond, « Réviser ») : le double n'atteint pas la première question
 }

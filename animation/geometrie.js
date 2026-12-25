@@ -85,8 +85,18 @@ export function auBuste([x, y, z], deg) {
   return [x * c + z * s, y, z * c - x * s];
 }
 
+// Le bassin qui accompagne le buste (f.bassin, chronologie.js, prep.bassin), en degrés, dans le sens de f.buste. Rend la même image
+// lue depuis ce bassin tourné : hanches et genoux le suivent, épaules, poings et tête restent où ils sont dans la salle. f.th, le
+// cap du corps, ne bouge pas : c'est lui que suivent les caméras. Sans lui, l'image est rendue telle quelle.
+export function depuisLeBassin(f) {
+  const b = f.bassin;
+  if (!b) return f;
+  return { ...f, bassin: 0, th: f.th + b, buste: (f.buste || 0) - b, dAxe: (f.dAxe || 0) - b, LH: auBuste(f.LH, -b), RH: auBuste(f.RH, -b) };
+}
+
 // Les articulations en 3D, dans la salle.
-export function joints(f) {
+export function joints(image) {
+  const f = depuisLeBassin(image);
   const th = f.th * D, fw = [Math.sin(th), 0, Math.cos(th)], rt = [Math.cos(th), 0, -Math.sin(th)], up = [0, 1, 0];
   const pel = [f.pel.x, f.pel.h, f.pel.z];
   const W = (l) => add(add(add(pel, mul(rt, l[0])), mul(up, l[1])), mul(fw, l[2]));

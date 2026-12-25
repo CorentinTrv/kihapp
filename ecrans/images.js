@@ -3,8 +3,8 @@
 // en titre, la définition (fr) dessous, puis
 // - pour une position : deux vues carrées côte à côte, l'image de l'élève (« De face » ou « De trois quarts ») et, de dessus,
 //   les pieds en bâtons, immobiles ;
-// - pour un geste : l'image fixe de l'élève, et son « Rejouer » qui fait bouger les bâtons sous la même vue (ecrans/gestes.js,
-//   cadreEnBoucle), une seule fiche à la fois ; un mouvement d'Il Jang ou une technique hors poomsae (animation/techniques.js),
+// - pour un geste : l'image fixe de l'élève, et son « Rejouer » qui le fait bouger sous la même vue (ecrans/gestes.js,
+//   cadreEnBoucle : l'élève en 3D, ou les bâtons), une seule fiche à la fois ; un mouvement d'Il Jang ou une technique hors poomsae (animation/techniques.js),
 //   parfois avec un bouton « De face » ;
 // - pour un coup de pied que le moteur n'anime pas (T3) : deux images fixes légendées, puis une phrase.
 // Avec le réglage « Bâtons » (v22, P1), les images laissent la place aux dessins en bâtons et les boucles partent seules.
@@ -14,20 +14,20 @@
 //
 // Les bâtons des positions : le bonhomme est celui de l'onglet Poomsae (animation/rendu.js : makeProj, figureSvg), mais la scène n'est pas celle de
 // renderScene, qui dessine aussi les barres du dojang et la flèche du regard : ici ni barres, ni flèche, ni fantôme, ni libellés.
-// (Les gestes animés, eux, passent par renderScene via cadreEnBoucle, comme en leçon : le CSS masque seulement le pied fantôme.)
+// (Les gestes animés, eux, passent par cadreEnBoucle, comme en leçon ; en bâtons, le CSS masque seulement le pied fantôme.)
 // - De face (ou de trois quarts) : le bonhomme entier et ses deux pieds, un trait de sol fin dessous.
 // - De dessus : les PIEDS et le trait des épaules, rien d'autre (ni tête, ni torse, ni bras, qui couvriraient les pieds). Le trait des
 //   épaules est ce qui fait lire « une largeur d'épaules » contre « un pied d'écart ».
 
 import { f1, footPts, joints } from '../animation/geometrie.js';
 import { cameraDe, figureSvg, makeProj } from '../animation/rendu.js';
-import { chronologieDeTechnique } from '../animation/techniques.js';
+import { chronologieDeTechnique, techniqueEnPoomsae } from '../animation/techniques.js';
 import {
   CAMERA_DE_FACE, CAMERA_TROIS_QUARTS, FAMILLES, imageDeFace, LEGENDE_DESSUS, LEGENDE_FACE, LEGENDE_TROIS_QUARTS, ligneBientot, MENTION_BRAS,
   motDeLaFiche, nombreDeFiches, POSES,
 } from '../contenu/images.js';
 import { LIBELLE_DE_FACE, TECHNIQUES, VUE_DE_FACE } from '../contenu/techniques.js';
-import { cadreEnBoucle, cameraDesBatons, montreLEleve, poserLImage } from './gestes.js';
+import { cadreEnBoucle, montreLEleve, poserLImage } from './gestes.js';
 import { creer, creerMenu } from './session.js';
 
 // Le cadrage de chaque vue dans la scène de 600 x 400 (centrée sur le bassin). De face : celui des images fixes de l'onglet Poomsae.
@@ -100,10 +100,10 @@ function carteDePosition(f) {
 }
 
 // Un coup de pied en images fixes (T3). Les bâtons n'ont pas ces gestes : l'image reste avec le réglage « Bâtons » ; absente ou
-// illisible, son cadre s'en va, la légende et la phrase restent.
+// illisible, sa vue s'en va, cadre et légende ensemble (une légende seule ne dit rien), la phrase reste.
 function imageDeCoup(cadre, fichier) {
   const image = Object.assign(creer('img'), { alt: '', decoding: 'async', width: 480, height: 480 });
-  image.addEventListener('error', () => cadre.remove());
+  image.addEventListener('error', () => cadre.closest('figure').remove());
   image.src = fichier;
   cadre.append(image);
 }
@@ -139,8 +139,9 @@ function carteDeGeste(f) {
   const carte = carteNommee(mot);
   const t = TECHNIQUES.find((x) => x.id === f.geste);
   const chrono = t && chronologieDeTechnique(t.id); // sinon la chronologie d'Il Jang, celle de la leçon
+  const source = t && techniqueEnPoomsae(t.id); // et ses paumes
   const cadre = (v, image) => {
-    const montre = cadreEnBoucle(f.geste, mot.fftda, { chrono, camera: cameraDesBatons(v), image, aLaDemande: true, auToucher: () => jouerLaFiche(carte) });
+    const montre = cadreEnBoucle(f.geste, mot.fftda, { chrono, source, vue: v, image, depart: f.depart, aLaDemande: true, auToucher: () => jouerLaFiche(carte) });
     LECTEURS.set(carte, montre);
     return montre;
   };

@@ -125,6 +125,16 @@ function deroulement(m, t, depart, pose) {
   return { i, orteils: lerp(Math.min(i, 0.95), 0.3 * i, smooth(clamp(s / 0.35, 0, 1))) };
 }
 
+// `trajet.bassin` : { hausse, retard, haut }. Au pas en position longue (le 18), le corps monte en passant sur la jambe d'appui, et le
+// bassin arrive après le pied (Kukkiwon, 13:59 à 14:01, vu de côté : la tête monte de 7 cm, la hanche n'est qu'à 28 cm devant la
+// cheville d'appui quand l'autre pied est déjà à 70). Resté à 0,70 m, il couchait le tibia d'appui à 58 degrés, pied à plat. En mètres, en
+// cloche : nuls quand le pied part et à la fin de la frappe, au plus fort à `haut`, en part de ce temps-là.
+function bassinDuPas(m, t, pel, th) {
+  const { hausse, retard, haut } = m.trajet.bassin, depart = m.tm0 + m.trajet.dep * (m.tB - m.tm0), s = clamp((t - depart) / (m.tm1 - depart), 0, 1);
+  const k = s < haut ? smooth(s / haut) : 1 - smooth((s - haut) / (1 - haut));
+  return { x: pel.x - retard * k * Math.sin(th * D), z: pel.z - retard * k * Math.cos(th * D), h: pel.h + hausse * k };
+}
+
 // Le pied d'appui pivote sur sa plante (Kukkiwon, 9:03 : le talon se lève et tourne, la plante est l'axe). Mesuré sur le
 // maillage du personnage : de la cheville à la tête des métatarses, puis de la cheville au bout du talon, en mètres.
 export const PLANTE = 0.147;
@@ -261,7 +271,7 @@ function piedsEtBassinDuCoup(m, A, B, t) {
 export function frameAt(chrono, t) {
   const s = segAt(chrono, t), m = s.m, A = s.from, B = s.to;
   const lt = clamp((t - s.t0) / (s.t1 - s.t0), 0, 1);
-  let u = 0, pied = 0, tour = 0, appui = 0, roule = null, LH = A.LH, RH = A.RH, gaze = A.gaze, cam = A.th, buste = A.buste || 0;
+  let u = 0, pied = 0, tour = 0, appui = 0, roule = null, bassin, LH = A.LH, RH = A.RH, gaze = A.gaze, cam = A.th, buste = A.buste || 0;
   if (m) {
     const mu = smooth(clamp((t - m.tm0) / (m.tm1 - m.tm0), 0, 1));
     ({ pied, tour, appui, roule } = avancement(m, t, mu));
@@ -271,6 +281,7 @@ export function frameAt(chrono, t) {
     if (s.ph === 'B') {
       u = mu; const k = smooth(lt), bp = m.prep.buste || 0;
       gaze = lerp(A.gaze, B.gaze, k);
+      if (m.prep.bassin) bassin = m.prep.bassin * k;
       buste = m.kick ? lerp(lerp(buste, 0, smooth(clamp(lt / Q_ARME, 0, 1))), bp, versLePoing(lt)) : lerp(buste, bp, k);
       LH = lerp3(A.LH, m.prep.LH, k); RH = lerp3(A.RH, m.prep.RH, k);
       const detour = m.arc?.prep, b = Math.sin(Math.PI * k);
@@ -283,6 +294,8 @@ export function frameAt(chrono, t) {
       // Le buste est lié à l'avancement du poing, en avance sur lui : à un même endroit de son trajet, les épaules ont
       // toujours le même angle, quelle que soit la courbe de la frappe (sinon le bras tendu n'atteint pas sa cible).
       buste = lerp(m.prep.buste || 0, B.buste || 0, 1 - Math.pow(1 - k, 0.8));
+      // prep.bassin : à l'armé, le bassin a suivi le buste de tant de degrés. Il revient droit un peu avant les épaules (déduit).
+      if (m.prep.bassin) bassin = m.prep.bassin * (1 - smooth(lt));
       // `courbe` : une main qui suit sa propre courbe (la paume du coup de poing, voir essai-3d/paumes.js).
       LH = lerp3(m.prep.LH, B.LH, m.courbe?.LH ? m.courbe.LH(lt) : k); RH = lerp3(m.prep.RH, B.RH, m.courbe?.RH ? m.courbe.RH(lt) : k);
       if (m.arc) { if (m.arc.LH) LH = add(LH, mul(m.arc.LH, b)); if (m.arc.RH) RH = add(RH, mul(m.arc.RH, b)); }
@@ -314,7 +327,8 @@ export function frameAt(chrono, t) {
     th = lerp(A.th, B.th, tour);
     // Le bassin reste entre les deux pieds, comme aux tenues : ils ne suivent plus `u`, et la jambe trop longue le tirait d'un coup.
     if (surPlante) pel = { ...pelv({ ...feet, th, shift: lerp(A.shift, B.shift, u) }), h: pel.h };
-    if (s.ph === 'B' || s.ph === 'C') aPortee(feet, pel, th, A, B, m.miroir);
+    if (m?.trajet?.bassin && s.ph !== 'H') pel = bassinDuPas(m, t, pel, th);
+    if (s.ph === 'B' || s.ph === 'C') aPortee(feet, pel, th + (bassin || 0), A, B, m.miroir);
     // Après le bassin, qui ne bouge donc pas : seule la jambe qui part change.
     if (roule?.i) feet[m.foot] = surLesOrteils(feet[m.foot], roule);
   }
@@ -339,5 +353,5 @@ export function frameAt(chrono, t) {
   // film. Sans lui, le coude partait devant le premier, vingt centimètres plus haut que le poing.
   if (m?.arc?.coudeBas && s.ph === 'C') coudeBas = { [m.cote === 'gauche' ? 'L' : 'R']: m.arc.coudeBas * Math.sin(Math.PI * smooth(clamp(lt / 0.8, 0, 1))) };
   const ghost = (m && m.foot && s.ph === 'B') ? { k: m.foot, x: B[m.foot].x, z: B[m.foot].z, a: B[m.foot].a } : null;
-  return { s, m, lt, feet, pel, th, buste, dAxe, coudeBas, epauleEnAvant, gaze, LH, RH, cam, ghost };
+  return { s, m, lt, feet, pel, th, bassin, buste, dAxe, coudeBas, epauleEnAvant, gaze, LH, RH, cam, ghost };
 }

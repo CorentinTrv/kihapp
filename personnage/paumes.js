@@ -33,6 +33,14 @@ export const PAUMES = [
   g(P.mir(P.EULGOUL_DESSUS_R), [0.1, -0.95, -0.3], 'WTF', 'bras du dessus, paume vers le bas'),
   g(P.EULGOUL_L, [0, 0.15, 1], 'K', "bord extérieur vers le haut, paume vers l'avant"),
   g(P.POITRINE_L, [1, 0, -0.2], 'ouvert', 'poings devant la poitrine, paumes face à face : illisible sur la vidéo, gardée'),
+  // Tchaliot : « Les poings sont fermés (non serrés) avec un léger contact entre les pouces et les cuisses » (fiche FFTDA de Taegueug Il
+  // Jang, ligne « Tchaliot Seugui Kyongnye » ; vu sur les films Pyeongwon 55,3 s et Taegeuk 3 à 74,1 s ; faits établis, C10).
+  g(P.COTE_L, [1, 0, 0], 'FFTDA', 'garde à vous, poing fermé au bord de la cuisse, paume vers la cuisse'),
+  // La garde : deux poings à des endroits différents, donc deux lignes. Les paumes de ses images fixes, celles des poings devant la poitrine.
+  g(P.GARDE_L, [1, 0, -0.2], 'ouvert', 'poing avant de la garde, paumes face à face : aucune source, à valider par le professeur'),
+  g(P.mir(P.GARDE_R), [1, 0, -0.2], 'ouvert', 'poing arrière de la garde, paumes face à face : aucune source, à valider par le professeur'),
+  g(P.GARDE_TCHAGUI_APPUI_L, [1, 0, -0.2], 'ouvert', 'la garde des 14 et 16, poing du côté de la jambe d\'appui : la même paume'),
+  g(P.mir(P.GARDE_TCHAGUI_FRAPPE_R), [1, 0, -0.2], 'ouvert', 'la garde des 14 et 16, poing du côté qui frappe : la même paume'),
 ];
 
 const pres = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 1e-6;

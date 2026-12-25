@@ -36,7 +36,9 @@
 // 24/12/2026 : données du personnage kihapp-corps-2 (pied, pantalon, ceinture et pouce neufs). Un numéro kihapp-corps-N ne se réutilise jamais, même après un retour arrière.
 // 24/12/2026 : v21, Il Jang corrigé (pied d'appui, talons, bras, mains, vue de côté aux 17 et 18), les mots coréens dits par une voix de synthèse (cache à part, kihapp-sons-1).
 // 25/12/2026 : v22, trois techniques de plus au Lexique en images, l'élève en dobok dans les images fixes (cache à part, kihapp-images-1), Bandal, Nelyeu et Mireu en deux images.
-const CACHE_NAME = 'kihapp-v22';
+// 25/12/2026 : v23, l'élève bouge à la place des bâtons (leçons, Lexique en images, petites images de Poomsae et leurs flèches), gestes des 14, 16 et 18, Tchaliot et Montong Maki repris (images neuves : kihapp-images-2).
+// 25/12/2026 : images fixes kihapp-images-2 (mains des 14 et 16 et d'Ap Tchagui). Un numéro kihapp-images-N ne se réutilise jamais, même après un retour arrière.
+const CACHE_NAME = 'kihapp-v23';
 
 // ---- DEBUT bloc pur ----
 // Pas d'accès à self ici : sw_test.js extrait ce bloc du texte de ce fichier et
@@ -117,6 +119,7 @@ const FICHIERS_COQUILLE = [
   './moteur/stockage.js',
   './moteur/vue.js',
   './personnage/camera.js',
+  './personnage/fleches.js',
   './personnage/paumes.js',
   './personnage/personnage.js',
   './personnage/regle.js',
@@ -153,7 +156,7 @@ const CACHE_SONS = 'kihapp-sons-1';
 // absence n'empêche rien (les bâtons les remplacent ; pour les coups de pied, la légende et la phrase restent), chacune est rangée seule, vérifiée à son empreinte, et une image
 // manquée se range à sa première demande. Une image qui change : nouveau numéro (kihapp-images-2) ET nouvelle empreinte
 // (sw_test.js les compare aux fichiers). Un numéro ne se réutilise jamais, même après un retour arrière.
-const CACHE_IMAGES = 'kihapp-images-1';
+const CACHE_IMAGES = 'kihapp-images-2';
 const IMAGES = [
   ['./images/coups/bandal-tchagui-1.webp', '624ae329d8b38daaf757132e9fc3ec92a94587d062a91bfb37c59b85a9bf6b0a'],
   ['./images/coups/bandal-tchagui-2.webp', '9ed86a1325e35675d95608a8632783985442bc01c07fdb2eb803ce2b0dbec6c5'],
@@ -163,7 +166,7 @@ const IMAGES = [
   ['./images/coups/nelyeu-tchagui-2.webp', '2c925abdb42a686f17df023d0eb8c1506c947577807e575cd07b12d2b9233d3b'],
   ['./images/gestes/ale-jileugui-face.webp', '96de57f7e70ccdf590e8e18f52f954c5f6b1fd0777491824615e8ea4f59bf619'],
   ['./images/gestes/ale-jileugui.webp', '5d0d0ee576d5eb5c42be1e0fb6616069bd08fce63654945f1a592411dc3e02ee'],
-  ['./images/gestes/ap-tchagui.webp', '99641abf3bb991fccba8410d4955b46292397e9a4db0e0b6a750e7b498e7adb5'],
+  ['./images/gestes/ap-tchagui.webp', '55bcdeb1d2c675bcd81c2dff3503d6be0c2d03e20bb5f24f498165e56e7d3bab'],
   ['./images/gestes/eulgoul-jileugui.webp', '81d73adaad2ed52eb41436087308857f0168153a1b1383bc835aa68c9be4a8d5'],
   ['./images/gestes/montong-an-maki-face.webp', '4e2297ed08aba38a5f40f959923e07cb30e1c8b0121c81149859956ba86f977c'],
   ['./images/gestes/montong-an-maki.webp', '8166485d57bf5bb9a2cc8eff5c33985d68a459ff0f88adb99788c3bbb9eb8cc6'],
@@ -181,9 +184,9 @@ const IMAGES = [
   ['./images/lecon/t1-11.webp', '2090767bc753314ec2495a3daa8d3813bf54754f4a527e225eea59b7b34ad410'],
   ['./images/lecon/t1-12.webp', '73726af6150d6fc441e91f19bfb64c29deaf5fe017f96d231ec7836608b2910e'],
   ['./images/lecon/t1-13.webp', 'd8c41b5d311e5c4648722a2b595ea51510004509d16eac0df5ba88c6e1cb1b25'],
-  ['./images/lecon/t1-14.webp', '8018f046640cd5420c0454855f9af7b5da53b5e5940104f8338b5cab20a5bc37'],
+  ['./images/lecon/t1-14.webp', '1443a900317c5a6f9e97fe2dd1e43cfd5c5d17129f0a9943e807b934c077f1a9'],
   ['./images/lecon/t1-15.webp', 'c0aab09d36761025907983ae61f274aa4b1876d3e47bc43a0e493c9bc8cd75a5'],
-  ['./images/lecon/t1-16.webp', 'a73cfca275446219b5f207cd64774a3c3c4d4ed2b984c958d7e3f3dcf6a1dcad'],
+  ['./images/lecon/t1-16.webp', '07c52ce4f80a37fdf4c40e0cff828e63aee691a73c5116e42018ac0226d49bc4'],
   ['./images/lecon/t1-18.webp', '00d4ceeba3b10003cceb01348aca2c61d9fdcf1827bdd71171489fdcabfa1705'],
   ['./images/positions/ap-koubi-seugui.webp', '75a3bcd7293b9eaec63a1fd3a855c77d2aa326f0d55c68c225f27006d65fe2e5'],
   ['./images/positions/ap-seugui.webp', 'baeba28ab8adb64fc0bd00e1cd1e202a64e029d84ac8d19f680ce004851e6428'],

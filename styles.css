@@ -33,6 +33,8 @@
   --k-faux: #D02A6B; --k-faux-relief: #A61D53; --k-faux-sur: #FFFFFF; --k-faux-doux: #FBE0EA; --k-faux-texte: #A61D53;
   /* côtés du corps : jamais pour autre chose (apparence_test.js garde la liste des sélecteurs) */
   --k-gauche: #1D5BBD; --k-droite: #C62F3B; --k-gauche-doux: #DBE6F8; --k-droite-doux: #F8DFE1; --k-torse: #2A3447;
+  /* les flèches sur le dobok, cernées de blanc : les côtés du jour, même la nuit (une teinte claire s'y perdrait) */
+  --k-fleche-gauche: #1D5BBD; --k-fleche-droite: #C62F3B;
   /* étiquettes, maîtrise, verrou */
   --k-nouveau-fond: #EFE9FC; --k-nouveau-texte: #6A3FD0; --k-revoir-fond: #FFEFC7; --k-revoir-texte: #7A4A00;
   --k-verrou: #F2F4F7; --k-verrou-relief: #D5DAE1; --k-verrou-icone: #8C94A3;
@@ -158,7 +160,6 @@ main {
 #poomsae .sw { width: 22px; height: 6px; border-radius: 3px; display: inline-block; }
 #poomsae .sw.l { background: var(--k-gauche); }
 #poomsae .sw.r { background: var(--k-droite); }
-#poomsae .sw.dash { height: 0; border-top: 3px dashed var(--k-texte2); border-radius: 0; background: none; }
 @media (max-width:480px) {
   #poomsae .cell { font-size: 12px; padding: 5px 3px; }
   #poomsae .cell b { font-size: 15px; }
@@ -174,7 +175,7 @@ main {
 #poomsae .mvtitle > span { font-size: 21px; } /* le numéro et le hangeul restent à la taille du texte courant, pas à celle du titre */
 #poomsae .mvtitle .n { margin-right: 6px; color: var(--k-texte2); font-variant-numeric: tabular-nums; }
 #poomsae .mvsub { font: 800 15px/1.35 var(--k-police); color: var(--k-texte2); }
-#poomsae .chip { padding: 3px 10px; font: 900 14px/1.3 var(--k-police); color: var(--k-fond); background: var(--k-texte); border: 2px solid transparent; border-radius: 999px; white-space: nowrap; }
+#poomsae .chip { padding: 3px 7px; font: 900 14px/1.3 var(--k-police); color: var(--k-fond); background: var(--k-texte); border: 2px solid transparent; border-radius: 16px; white-space: normal; max-width: 100%; }
 #poomsae .chip.C { color: var(--k-id-texte); background: var(--k-id-doux); border-color: var(--k-id-bord); }
 #poomsae #stage { display: block; width: 100%; height: auto; background: var(--k-tapis); overflow: hidden; touch-action: pan-y; }
 /* La scène : les bâtons, et la toile du personnage posée dessus par ecrans/figure.js. Carrée quand le personnage est choisi ;
@@ -184,10 +185,15 @@ main {
 #poomsae .scene.carre #stage { position: absolute; left: 0; bottom: 0; }
 #poomsae .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #poomsae .stills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px 16px 0; }
-#poomsae .still { margin: 0; display: grid; gap: 4px; min-width: 0; }
-#poomsae .still button { display: block; width: 100%; padding: 0; overflow: hidden; background: var(--k-tapis); border: 2px solid var(--k-trait); border-radius: var(--k-rayon-tuile); }
+#poomsae .still { margin: 0; display: grid; align-content: start; gap: 4px; min-width: 0; }
+#poomsae .still button { position: relative; display: block; width: 100%; aspect-ratio: 1; padding: 0; overflow: hidden; background: var(--k-tapis); border: 2px solid var(--k-trait); border-radius: var(--k-rayon-tuile); }
 #poomsae .still button[aria-current="true"] { border-color: var(--k-id); box-shadow: 0 0 0 2px var(--k-id); }
 #poomsae .still svg { display: block; width: 100%; height: auto; }
+/* L'élève dans une petite image : sa toile, et ses flèches par-dessus (personnage/fleches.js). Le bouton est carré, sinon
+   les flèches tombent à côté. */
+#poomsae .still canvas, #poomsae .still .fleches { position: absolute; inset: 0; width: 100%; height: 100%; }
+#poomsae svg .fleche-l { stroke: var(--k-fleche-gauche); } #poomsae svg .pointe-l { fill: var(--k-fleche-gauche); }
+#poomsae svg .fleche-r { stroke: var(--k-fleche-droite); } #poomsae svg .pointe-r { fill: var(--k-fleche-droite); }
 #poomsae .still figcaption { padding: 0 2px; font: 800 13px/1.3 var(--k-police); color: var(--k-texte2); text-align: center; }
 #poomsae .still figcaption b { font-weight: 900; color: var(--k-texte); }
 #poomsae .strip { position: relative; display: flex; gap: 3px; padding: 12px 16px 0; }
@@ -565,6 +571,9 @@ body:has(.guide-feuille[open]) { overflow: hidden; }
 /* Carré : l'image de l'élève et le dessin en bâtons qui la remplace prennent la même place. */
 .geste-image { display: block; aspect-ratio: 1; background: var(--k-tapis); border-radius: 10px; overflow: hidden; }
 .geste-image svg, .geste-image img { display: block; width: 100%; height: 100%; }
+/* La toile 3D (ecrans/figure.js) se pose par-dessus ce que le cadre montrait, qui part une fois l'élève peint. */
+.geste-cadre { position: relative; }
+.geste-cadre canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* Le cadre posé sur le tapis (G1 et G2) : carré de 220 px, rayon 20 px, sans bordure, centré. */
 .geste-cadre { width: 220px; max-width: 100%; border-radius: var(--k-rayon-carte); }
 .geste-question > .geste-cadre { margin: 0 auto 12px; }
@@ -727,6 +736,7 @@ p.geste-fr { margin: 4px 0 0; }
 .reglage h3 { margin-top: 12px; }
 .reglage p { margin: 0 0 8px; }
 .reglage-aide { display: block; margin: 0 0 8px; color: var(--k-texte2); font: 800 15px/1.4 var(--k-police); }
+.rythme + .reglage-aide { margin-top: 8px; }
 /* « Tout ouvrir » : le titre à gauche, l'interrupteur à droite (cible de 60 x 44 px, la piste dessinée de 52 x 32 px dedans). */
 .reglage-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .reglage-ligne h3 { margin-bottom: 4px; }
@@ -773,6 +783,7 @@ p.geste-fr { margin: 4px 0 0; }
 .lex-fftda { font: 900 19px/1.25 var(--k-police); overflow-wrap: anywhere; }
 .lex-ko { font: 800 19px/1.25 var(--k-police); color: var(--k-texte2); }
 .lex-fr { display: block; margin-top: 2px; font: 800 16px/1.3 var(--k-police); color: var(--k-texte2); overflow-wrap: anywhere; }
+.lex-note { grid-column: 1 / -1; margin: 6px 0 0; font: 800 15px/1.35 var(--k-police); color: var(--k-texte2); }
 .lex-boite { padding: 2px 8px; font: var(--k-t-etiquette); letter-spacing: .06em; text-transform: uppercase; color: var(--k-texte2); background: var(--k-surface); border-radius: 8px; }
 .lex-boite.fragile { color: var(--k-revoir-texte); background: var(--k-revoir-fond); }
 /* La mention de la voix, en haut du Lexique. */

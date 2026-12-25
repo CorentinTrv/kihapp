@@ -22,6 +22,12 @@
 // - uniteAvant : présent seulement sur les 14 mots partis en unité 8 « Pour aller plus loin » : l'unité où ils étaient avant le
 //   complément 3 du lot grille du club (voir UNITE_AVANT). etatUnites s'en sert pour ne pas refermer une unité déjà franchie.
 
+// Le son de Montong Maki dit « an » (audioTexte), alors que le mot de la feuille ne le porte pas : dit sous le mot au Lexique
+// (ecrans/lexique.js) et à la fin du doute n° 10.
+export const NOTE_DE_LA_VOIX = {
+  "montong-an-maki": "La voix dit « momtong an makgi », le nom coréen. Sur la feuille du club, le mot est Montong Maki.",
+};
+
 // Les textes des doutes, écrits une seule fois et partagés. Un élément porte un seul doute.
 const DOUTES = {
   1: "La FFTDA écrit Tchoumbi dans le lexique et Joumbi au n° 23 de la fiche Taegueug Il Jang : même mot, 준비.",
@@ -33,7 +39,7 @@ const DOUTES = {
   7: "Composé pour Kihapp : le lexique FFTDA donne Yeul et les unités, pas les nombres de 11 à 19.",
   8: "Kihapp disait « distants d'un pied » jusqu'à la v6. Le club donne cette distance à Jounbi Seugui, et la largeur d'épaules à Naranhi Seugui. Kihapp suit le club.",
   9: "관장님 veut dire mot à mot « directeur du club ». Le club le traduit « maître fondateur, grand maître » : Kihapp suit le club.",
-  10: "Le club et la FFTDA séparent deux blocages : Montong Maki, bras du côté de la jambe avant ; Montong An Maki, bras du côté de la jambe arrière, comme aux mouvements 7 et 9 d'Il Jang. En coréen, « an » (안) veut dire « vers l'intérieur » : le Kukkiwon dit « anmakgi » pour les deux bras.",
+  10: "Le club et la FFTDA séparent deux blocages : Montong Maki, bras du côté de la jambe avant ; Montong An Maki, bras du côté de la jambe arrière, comme aux mouvements 7 et 9 d'Il Jang. En coréen, « an » (안) veut dire « vers l'intérieur » : le Kukkiwon dit « anmakgi » pour les deux bras. " + NOTE_DE_LA_VOIX["montong-an-maki"],
 };
 
 // Ap Koubi Seugui garde le doute 4, et cette phrase se lit à la suite (un seul doute par élément, donc pas de numéro à elle).

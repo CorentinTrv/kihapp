@@ -8,7 +8,8 @@
 // (la traînée de scene.js, à couper avec ce personnage), il passe derrière le corps, où qu'il soit dans la liste.
 // Le visage reçoit ses 13 réglages de maillageDuPersonnage (x.expression) : aucune expression n'ajoute de triangle.
 //
-// Une image : 1. le corps vu du soleil (carte d'ombre) ; 2. ciel et tapis ; 3. le corps en deux tons ; 4. le trait fin
+// Une image : 1. le corps vu du soleil (carte d'ombre) ; 2. ciel et tapis, ou le liseré clair et l'ombre des pieds (COMME_LIMAGE) ;
+// 3. le corps en deux tons ; 4. le trait fin
 // (coque retournée) et les lignes de couture ; 5. le trait épais, dehors seulement, grâce au pochoir.
 
 import { matriceCamera } from './camera.js';
@@ -18,12 +19,35 @@ const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 export const ZONES = ['tissu', 'pan', 'col', 'ceinture', 'peau', 'visage', 'cheveu', 'gauche', 'droite', 'dedans', 'main', 'dedansG', 'dedansD'];
 export const JOUR = {
   tissu: ['#FFFFFF', '#BFC6F1'], pan: ['#FFFFFF', '#BFC6F1'], col: ['#F1F3FF', '#A9B1E6'], ceinture: ['#FFFAEE', '#D8C4B4'], peau: ['#F8BE94', '#DB8767'],
-  visage: ['#F8BE94', '#DB8767'], cheveu: ['#3A2B52', '#241A38'], gauche: ['#1F6BE0', '#164AA6'], droite: ['#DE2F40', '#A31C34'], dedans: ['#B4BBEC', '#9AA1DD'], dedansG: ['#B9D5FF', '#8AB7F5'], dedansD: ['#FFC0C7', '#F297A5'],
+  visage: ['#F8BE94', '#DB8767'], cheveu: ['#3A2B52', '#241A38'], gauche: ['#1F6BE0', '#164AA6'], droite: ['#DE2F40', '#A31C34'], dedans: ['#B4BBEC', '#9AA1DD'], dedansG: ['#D9DDF8', '#A9B1E6'], dedansD: ['#D9DDF8', '#A9B1E6'],
   reflet: '#7A62A8', profond: '#A3AAE3', encre: '#231838', ciel: ['#A8D8FF', '#EAF6FF'], tapis: '#FF9A45', bord: '#FFD9A8', marque: '#FFF3DC', ombreTapis: '#D9651F',
   joint: '#DB6F22', depart: '#7A3312',
   decor: 'dalles', // LE réglage du sol : 'dalles', 'quadrillage' ou 'uni'. Changer ce mot suffit, jour et nuit ; ou dessiner(..., { decor: 'uni' }).
 };
 export const NUIT = { ...JOUR, tissu: ['#F3F1FF', '#9C9FDC'], pan: ['#F3F1FF', '#9C9FDC'], col: ['#E2E3FA', '#888ED0'], ciel: ['#5A4E94', '#8579B8'], tapis: '#EE8636', bord: '#F7BE83', marque: '#FFE3BC', ombreTapis: '#B34C18', joint: '#C25A1A', depart: '#642510' };
+// ---- L'élève à la place d'une image fixe (leçon, Lexique) : la recette d'essai-3d/images/images.html, jour et nuit. Les couleurs du jour sans ciel ni tapis, un
+// liseré clair d'un point autour de la silhouette, une tache douce sous chaque pied posé. L'image est calculée pour 165 points puis agrandie : `points` fait
+// pareil ici, sinon le trait et le liseré changent d'épaisseur au passage. Tout est éteint par défaut. Usage : dessiner(corps, camera, { ...COMME_LIMAGE, ombrePieds: piedsAuSol(f, footPts) }).
+export const COMME_LIMAGE = { encreStyle: { ...JOUR, ciel: null }, tapis: false, points: 165, lisere: '#F2F4F7', densite: 3 };
+export const OMBRE_PIEDS = { couleur: '#6A5A9A', force: 0.28 };
+// Le contour des pieds au sol et la force de leur ombre : entière jusqu'à 2 cm (la limite de l'image), elle s'éteint peu à peu jusqu'à 20 cm. Un pas (7 cm) l'éclaircit sans
+// l'éteindre, un coup de pied l'éteint. appui : le pied qui porte un coup ('L' ou 'R'), dont l'ombre reste entière talon levé. contour : footPts (app/animation/geometrie.js).
+export const piedsAuSol = (f, contour, appui) => ['L', 'R'].map((c) => { const { x, z, a, lift } = f.feet[c], t = c === appui ? 0 : Math.min(1, Math.max(0, (lift - 0.02) / 0.18)); return { contour: contour(x, z, a, 0), force: 1 - t * t * (3 - 2 * t) }; });
+// Du contour d'un pied dans l'image à sa tache : [centre x, centre y, demi-largeur, demi-hauteur], dans l'unité des points donnés.
+export const tache = (q) => { const c = [0, 1].map((k) => q.reduce((s, p) => s + p[k] / q.length, 0)), l = (k) => Math.max(...q.map((p) => Math.abs(p[k] - c[k]))); return [...c, l(0) * 1.7, l(1) * 1.25]; };
+// La fente du côté de la veste, tirée par la cuisse, dessine un crochet noir que l'image fixe n'a pas. On retourne ces segments à l'opposé de l'oeil : leur trait fin n'est
+// plus tracé, le contour reste. À appeler à chaque image, juste avant dessiner : maillageDuPersonnage rend des `pans` neufs, rien ne passe à l'image suivante. id : le
+// mouvement, ou 'bandal-tchagui' ; pied : la hauteur du pied qui frappe (f.feet.R.lift), pour Bandal seulement, où le trait s'efface en fondu de 12 à 26 cm. Tout autre id : rien.
+// Les numéros ne valent que pour ce corps : s'il est refait, le crochet se dessine, la leçon continue, et c'est le test qui rougit.
+const suite = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i), DROITE = suite(122, 131), GAUCHE = suite(102, 111), CROCHET = [...suite(72, 80), ...suite(128, 131)];
+export const FENTE = { 't1-05': DROITE, 't1-17': DROITE, 't1-11': GAUCHE, 't1-18': GAUCHE, 'bandal-tchagui': CROCHET }, LIGNES_DU_CORPS = 4644;
+export function cacherLaFente(id, maillage, camera, pied) {
+  if (!FENTE[id] || maillage.lignes?.length !== LIGNES_DU_CORPS || !maillage.pans) return;
+  const q = pied === undefined ? 1 : Math.min(1, Math.max(0, (pied - 0.12) / 0.14)); if (!q) return;
+  const { oeil } = matriceCamera(camera, 1), v = camera.cible.map((x, i) => oeil[i] - x), l = Math.hypot(...v), h = Math.hypot(v[0], v[2]);
+  const c = q < 1 ? 0.4 - 0.25 * q : -1, s = Math.sqrt(1 - c * c), n = [v[0] / l * c + v[2] / h * s, v[1] / l * c, v[2] / l * c - v[0] / h * s];
+  for (const i of FENTE[id]) maillage.pans.set(n, i * 3);
+}
 // ---- Le sol : un tapis posé dans la salle, le même à toutes les images. L'élève avance dessus, rien ne le suit que son ombre.
 export const DECORS = ['dalles', 'quadrillage', 'uni'];
 // Trois dalles de 1 m sur trois, centrées sur les pieds de tout le poomsae (de -1,11 au retour à 1,48 au 11), et un bord de 10 cm.
@@ -321,8 +345,12 @@ void main(){
   o = vec4(c * dans, dans);
 }`;
 
+// L'ombre de contact : une ou deux ellipses. Là où elles se recouvrent, une seule teinte.
+const FS_PIEDS = TETE + `in vec2 e; uniform vec4 taches[2]; uniform float forces[2]; uniform vec3 teinte; out vec4 o;
+void main(){ float a = 0.0; for (int i = 0; i < 2; i++) { float d = length((e - taches[i].xy) / taches[i].zw); a = max(a, forces[i] * clamp(0.5 - (d - 1.0) / max(fwidth(d), 1e-5), 0.0, 1.0)); } o = vec4(teinte * a, a); }`;
+
 // Un programme se prépare en deux temps : on le lance sans rien demander au pilote, puis on lit le résultat.
-// Demander l'état d'un shader bloque jusqu'à la fin de sa compilation : lire les six après les avoir tous lancés
+// Demander l'état d'un shader bloque jusqu'à la fin de sa compilation : lire les sept après les avoir tous lancés
 // évite de les faire attendre un par un (1,7 s à froid mesurées sur l'iPhone, écran figé).
 function lancer(gl, v, f) {
   const p = gl.createProgram(), shaders = [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].map(([t, s]) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); return h; });
@@ -356,7 +384,7 @@ export function creerRenduEncre(canvas) {
   const gl = canvas.getContext('webgl2', { antialias: true, stencil: true, alpha: true, premultipliedAlpha: true });
   if (!gl) return null;
   const parallele = gl.getExtension('KHR_parallel_shader_compile');
-  const lances = [[VS_CORPS, FS_CORPS], [VS_TRAIT, FS_TRAIT], [VS_LIGNE, FS_UNI], [VS_CARTE, FS_CARTE], [VS_PLEIN, FS_CIEL], [VS_SOL, FS_SOL]].map(([v, f]) => lancer(gl, v, f));
+  const lances = [[VS_CORPS, FS_CORPS], [VS_TRAIT, FS_TRAIT], [VS_LIGNE, FS_UNI], [VS_CARTE, FS_CARTE], [VS_PLEIN, FS_CIEL], [VS_SOL, FS_SOL], [VS_PLEIN, FS_PIEDS]].map(([v, f]) => lancer(gl, v, f));
   let programmes = null;
   const preparer = () => (programmes ||= lances.map((l) => finir(gl, l)));
   const quad = (d) => { const v = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); return v; };
@@ -393,11 +421,14 @@ export function creerRenduEncre(canvas) {
   // corps : du fond vers l'avant. camera : celle de scene.js (son soleil est ignoré, voir soleilEncre).
   // camera.sol : le point du sol sous l'élève. Il ne place que l'ombre ; le tapis, lui, ne bouge pas.
   // couleurs : { nuit, decor, encreStyle } ; decor : un des DECORS, celui de la palette sinon ; encreStyle remplace la palette (ciel: null laisse voir la page derrière).
+  // tapis (false : aucun), points, lisere (une couleur), ombrePieds (ce que rend piedsAuSol) : voir COMME_LIMAGE.
+  // cote : dessine un carré de ce côté, en pixels, dans le coin bas gauche de la toile (les petites images de Poomsae, qui
+  // recopient ce coin). La toile ne rétrécit pas pour lui.
   const dessiner = function dessiner(corps, camera, couleurs = {}) {
-    const r = Math.min(couleurs.densite || 2, window.devicePixelRatio || 1), w = Math.round(canvas.clientWidth * r), h = Math.round(canvas.clientHeight * r);
+    const r = Math.min(couleurs.densite || 2, window.devicePixelRatio || 1), w = couleurs.cote || Math.round(canvas.clientWidth * r), h = couleurs.cote || Math.round(canvas.clientHeight * r);
     if (!w || !h || (!programmes && gl.isContextLost())) return; // contexte perdu : rien à préparer, ce n'est pas un refus
-    const [C, T, Li, O, Ci, S] = preparer();
-    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    const [C, T, Li, O, Ci, S, Pi] = preparer();
+    if (couleurs.cote ? canvas.width < w || canvas.height < h : canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     const { vp, oeil } = matriceCamera(camera, w / h), soleil = soleilEncre(camera.yaw), P = plat(couleurs.encreStyle || (couleurs.nuit ? NUIT : JOUR));
     const obs = corps.map((c, i) => charger(i, c.maillage)), sens = camera.miroir ? 1 : -1;
     const tracer = (o) => { gl.bindVertexArray(o.vao); gl.drawElements(gl.TRIANGLES, o.n, gl.UNSIGNED_INT, 0); };
@@ -409,23 +440,37 @@ export function creerRenduEncre(canvas) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.stencilMask(255); gl.colorMask(true, true, true, true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, carte); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(vPlein);
     if (P.ciel) { gl.useProgram(Ci.p); gl.uniform3fv(Ci.u.hautC, P.ciel[0]); gl.uniform3fv(Ci.u.basC, P.ciel[1]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
-    gl.useProgram(S.p); gl.uniformMatrix4fv(S.u.vp, false, vp); gl.uniformMatrix4fv(S.u.ombreVP, false, oVP); gl.uniform1i(S.u.carte, 0); gl.uniform3fv(S.u.coins, coinsDuSol().flat()); gl.uniform2fv(S.u.loin, loinDuSoleil(soleil)); gl.uniform1i(S.u.decor, Math.max(0, DECORS.indexOf(couleurs.decor || P.decor)));
-    gl.uniform3fv(S.u.tapis, P.tapis); gl.uniform3fv(S.u.bord, P.bord); gl.uniform3fv(S.u.marque, P.marque); gl.uniform3fv(S.u.joint, P.joint); gl.uniform3fv(S.u.depart, P.depart); gl.uniform3fv(S.u.ombreT, P.ombreTapis);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.enable(gl.DEPTH_TEST);
-    // Largeur du trait : elle grandit avec le personnage, moins vite que lui. grand = pixels par mètre.
-    const grand = h / r / (2 * camera.dist * Math.tan(camera.champ / 2)), fin = Math.min(2.4, 1.0 * (grand / 210) ** 0.45) * r, gros = Math.min(5.6, 2.5 * (grand / 210) ** 0.55) * r;
+    if (couleurs.tapis !== false) {
+      gl.useProgram(S.p); gl.uniformMatrix4fv(S.u.vp, false, vp); gl.uniformMatrix4fv(S.u.ombreVP, false, oVP); gl.uniform1i(S.u.carte, 0); gl.uniform3fv(S.u.coins, coinsDuSol().flat()); gl.uniform2fv(S.u.loin, loinDuSoleil(soleil)); gl.uniform1i(S.u.decor, Math.max(0, DECORS.indexOf(couleurs.decor || P.decor)));
+      gl.uniform3fv(S.u.tapis, P.tapis); gl.uniform3fv(S.u.bord, P.bord); gl.uniform3fv(S.u.marque, P.marque); gl.uniform3fv(S.u.joint, P.joint); gl.uniform3fv(S.u.depart, P.depart); gl.uniform3fv(S.u.ombreT, P.ombreTapis);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    // Largeur du trait : elle grandit avec le personnage, moins vite que lui. grand = points par mètre ; unite = pixels par point, ceux de l'image agrandie si `points` est donné.
+    const unite = couleurs.points ? h / couleurs.points : r, grand = h / unite / (2 * camera.dist * Math.tan(camera.champ / 2)), fin = Math.min(2.4, 1.0 * (grand / 210) ** 0.45) * unite, gros = Math.min(5.6, 2.5 * (grand / 210) ** 0.55) * unite;
     const ligne = (o, ep, encre, al, dehors = 0) => { if (!o.nl) return; gl.useProgram(Li.p); gl.uniformMatrix4fv(Li.u.vp, false, vp); gl.uniform2f(Li.u.ecran, w, h); gl.uniform1f(Li.u.trait, ep / 2); gl.uniform1f(Li.u.recul, -0.0028); gl.uniform3fv(Li.u.oeil, oeil); gl.uniform1i(Li.u.dehors, dehors); gl.uniform3fv(Li.u.bouches, o.bouches); gl.uniform3fv(Li.u.ovales, o.ovales); gl.uniform3fv(Li.u.encre, encre); gl.uniform1f(Li.u.alpha, al); gl.bindVertexArray(o.vl); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, o.nl); };
+    // Le liseré puis l'ombre des pieds, sous le corps, comme sur l'image. Le liseré : la coque du trait épais et ses lignes, un point plus larges (1,12 : l'image empile 48 copies, son liseré déborde un peu ; 0,85 pour les lignes : le coin de leurs rectangles faisait une bosse au bas du pantalon). Le corps repasse dessus : ni trou, ni filet gris.
+    if (couleurs.lisere) corps.forEach((c, i) => {
+      const k = Math.min(1.4, c.trait ?? 1); if (!c.maillage.fixe || !(k > 0)) return;
+      const o = obs[i], e = gros * k, teinte = rgb(couleurs.lisere);
+      gl.useProgram(T.p); gl.uniformMatrix4fv(T.u.vp, false, vp); gl.uniform2f(T.u.ecran, w, h); gl.uniform3fv(T.u.encre, teinte); gl.uniform1f(T.u.alpha, 1); gl.uniform1f(T.u.recul, 0); gl.uniform1i(T.u.partout, 1); gl.uniform1f(T.u.trait, e + 1.12 * unite); tracer(o); ligne(o, 2 * (e + 0.85 * unite), teinte, 1, 1);
+    });
+    const poses = (couleurs.ombrePieds || []).filter((q) => q.force > 0).slice(0, 2);
+    if (poses.length) {
+      const plan = (p) => { const [x, y, v] = [0, 1, 3].map((i) => vp[i] * p[0] + vp[4 + i] * p[1] + vp[8 + i] * p[2] + vp[12 + i]); return [x / v, y / v]; };
+      gl.useProgram(Pi.p); gl.uniform4fv(Pi.u.taches, [...poses.flatMap((q) => tache(q.contour.map(plan))), 0, 0, 1, 1].slice(0, 8)); gl.uniform1fv(Pi.u.forces, [...poses.map((q) => q.force * OMBRE_PIEDS.force), 0].slice(0, 2)); gl.uniform3fv(Pi.u.teinte, rgb(OMBRE_PIEDS.couleur)); gl.bindVertexArray(vPlein); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    gl.enable(gl.DEPTH_TEST);
     const derriere = (c) => !c.maillage.fixe && (c.alpha ?? 1) < 1, ordre = corps.map((_, i) => i).sort((a, b) => derriere(corps[b]) - derriere(corps[a]) || a - b);
     ordre.forEach((i) => {
       const c = corps[i], al = c.alpha ?? 1, m = c.maillage, X = m.fixe, u = C.u, o = obs[i], encre = c.encre || P.encre, e = c.trait ?? 1, k = e > 0 ? Math.min(1.4, e) : 0;
       gl.useProgram(C.p); gl.uniformMatrix4fv(u.vp, false, vp);
       if (al < 1) { gl.clear(gl.DEPTH_BUFFER_BIT); gl.colorMask(false, false, false, false); tracer(o); gl.colorMask(true, true, true, true); }
       gl.uniformMatrix4fv(u.ombreVP, false, oVP); gl.uniform1i(u.carte, 0); gl.uniform1i(u.avecOmbre, c.ombre === false ? 0 : 1); gl.uniform3fv(u.oeil, oeil); gl.uniform3fv(u.soleil, soleil); gl.uniform1f(u.sens, sens); gl.uniform1f(u.alpha, al);
-      gl.uniform3fv(u.teinte, c.teinte || [0, 0, 0]); gl.uniform1f(u.force, c.force || 0); gl.uniform3fv(u.encre, encre); gl.uniform3fv(u.reflet, P.reflet); gl.uniform3fv(u.profond, P.profond); gl.uniform3fv(u.clair, P.clair); gl.uniform3fv(u.sombre, P.sombre); gl.uniform1f(u.finesse, fin / r * 210 / grand * 2.0);
+      gl.uniform3fv(u.teinte, c.teinte || [0, 0, 0]); gl.uniform1f(u.force, c.force || 0); gl.uniform3fv(u.encre, encre); gl.uniform3fv(u.reflet, P.reflet); gl.uniform3fv(u.profond, P.profond); gl.uniform3fv(u.clair, P.clair); gl.uniform3fv(u.sombre, P.sombre); gl.uniform1f(u.finesse, fin / unite * 210 / grand * 2.0);
       if (X) {
         gl.uniform3fv(u.teteO, X.tete.o); gl.uniform1f(u.teteK, X.tete.k); for (const [n, v] of Object.entries(X.plis)) gl.uniform3fv(u[n], v);
-        const a = m.anime; gl.uniform3fv(u.teteX, a.teteX); gl.uniform3fv(u.teteY, a.teteY); gl.uniform3fv(u.teteZ, a.teteZ); if (a.mains) gl.uniformMatrix4fv(u.mains, false, a.mains); gl.uniform4fv(u.flexG, a.flexG); gl.uniform4fv(u.flexD, a.flexD); gl.uniform1f(u.clin, a.clin); gl.uniform3fv(u.bouches, o.bouches); gl.uniform3fv(u.ovales, o.ovales); gl.uniform1fv(u.V, a.visage); gl.uniform1f(u.PX, 1 / (grand * r * X.tete.k));
+        const a = m.anime; gl.uniform3fv(u.teteX, a.teteX); gl.uniform3fv(u.teteY, a.teteY); gl.uniform3fv(u.teteZ, a.teteZ); if (a.mains) gl.uniformMatrix4fv(u.mains, false, a.mains); gl.uniform4fv(u.flexG, a.flexG); gl.uniform4fv(u.flexD, a.flexD); gl.uniform1f(u.clin, a.clin); gl.uniform3fv(u.bouches, o.bouches); gl.uniform3fv(u.ovales, o.ovales); gl.uniform1fv(u.V, a.visage); gl.uniform1f(u.PX, 1 / (grand * unite * X.tete.k));
       }
       if (derriere(c)) { tracer(o); gl.clear(gl.DEPTH_BUFFER_BIT); return; }
       gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); tracer(o); gl.disable(gl.STENCIL_TEST);
@@ -439,7 +484,7 @@ export function creerRenduEncre(canvas) {
     });
     gl.bindVertexArray(null);
   };
-  // Vrai quand les six programmes sont prêts : l'appelant interroge une fois par image et l'écran reste libre. Sans
+  // Vrai quand les sept programmes sont prêts : l'appelant interroge une fois par image et l'écran reste libre. Sans
   // l'extension KHR_parallel_shader_compile, on ne peut pas savoir : la lecture attend. Lève si un shader est refusé.
   dessiner.pret = () => {
     if (!programmes && (gl.isContextLost() || (parallele && !lances.every((l) => gl.getProgramParameter(l.p, parallele.COMPLETION_STATUS_KHR))))) return false;

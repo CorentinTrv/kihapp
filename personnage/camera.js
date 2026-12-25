@@ -48,3 +48,20 @@ export function cameraDuPersonnage(vue, suit, f) {
     sol: [f.pel.x, 0, f.pel.z], // le point du sol sous l'élève : il ne place que l'ombre, le tapis ne bouge pas
   };
 }
+
+// ---- La caméra des images fixes, et de l'élève qui bouge à leur place (leçon, Lexique) ------------------------------
+// Un carré par sorte d'image : même distance, même échelle, même sol. `cote` : son côté, en mètres, à la distance du bassin ;
+// `bas` : de combien le sol sous le bassin est au-dessus du bord du bas ; `devant` : de combien il avance devant l'élève.
+// L'atelier (essai-3d/images/images.js) les reprend d'ici : la 3D et les fichiers ne peuvent pas cadrer différemment.
+export const CADRES = {
+  lecon: { dist: 4.3, cote: 2.34, bas: 0.3, devant: 0 },
+  gestes: { dist: 4.3, cote: 2.34, bas: 0.3, devant: 0.2 },
+};
+
+// vue : { off, el, flip } (regle.js) ; f : l'image de frameAt ; th : la direction que la caméra suit, celle du corps.
+export function cameraDeLImage(vue, f, cadre, th = f.th) {
+  const yaw = (th + vue.off) * D, haut = vue.el * D, champ = 2 * Math.atan(cadre.cote / 2 / cadre.dist);
+  // Le sol sous le bassin tombe à `bas` du bord : la cible est à la hauteur qui l'y met.
+  const y = (cadre.cote / 2 - cadre.bas) / Math.cos(haut);
+  return { cible: [f.pel.x + cadre.devant * Math.sin(th * D), y, f.pel.z + cadre.devant * Math.cos(th * D)], sol: [f.pel.x, 0, f.pel.z], yaw, haut, dist: cadre.dist, champ, miroir: vue.flip };
+}

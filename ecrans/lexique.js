@@ -9,7 +9,7 @@
 // vient de l'état courant, qui change à chaque leçon.
 
 import { UNITES } from '../contenu/parcours.js';
-import { VOCABULAIRE } from '../contenu/vocabulaire.js';
+import { NOTE_DE_LA_VOIX, VOCABULAIRE } from '../contenu/vocabulaire.js';
 import { boutonEcouter, SONS_DISPONIBLES } from './ecouter.js';
 import { creer, creerMenu, etatCourant } from './session.js';
 
@@ -43,6 +43,7 @@ function ligneMot(mot, etat) {
     const { bouton, ligne } = boutonEcouter(mot);
     li.classList.add('avec-son');
     li.append(bouton, ligne);
+    if (NOTE_DE_LA_VOIX[mot.id]) li.append(creer('p', 'lex-note', NOTE_DE_LA_VOIX[mot.id]));
   }
   return li;
 }

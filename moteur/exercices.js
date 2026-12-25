@@ -96,9 +96,13 @@ function typePourGeste(element, boite, etatElement, exclus) {
   return ordre.find(possible) ?? null;
 }
 
+// Bandé et Baro sont les deux façons de faire Montong Jileugui : proposés face à face avec lui, il y aurait deux bonnes réponses.
+const FACONS_DU_COUP = ["montong-bande-jileugui", "montong-baro-jileugui"];
+const aussiJuste = (a, b) => a.id === "montong-jileugui" && FACONS_DU_COUP.includes(b.id);
+
 /**
  * Trois distracteurs : même catégorie, puis même unité, puis même ceinture.
- * Jamais un mouvement : il n'a ni graphie ni français à proposer.
+ * Jamais un mouvement : il n'a ni graphie ni français à proposer. Jamais une autre bonne réponse.
  */
 function choisirDistracteurs(element, elements, alea) {
   const ceinture = (e) => UNITES.find((u) => u.id === e.unite)?.ceinture ?? null;
@@ -114,6 +118,8 @@ function choisirDistracteurs(element, elements, alea) {
   for (const rang of rangs) {
     for (const e of melanger(candidats.filter(rang), alea)) {
       if (pris.length === 3) break;
+      // Écarté ici, après le mélange : le hasard consommé reste le même, les autres questions ne changent pas.
+      if (aussiJuste(element, e) || aussiJuste(e, element)) continue;
       if (pris.includes(e) || vus.has(cle(e.fftda)) || vus.has(cle(e.fr))) continue;
       pris.push(e);
       vus.add(cle(e.fftda));

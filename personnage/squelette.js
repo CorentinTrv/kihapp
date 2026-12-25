@@ -3,7 +3,7 @@
 // habillées, poings poussés hors de la poitrine, genoux qui suivent la pointe du pied. Aucune pose n'est décidée
 // ici. corps.js (l'ancien corps de l'atelier) le réexporte : une seule source. Module pur.
 
-import { add, auBuste, avanceDeLEpaule, clamp, cross, D, devantDuGenou, dot, ik, len, lerp, lerp3, mul, poleDuBras, smooth, sub } from '../animation/geometrie.js';
+import { add, auBuste, avanceDeLEpaule, clamp, cross, D, depuisLeBassin, devantDuGenou, dot, ik, len, lerp, lerp3, mul, poleDuBras, smooth, sub } from '../animation/geometrie.js';
 
 const HAUT = [0, 1, 0];
 
@@ -21,7 +21,8 @@ const point = (o, i, x, j, y, k, z) => [
 // Le squelette complet : les points de joints(), plus ce que l'erreur peut changer (buste penché).
 // x : { penche, torsion, poignetL, poignetR (degrés), chevilleK, orteilsK, talonArriere } ; tout est facultatif.
 // torsion s'ajoute au buste de la pose, dans le sens de personnage.js : > 0, les épaules vont vers sa gauche.
-export function squelette(f, x = {}) {
+export function squelette(image, x = {}) {
+  const f = depuisLeBassin(image);
   const th = f.th * D, fw0 = [Math.sin(th), 0, Math.cos(th)], rt = [Math.cos(th), 0, -Math.sin(th)];
   const inc = (x.penche || 0) * D; // > 0 : vers l'avant
   const up = add(mul(HAUT, Math.cos(inc)), mul(fw0, Math.sin(inc))), fw = add(mul(fw0, Math.cos(inc)), mul(HAUT, -Math.sin(inc)));
@@ -31,7 +32,9 @@ export function squelette(f, x = {}) {
   const buste = (f.buste || 0) - (x.torsion || 0);
   const part = (y) => smooth(clamp((y - CEINTURE_Y) / (EPAULE_Y - CEINTURE_Y), 0, 1));
   const B = (l) => W(auBuste(l, buste * part(l[1])));
-  const J = { pel, rt, up, fw, fw0, W, B, hipL: W([-0.09, 0, 0]), hipR: W([0.09, 0, 0]) };
+  // Les axes où se lisent les paumes : le cap du corps, que le bassin l'ait quitté ou non (personnage.js, pointsDe).
+  const c0 = image.th * D, cap = f === image ? { rt, up, fw } : { rt: [Math.cos(c0), 0, -Math.sin(c0)], up: HAUT, fw: [Math.sin(c0), 0, Math.cos(c0)] };
+  const J = { pel, rt, up, fw, fw0, cap, W, B, hipL: W([-0.09, 0, 0]), hipR: W([0.09, 0, 0]) };
   for (const [c, s] of [['L', -1], ['R', 1]]) { // l'épaule habillée, puis l'attache du bras (la même que le bâton)
     const av = avanceDeLEpaule(s, c === 'L' ? f.LH : f.RH, f.dAxe, f.epauleEnAvant?.[c]);
     J['sh' + c] = B(add([s * 0.172, EPAULE_Y, 0], av)); J['sh' + c + 'os'] = B(add([s * 0.19, 0.5, 0], av));

@@ -85,6 +85,10 @@ export const EULGOUL_L = [0.01, 0.88, 0.12];
 // (vu 1:49.1 à 1:49.6 ; FFTDA : « les bras se positionnent naturellement devant la poitrine »).
 export const POITRINE_L = [-0.07, 0.40, 0.18];
 // Son miroir : mir(POITRINE_L), comme pour toutes les poses ci-dessus.
+// La garde des 14 et 16, un poing devant l'autre (Kukkiwon, 6:30 de côté : le poing du côté qui frappe est environ 4 cm plus loin et
+// 5 plus bas ; 6:45 de face : deux poings distincts devant le sternum). À la même place, écartés de 14 cm d'axe en axe, les deux
+// mains entraient l'une dans l'autre pendant tout le coup de pied. Valeurs du 14 (pied droit) ; le 16 est le miroir.
+export const GARDE_TCHAGUI_APPUI_L = [-0.10, 0.42, 0.17], GARDE_TCHAGUI_FRAPPE_R = [0.10, 0.38, 0.22];
 // Le poing qui descend du blocage haut à la garde passe 8 cm devant ce trajet : il coupait le front, le nez et la mèche.
 export const DEVANT_VISAGE_L = [0, 0, 0.08];
 

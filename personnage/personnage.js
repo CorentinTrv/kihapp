@@ -126,7 +126,7 @@ export function pointsDe(repos, J, f, paumes, x = {}) {
     // L'épaule descend quand le bras pend et monte quand il se lève ; squelette() la laisse au point haut.
     q.S = mix(B(r.S), os, doux(clamp((dot(unit(sub(q.E, os)), haut.up) + 1) / 1.3, 0, 1)));
     const av = unit(sub(h, q.E)), v = paumes[c + 'H']; q.W = add(h, mul(av, -r.poing));
-    let pa = perp(hors(bas, v), av); if (len(pa) < 0.5) pa = perp(mul(haut.fw, -1), av);
+    let pa = perp(hors(J.cap || bas, v), av); if (len(pa) < 0.5) pa = perp(mul(haut.fw, -1), av);
     const cote = mul(cross(av, pa), -s), a = (x['poignet' + c] || 0) * D * -s; // < 0 : la main se casse vers le dos
     q.A = tourne(av, cote, a); q.P = perp(tourne(pa, cote, a), q.A);
     // Pendant la frappe d'un blocage, l'avant-bras suit sa torsion et non la direction de la paume (paumes.js).

@@ -25,7 +25,7 @@
 //   trajet dit où en est le pied mobile (dep : départ, pose : appui, en parts du pas ; au-delà de 1, le reste se fait pendant
 //   la frappe), piv la part de la rotation du bassin faite quand la frappe commence, detour la bosse du pied (x, z en
 //   mètres), deroule le pied qui part sur ses orteils (angle de la semelle en degrés, puis quand elle est de nouveau à plat,
-//   en part de son trajet) ; arc courbe les poings
+//   en part de son trajet), bassin le corps qui monte en passant et arrive après le pied (en mètres) ; arc courbe les poings
 //   à la frappe et arc.prep pendant le pas ; prep.coudeBas tire le coude vers le bas à l'armé (voir chronologie.js).
 //   Aux blocages hauts, arc.avance pousse les deux poings vers l'avant dès le début de la frappe et arc.coudeBas y tient le
 //   coude bas ; au coup de pied, kick.devant fait passer devant le visage le poing qui descend du blocage haut.
@@ -45,8 +45,8 @@
 // - Le nombre de mouvements est la longueur du tableau, jamais une constante.
 
 import {
-  AN_L, AN_PREP_L, AN_TENDU_R, ARC_AN_DEMI_TOUR_L, ARC_AN_L, ARC_EULGOUL_L, ARC_L, ARC_R, ARC_SOUTIEN_BAS_17_R, ARC_SOUTIEN_BAS_R, ARC_SOUTIEN_HAUT_R, AVANCE_EULGOUL_L, AVANCE_SOUTIEN_HAUT_R, DEVANT_VISAGE_L, EULGOUL_DESSOUS_L, EULGOUL_DESSUS_R, EULGOUL_L, HIP_L, HIP_R, JUN_L, JUN_R,
-  KUBI_FEET, LOW_L, LOW_L_KUBI, mir, P0, POITRINE_L, PREP_DETOUR_AN_L, PREP_DETOUR_AN_DEMI_TOUR_L, PREP_DETOUR_BAS_11_L, PREP_DETOUR_HAUT_L,
+  AN_L, AN_PREP_L, AN_TENDU_R, ARC_AN_DEMI_TOUR_L, ARC_AN_L, ARC_EULGOUL_L, ARC_L, ARC_R, ARC_SOUTIEN_BAS_17_R, ARC_SOUTIEN_BAS_R, ARC_SOUTIEN_HAUT_R, AVANCE_EULGOUL_L, AVANCE_SOUTIEN_HAUT_R, DEVANT_VISAGE_L, EULGOUL_DESSOUS_L, EULGOUL_DESSUS_R, EULGOUL_L, GARDE_TCHAGUI_APPUI_L, GARDE_TCHAGUI_FRAPPE_R, HIP_L, HIP_R, JUN_L, JUN_R,
+  KUBI_FEET, LOW_L, LOW_L_KUBI, mir, P0, PREP_DETOUR_AN_L, PREP_DETOUR_AN_DEMI_TOUR_L, PREP_DETOUR_BAS_11_L, PREP_DETOUR_HAUT_L,
   PREP_DETOUR_SOUTIEN_BAS_11_R, PREP_DETOUR_SOUTIEN_BAS_17_R, PREP_DETOUR_SOUTIEN_HAUT_R, PREP_LOW_L, PUNCH_R, REACH_R_FOR_L, RELACHE_L, TCHAGUI_ARME_R, TCHAGUI_EXTENSION_R,
 } from '../animation/poses.js';
 
@@ -261,7 +261,7 @@ export const TAEGEUK_IL_JANG = {
       technique: 'montong-bande-jileugui', avant: 'ap-tchagui', position: 'ap-seugui', cote: 'droite', precision: 'coup de pied, puis un pas en avant', kihap: false,
       foot: 'R', turn: false, repere: { x: -0.80, z: 1.55 },
       rythme: { pas: 1.20, frappe: 0.22, tenue: 0.85 },
-      kick: { arme: TCHAGUI_ARME_R, extension: TCHAGUI_EXTENSION_R, montee: 0.18, pose: 0.35, appui: [0.27, 0.45], bras: { LH: POITRINE_L, RH: mir(POITRINE_L) }, devant: { LH: DEVANT_VISAGE_L } },
+      kick: { arme: TCHAGUI_ARME_R, extension: TCHAGUI_EXTENSION_R, montee: 0.18, pose: 0.35, appui: [0.27, 0.45], bras: { LH: GARDE_TCHAGUI_APPUI_L, RH: GARDE_TCHAGUI_FRAPPE_R }, devant: { LH: DEVANT_VISAGE_L } },
       prep: { LH: RELACHE_L, RH: HIP_R, buste: 25 },
       to: { L: { x: -0.243, z: 1.192, a: -120 }, R: { x: -0.743, z: 1.292, a: -90 }, shift: 0, h: 0.878, th: -90, gaze: -90, buste: -25, LH: HIP_L, RH: PUNCH_R },
       txt: {
@@ -291,7 +291,7 @@ export const TAEGEUK_IL_JANG = {
       technique: 'montong-bande-jileugui', avant: 'ap-tchagui', position: 'ap-seugui', cote: 'gauche', precision: 'coup de pied, puis un pas en avant', kihap: false,
       foot: 'L', turn: false, repere: { x: 0.56, z: 1.45 },
       rythme: { pas: 1.20, frappe: 0.22, tenue: 0.80 },
-      kick: { arme: mir(TCHAGUI_ARME_R), extension: mir(TCHAGUI_EXTENSION_R), montee: 0.18, pose: 0.35, appui: [0.27, 0.45], bras: { LH: POITRINE_L, RH: mir(POITRINE_L) }, devant: { RH: mir(DEVANT_VISAGE_L) } },
+      kick: { arme: mir(TCHAGUI_ARME_R), extension: mir(TCHAGUI_EXTENSION_R), montee: 0.18, pose: 0.35, appui: [0.27, 0.45], bras: { LH: mir(GARDE_TCHAGUI_FRAPPE_R), RH: mir(GARDE_TCHAGUI_APPUI_L) }, devant: { RH: mir(DEVANT_VISAGE_L) } },
       prep: { LH: HIP_L, RH: mir(RELACHE_L), buste: -25 },
       to: { L: { x: 0.522, z: 1.119, a: 90 }, R: { x: 0.022, z: 1.019, a: 120 }, shift: 0, h: 0.878, th: 90, gaze: 90, buste: 25, LH: mir(PUNCH_R), RH: HIP_R },
       txt: {
@@ -322,11 +322,11 @@ export const TAEGEUK_IL_JANG = {
       technique: 'montong-bande-jileugui', position: 'ap-koubi-seugui', cote: 'droite', precision: 'un pas en avant, kihap', kihap: true,
       foot: 'R', turn: false, repere: { x: 0.42, z: -0.75 },
       rythme: { pas: 0.50, frappe: 0.27, tenue: 2.40 },
-      trajet: { dep: 0.2, pose: 1.6, piv: 1, appui: [0.85, 2], talon: 0.01, deroule: [75, 1] },
+      trajet: { dep: 0.2, pose: 1.6, piv: 1, appui: [0.85, 2], talon: 0.01, deroule: [75, 1], bassin: { hausse: 0.08, retard: 0.10, haut: 0.6 } },
       prep: { LH: RELACHE_L, RH: HIP_R, buste: 25 },
       to: { L: { x: 0.529, z: 0.153, a: 150 }, R: { x: 0.149, z: -0.747, a: 180 }, shift: 0.1, h: 0.70, th: 180, gaze: 180, buste: -25, LH: HIP_L, RH: PUNCH_R },
       txt: {
-        B: "<b>Le pied droit avance, toujours en position longue.</b> Ton corps reste à la même hauteur pendant tout le pas. Le bras gauche se relâche et monte devant toi, le poing droit attend à la hanche.",
+        B: "<b>Le pied droit avance, toujours en position longue.</b> Reste bas, genou d'appui plié : ton corps remonte à peine en passant, puis revient à la même hauteur. Le bras gauche se relâche et monte devant toi, le poing droit attend à la hanche.",
         C: "<b>Le pied droit se pose : le poing droit part, et tu cries Kihap</b> au moment exact de la frappe. Le bras gauche revient à la hanche.",
         H: "<b>Ap Koubi Seugui</b>, pied droit devant, poing droit : un « Bandé ». C'est le seul cri du poomsae.",
       },

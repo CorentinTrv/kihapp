@@ -22,8 +22,9 @@ export const TECHNIQUES = [
   {
     // L'id est celui du mot « Montong Maki » (bras du côté de la jambe avant), malgré son « an ». L'armé est le sien,
     // le poing dehors de la tête vu de face ; ses nombres sont ceux de l'atelier, pas une dérivée de l'armé des 7 et 9.
+    // bassin : il suit le buste à l'armé (film, Taegeuk 4, 11:15,4 : 10 à 20 degrés), et revient droit pendant la frappe.
     id: 'montong-an-maki', base: 't1-02', change: { RH: mir(AN_L), LH: HIP_L, buste: -25 },
-    geste: { rythme: { pas: 0.72, frappe: 0.27, tenue: 0.65 }, prep: { RH: [0.32, 0.68, -0.33], LH: mir(AN_TENDU_R), buste: 55 }, arc: { RH: [0.12, -0.10, 0.02], prep: { RH: mir(PREP_DETOUR_AN_L) } } },
+    geste: { rythme: { pas: 0.72, frappe: 0.27, tenue: 0.65 }, prep: { RH: [0.32, 0.68, -0.33], LH: mir(AN_TENDU_R), buste: 55, bassin: 12 }, arc: { RH: [0.12, -0.10, 0.02], prep: { RH: mir(PREP_DETOUR_AN_L) } } },
     vue: { off: 220, el: 6 }, deFace: true,
     phrase: "Ici, le bras qui bloque est du côté de la jambe avant. Aux mouvements 7 et 9 de Taegeuk Il Jang, c'est le bras du côté de la jambe arrière qui bloque : ce blocage s'appelle Montong An Maki.",
     phraseDeFace: "De face, regarde : le poing s'arrête au milieu du corps.",

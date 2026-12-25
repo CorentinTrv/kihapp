@@ -4,8 +4,9 @@
 // (qui rendent des chaînes SVG), la caméra est un objet passé en paramètre, et
 // la boucle d'animation s'arrête quand on quitte l'écran.
 // Depuis la v19, la grande scène montre le personnage en 3D quand il est choisi (moteur/figure.js). Les bâtons
-// sont toujours affichés d'abord ; ecrans/figure.js, chargé à la demande, pose sa toile par-dessus. Les trois petites
-// images et la carte restent en bâtons.
+// sont toujours affichés d'abord ; ecrans/figure.js, chargé à la demande, pose par-dessus la seule toile de l'app, et la
+// rend quand on quitte l'écran. Depuis la v23, les trois petites images montrent aussi l'élève (une toile 2D chacune,
+// recopiée depuis la toile 3D, et ses flèches : personnage/fleches.js). La carte reste en bâtons.
 // Depuis K14, le contenu vient de contenu/taegeuk_il_jang.js (au format du
 // contenu) : les noms des mouvements sont ceux du vocabulaire, en graphie
 // FFTDA, et un mouvement a deux temps comptés, 1 (pendant le pas) et 2 (la
@@ -21,29 +22,23 @@
 // requestAnimationFrame, la lecture en cours et la voix).
 
 import { construireSegments, frameAt, Q_FRAPPE } from '../animation/chronologie.js';
-import { clamp } from '../animation/geometrie.js';
+import { clamp, D } from '../animation/geometrie.js';
 import { cameraDe, renderScene } from '../animation/rendu.js';
+import { cameraDuPersonnage, matriceCamera } from '../personnage/camera.js';
+import { flechesDuPersonnage } from '../personnage/fleches.js';
+import { chronologieDesPaumes } from '../personnage/paumes.js';
+import { vueDuMouvement } from '../personnage/regle.js';
 import { renderMap } from '../animation/carte.js';
 import { TAEGEUK_IL_JANG } from '../contenu/taegeuk_il_jang.js';
 import { VOCABULAIRE } from '../contenu/vocabulaire.js';
 import { choisirFigure, suitAuDepart } from '../moteur/figure.js';
 import { vueMontree } from '../moteur/vue.js';
+import { aWebgl2, chargerLaFigure, montreLEleve } from './gestes.js';
 import { figurePreferee } from './session.js';
 
 let ecran = null; // l'écran construit (un seul dans l'app)
 
-const MESSAGE_LENT = 'Bonhomme en bâtons pour l\'instant : ton téléphone ralentit ou économise sa batterie. Tu peux garder le personnage dans Réglages.';
-
-// WebGL2 présent ? Sondé une fois, sur une toile à part aussitôt libérée.
-let webgl2 = null;
-function aWebgl2() {
-  if (webgl2 === null) {
-    const gl = document.createElement('canvas').getContext('webgl2');
-    webgl2 = !!gl;
-    gl?.getExtension('WEBGL_lose_context')?.loseContext();
-  }
-  return webgl2;
-}
+const MESSAGE_LENT = 'Bonhomme en bâtons pour l\'instant : ton téléphone ralentit ou économise sa batterie. Tu peux garder l\'élève dans Réglages.';
 
 // Un élément du vocabulaire par son id ; échoue tôt s'il manque (un test le garantit).
 function voc(id) {
@@ -56,6 +51,9 @@ function voc(id) {
 // Le retour Baro (m.fin) n'a pas de technique : ni l'un ni l'autre.
 const estCoup = (m) => !m.fin && m.technique.endsWith('jileugui');
 const NUMERO_DU_TEMPS = { B: 1, C: 2 };
+// Une petite image avec l'élève : sa toile en pixels, et le cadre de ses flèches (fleches.js dessine dans 368). Si un
+// téléphone ralentit, 285 avant toute autre coupe.
+const COTE_VIGNETTE = 342, CADRE_FLECHES = 368;
 // Le bonhomme tient la pose tout le « Tiens » : un centième avant t1 est la pose finale (à t1 pile, c'est déjà le mouvement
 // suivant). Même valeur que dans gestes.js.
 const AVANT_T1 = 0.01;
@@ -64,7 +62,7 @@ const AVANT_T1 = 0.01;
 function libelleDuTemps(m, ph) {
   if (m.fin) return ph === 'B' ? 'Demi-tour, le pied gauche fait le tour' : 'Le pied se pose, poings sous la ceinture';
   if (ph === 'B') {
-    if (m.kick) return 'Le coup de pied, puis le bras se relâche devant';
+    if (m.kick) return 'Coup de pied, puis le bras se relâche';
     if (!estCoup(m)) return 'Prépare, pendant le pas';
     return m.foot ? 'Le pas, le bras se relâche devant' : `Le bras ${AUTRE_BRAS[m.cote]} monte au centre`;
   }
@@ -105,25 +103,29 @@ function creerEcran(racine) {
   const cadre = $('scene');
   let vue = 'miroir', alaMain = false; // alaMain : un bouton de vue touché depuis l'ouverture de l'écran
   // Le choix de la figure : le réglage et « Réduire les animations », relus à chaque ouverture de l'onglet.
-  let preference, reduit, figure = null, importEnCours = false, lentDit = false;
+  let preference, reduit, eleve, figure = null, lentDit = false;
+  const paumes = chronologieDesPaumes(TAEGEUK_IL_JANG);
   const choix = () => choisirFigure({ preference, webgl2: aWebgl2(), mouvementReduit: reduit, enPanne: figure?.enPanne() ?? null });
+  const redessiner = () => { dirty = true; };
   function chargerFigure() {
-    if (figure) return figure.preparer();
-    if (importEnCours) return;
-    importEnCours = true;
-    import('./figure.js').then(({ creerFigure }) => {
-      figure = creerFigure(cadre, { libelle: $('stage').getAttribute('aria-label'), redessiner: () => { dirty = true; } });
+    chargerLaFigure().then((f) => { // échec : les bâtons restent
+      if (!f) return;
+      figure = f;
+      figure.auChangement(redessiner);
       figure.preparer();
-    }).catch(() => {}).finally(() => { importEnCours = false; }); // échec : les bâtons restent
+      redessiner();
+    });
   }
   function lireLeChoix() {
     preference = figurePreferee();
     reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    eleve = montreLEleve();
     const c = choix();
     // Carré dès l'ouverture : la page ne saute pas quand le personnage arrive. Carré aussi si le message « trop lent »
     // reste à dire : il se lit dans la bande du haut.
     cadre.classList.toggle('carre', c.figure === 'personnage' || (c.raison === 'lent' && !lentDit));
-    if (c.figure === 'personnage') chargerFigure();
+    // Aussi quand la grande scène reste en bâtons : les petites images ne bougent pas, elles gardent l'élève.
+    if (eleve && aWebgl2()) chargerFigure();
   }
   // La case « La caméra tourne avec toi » est posée ici, une fois : ensuite, seul l'élève la change.
   lireLeChoix();
@@ -157,6 +159,9 @@ function creerEcran(racine) {
   const stillTimes = (m) => [m.t0, m.kick ? m.tm0 + Q_FRAPPE * (m.tB - m.tm0) : m.tB - 0.02, m.tm1];
 
   function renderStills(m) {
+    // render() fait les petites images avant que renderUI() n'apprenne le nouveau mouvement : sans ce second dessin, à
+    // l'arrêt, elles restaient celles du mouvement d'avant.
+    if (m !== stillsFor) dirty = true;
     stillsFor = m;
     if (!m) { stillsEl.hidden = true; return; }
     stillsEl.hidden = false;
@@ -208,8 +213,10 @@ function creerEcran(racine) {
   // Aux 17 et 18, la vue peut passer de côté d'elle-même (moteur/vue.js) : le bouton choisi reste allumé.
   function renderGrandeScene(f) {
     const c = choix(), montree = vueMontree(vue, camera.follow, f.m, alaMain);
-    const personnage = figure !== null && c.figure === 'personnage' && figure.image(chrono, t, { vue: montree, suit: camera.follow, lecture: playing, reduit });
-    if (c.figure !== 'personnage') figure?.cacher();
+    const personnage = figure !== null && c.figure === 'personnage' && figure.image(cadre, chrono, t, {
+      paumes, camera: (x) => cameraDuPersonnage(montree, camera.follow, x), lecture: playing, reduit, libelle: $('stage').getAttribute('aria-label'),
+    });
+    if (c.figure !== 'personnage') figure?.cacher(cadre);
     if (c.raison === 'lent' && !lentDit) { lentDit = true; $('figMessage').textContent = MESSAGE_LENT; }
     // L'étiquette se tait tant que le message parle : ils sont au même endroit.
     $('vueNote').hidden = montree === vue || !!$('figMessage').textContent;
@@ -217,8 +224,66 @@ function creerEcran(racine) {
     if (!personnage) $('stage').innerHTML = renderScene(f, cameraDe(montree, camera.follow), { trails: 'auto', ghost: true, labels: true, chrono });
   }
 
+  // Les trois petites images avec l'élève : dans chaque bouton, une toile 2D et ses flèches, à la place des bâtons. La
+  // vue est celle de la leçon (personnage/regle.js) sur la direction finale du mouvement, la même pour les trois : les
+  // boutons de vue et la case n'y changent rien.
+  const vignettes = [0, 1, 2].map((i) => {
+    const toile = document.createElement('canvas'), fleches = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    toile.width = toile.height = COTE_VIGNETTE;
+    fleches.setAttribute('viewBox', `0 0 ${CADRE_FLECHES} ${CADRE_FLECHES}`);
+    fleches.setAttribute('aria-hidden', 'true');
+    fleches.setAttribute('class', 'fleches');
+    const bouton = $('still' + i), batons = bouton.querySelector('svg');
+    bouton.append(toile, fleches);
+    return { toile, fleches, batons };
+  });
+  function montrerVignette(i, oui) {
+    const { toile, fleches, batons } = vignettes[i];
+    toile.style.display = fleches.style.display = oui ? '' : 'none';
+    batons.style.display = oui ? 'none' : '';
+  }
+  // Le mouvement et le thème dessinés, et combien d'images sont faites : une seule par image à l'écran.
+  let faites = { m: null, nuit: null, n: 0 };
+  function oublierVignettes() {
+    faites = { m: null, nuit: null, n: 0 };
+    vignettes.forEach((_, i) => montrerVignette(i, false));
+  }
+  oublierVignettes();
+  // Un point du monde vers le cadre des flèches, avec la caméra de la petite image : [x, y, profondeur].
+  function projection(camera) {
+    const { vp } = matriceCamera(camera, 1), demi = CADRE_FLECHES / 2;
+    return (w) => {
+      const r = (k) => vp[k] * w[0] + vp[4 + k] * w[1] + vp[8 + k] * w[2] + vp[12 + k];
+      return [demi + demi * r(0) / r(3), demi - demi * r(1) / r(3), r(3)];
+    };
+  }
+  function dessinerVignettes() {
+    const m = stillsFor;
+    if (!m) return;
+    // Une image fixe, comme en leçon : « Réduire les animations » et un téléphone lent ne l'enlèvent pas. Une panne, si.
+    const panne = figure?.enPanne() ?? null;
+    if (!figure || !eleve || (panne && panne !== 'lent')) {
+      if (faites.n) oublierVignettes();
+      return;
+    }
+    if (faites.m !== m || faites.nuit !== figure.nuit()) faites = { m, nuit: figure.nuit(), n: 0 };
+    const i = faites.n;
+    if (i === 3) return;
+    const ti = stillTimes(m)[i], v = vueDuMouvement(m), cap = frameAt(chrono, m.tm1).th;
+    const camera = figure.vignette(vignettes[i].toile, chrono, ti, {
+      paumes, camera: (x) => ({ ...cameraDuPersonnage('miroir', true, x), yaw: (cap + v.off) * D, haut: v.el * D, miroir: v.flip }),
+    });
+    if (!camera) { montrerVignette(i, false); return; } // les bâtons, jamais l'image du mouvement d'avant
+    vignettes[i].fleches.innerHTML = flechesDuPersonnage(chrono, m, i, projection(camera), ti);
+    montrerVignette(i, true);
+    faites.n += 1;
+    stillsEl.dataset.vignettes = `${m.id} ${faites.n}`; // pour le photographe et les bancs
+    if (faites.n < 3) dirty = true;
+  }
+
   function render() {
     const f = frameAt(chrono, t);
+    dessinerVignettes(); // avant la grande scène, qui repeint la même toile 3D
     renderGrandeScene(f);
     $('map').innerHTML = renderMap(f, chrono);
     renderUI(f);
@@ -311,6 +376,7 @@ function creerEcran(racine) {
       actif = false; playing = false; stopAt = null;
       if (rafId !== null) cancelAnimationFrame(rafId);
       rafId = null;
+      figure?.rendre(cadre); // la toile est à toute l'app : elle ne reste pas dans un écran quitté
       $('figMessage').textContent = '';
       if (canSpeak) { try { speechSynthesis.cancel(); } catch (_e) { /* rien à couper */ } }
     },
