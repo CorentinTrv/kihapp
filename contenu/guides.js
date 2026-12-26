@@ -3,7 +3,7 @@
 // Les sept guides des unités 1 à 7 de parcours.js, dans le même ordre ; l'unité 8 « Pour aller plus loin » n'a pas de guide. Chaque guide a trois
 // blocs de texte : « Pour retenir » (1 à 3 astuces, écrites par le Jarvis), « Au dojang »
 // (0 à 2 faits sourcés) et « Ce que le jury regarde » (ce que la compétition ou le passage de
-// grade note ; seul Taegeuk Il Jang en a, 7 lignes). [] = le bloc n'existe pas à l'écran. Le
+// grade note ; seul Taegeuk Il Jang en a, 8 lignes). [] = le bloc n'existe pas à l'écran. Le
 // bloc « Phrases clés » ne s'écrit PAS ici : l'écran le tire d'ELEMENTS (tous les éléments de l'unité).
 //
 // - retenir : { texte, mots } ; `mots` liste les ids du vocabulaire que l'astuce nomme.
@@ -45,8 +45,10 @@ export const GUIDES = [
       },
     ],
     dojang: [
+      // « Ce nom, c'est toi qui l'annonces » vient du livret du club, transcrit dans
+      // context/import/taekwondo/2026-12-18_programme-club_grilles-adultes-8e-a-1er-keup.md, et non de la source T1.
       {
-        texte: "Avant Taegeuk Il Jang : Tchalyot, Kyongnye, Joumbi, puis le nom du poomsae et Sijak. À la fin, Baro te ramène en position de départ.",
+        texte: "Avant Taegeuk Il Jang : Tchalyot, Kyongnye, Joumbi, puis le nom du poomsae et Sijak. Ce nom, c'est toi qui l'annonces, à voix haute : le livret du club le demande. À la fin, Baro te ramène en position de départ.",
         sources: ["T1"],
         mots: ["taegueug-il-jang", "tchaliot", "kyongnye", "tchoumbi", "shijak", "baro"],
       },
@@ -92,7 +94,7 @@ export const GUIDES = [
         mots: ["seugui"],
       },
       {
-        texte: "Ap Seugui, un pas entre les pieds ; Ap Koubi Seugui, un pas et demi : le mot en plus, c'est le demi-pas en plus.",
+        texte: "Ap Seugui, un pas entre les pieds ; Ap Koubi Seugui, un pas et demi de long et une largeur d'épaule de côté : le mot en plus, c'est le demi-pas en plus.",
         mots: ["ap-seugui", "ap-koubi-seugui"],
       },
       {
@@ -102,8 +104,8 @@ export const GUIDES = [
     ],
     dojang: [
       {
-        texte: "Dans Taegeuk Il Jang, la FFTDA place le salut pieds joints, et non en Tchaliot Seugui.",
-        sources: ["T1", "P"],
+        texte: "La feuille du club décrit Tchaliot Seugui talons joints, pointes ouvertes à 45°. La fiche FFTDA de Taegeuk Il Jang place le salut pieds joints. Fais comme en cours.",
+        sources: ["C", "T1", "P"],
         mots: ["taegueug-il-jang", "tchaliot-seugui"],
       },
       {
@@ -143,30 +145,34 @@ export const GUIDES = [
     ],
     dojang: [
       {
-        texte: "La fiche FFTDA du club compte 24 numéros, Kihapp en compte 18 comme le Kukkiwon : le salut et Joumbi en ouvrent et en ferment la liste, et le coup de pied et le coup de poing du 14 et du 16 y font deux numéros.",
+        texte: "La fiche de la FFTDA compte 24 numéros, Kihapp en compte 18 comme le Kukkiwon : le salut et Joumbi en ouvrent et en ferment la liste, et le coup de pied et le coup de poing du 14 et du 16 y font deux numéros.",
         sources: ["T1", "K"],
         mots: ["tchoumbi"],
       },
     ],
     jury: [
       {
+        texte: "Ta feuille du club note le poomsae sur 20 : le diagramme, donc le tracé au sol, et l'exécution. Tout ce qui suit vient d'ailleurs, pour t'aider à progresser.",
+        sources: ["C"],
+      },
+      {
         texte: "En compétition, le règlement World Taekwondo retire 0,3 point quand on s'arrête trois secondes ou plus parce qu'on a oublié le mouvement suivant.",
         sources: ["WT"],
       },
       {
-        texte: "Même retrait quand le regard ne suit pas le côté où part le geste.",
+        texte: "Même retrait, en compétition, quand le regard ne suit pas le côté où part le geste.",
         sources: ["WT"],
       },
       {
-        texte: "Même retrait pour une respiration bruyante.",
+        texte: "Même retrait, en compétition, pour une respiration bruyante.",
         sources: ["WT"],
       },
       {
-        texte: "Recommencer le poomsae coûte 0,6 point, quel que soit le nombre de mouvements déjà faits.",
+        texte: "En compétition toujours, recommencer le poomsae coûte 0,6 point, quel que soit le nombre de mouvements déjà faits.",
         sources: ["WT"],
       },
       {
-        texte: "Au passage de la ceinture jaune, la FFTDA note l'ordre des mouvements sur 10 : 0 si tu ne finis pas le poomsae, 1 à 4 si tu te trompes dans plusieurs mouvements, 5 à 9 avec peu d'erreurs, 10 sans erreur.",
+        texte: "Pour la ceinture jaune, la fédération (FFTDA) note l'ordre des mouvements sur 10 : 0 si tu ne finis pas le poomsae, 1 à 4 si tu te trompes dans plusieurs mouvements, 5 à 9 avec peu d'erreurs, 10 sans erreur.",
         sources: ["REF"],
       },
       {
@@ -174,7 +180,7 @@ export const GUIDES = [
         sources: ["REF"],
       },
       {
-        texte: "Le passage demande aussi les pas glissés et les pivots, de savoir nouer sa ceinture et de connaître l'intérêt de la licence et du passeport : cela se voit au dojang, pas dans Kihapp.",
+        texte: "Le livret de la fédération ajoute les pas glissés et les pivots, le nœud de la ceinture, la licence et le passeport. Ta feuille du club n'en parle pas : demande en cours si tu veux les travailler.",
         sources: ["LIV"],
       },
     ],

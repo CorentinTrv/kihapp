@@ -16,6 +16,10 @@
 // P2 : #pret (« Prêt pour l'examen ») s'ouvre depuis le résumé de l'accueil et reste sous l'onglet Apprendre.
 // R7a : le corps de la page porte l'écran montré (data-ecran, que styles.css lit pour cacher la barre
 // d'onglets pendant une leçon et sur la fin), et la barre marque d'un aria-current l'onglet de cet écran.
+// v24 : #poomsae et #examen-blanc ignorent tout appui, glissière comprise, pendant 400 ms après qu'on y arrive (le second appui
+// d'un double appui sur l'écran d'avant). L'accueil et la barre d'onglets aussi, quand on arrive de l'examen blanc.
+// v24 : un écran neuf s'ouvre en haut de page, sauf la leçon, qui garde sa place.
+// v24 : au retour dans l'app un autre jour, l'écran qui parle du jour ou de la série se redessine.
 
 import { afficherAccueil } from "./ecrans/accueil.js";
 import { afficherFinDefi } from "./ecrans/defi_fin.js";
@@ -33,7 +37,7 @@ import { afficherMoi } from "./ecrans/moi.js";
 import { arreterPoomsae, initialiserPoomsae } from "./ecrans/poomsae.js";
 import { afficherPret } from "./ecrans/pret.js";
 import { afficherReglages } from "./ecrans/reglages.js";
-import { leconCourante, leconTerminee } from "./ecrans/session.js";
+import { aujourdhui, leconCourante, leconTerminee, unAutreOngletAEcrit } from "./ecrans/session.js";
 import { afficherSources } from "./ecrans/sources.js";
 
 const ECRAN_PAR_DEFAUT = "accueil";
@@ -47,15 +51,39 @@ const ONGLET_DE = {
   moi: "moi", reglages: "moi",
 };
 
-// L'écran d'arrivée a souvent sa flèche retour au même endroit (double appui sur celle du « prêt » de la dictée : Poomsae,
-// puis l'accueil). Pendant 400 ms après un changement d'écran, une flèche retour ne fait rien.
+// Un double appui sur un bouton qui change d'écran : le second tombe sur ce que l'écran d'arrivée met au même endroit.
+// Pendant 400 ms après le changement, on ne l'écoute pas. On compare l'heure de l'appui (e.timeStamp), pas celle où le
+// navigateur le traite : la première ouverture de Poomsae fige l'écran, et un appui normal en attente serait avalé.
+const GARDE_ARRIVEE_MS = 400;
 let ecranChangeA = 0;
+// Partout : une flèche retour au même endroit que celle d'avant (le « prêt » de la dictée, puis Poomsae).
 document.addEventListener("click", (e) => {
-  if (e.target.closest(".lien-retour a") && performance.now() - ecranChangeA < 400) e.preventDefault();
+  if (e.target.closest(".lien-retour a") && e.timeStamp - ecranChangeA < GARDE_ARRIVEE_MS) e.preventDefault();
 });
+// Sur Poomsae et l'examen blanc : tout appui. La glissière bouge dès que le doigt se pose, d'où touchstart et mousedown.
+// Un clic sans appui (detail 0 : le clavier) passe.
+function ignorerLAppuiDArrivee(e) {
+  if (e.type === "click" && e.detail === 0) return;
+  if (e.timeStamp - ecranChangeA < GARDE_ARRIVEE_MS) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+}
+// « Retour » du résultat de l'examen blanc mène à l'accueil : le second appui d'un double appui tombe sur la barre d'onglets
+// (« Défis » est à la même place que le bouton).
+let venuDeLExamen = false;
+const apresLExamen = (e) => { if (venuDeLExamen) ignorerLAppuiDArrivee(e); };
+for (const type of ["touchstart", "mousedown", "click"]) {
+  const options = { capture: true, passive: false };
+  for (const id of ["poomsae", "examen-blanc"]) document.getElementById(id).addEventListener(type, ignorerLAppuiDArrivee, options);
+  for (const zone of [document.getElementById("accueil"), document.querySelector(".onglets")]) zone.addEventListener(type, apresLExamen, options);
+}
+
+let jourDuDessin; // le jour du dernier changement d'écran ou redessin
 
 function afficherEcran() {
   ecranChangeA = performance.now();
+  jourDuDessin = aujourdhui();
   arreterLeMot();
   const ecrans = [...document.querySelectorAll("main > section[id]")];
   const demande = location.hash.slice(1).split("?")[0];
@@ -66,8 +94,14 @@ function afficherEcran() {
   if (cible === "defi-fin" && !defiTermine()) cible = "defis";
   // L'adresse dit la vérité : sinon, retaper la même ancre ne changerait rien (pas de hashchange).
   if (cible !== demande) history.replaceState(null, "", `#${cible}`);
+  const precedent = document.body.dataset.ecran; // l'écran qu'on quitte (absent au premier affichage)
   for (const e of ecrans) e.hidden = e.id !== cible;
   document.body.dataset.ecran = cible;
+  // La page est la même pour tous les écrans : sans cela, on arrive sur le suivant aussi bas qu'on était sur l'autre. Et au
+  // « retour » du navigateur, celui-ci remettrait l'ancienne hauteur après nous : réglage propre à chaque entrée de l'historique.
+  history.scrollRestoration = cible === "lecon" ? "auto" : "manual";
+  if (cible !== precedent && cible !== "lecon") window.scrollTo(0, 0);
+  venuDeLExamen = cible === "accueil" && precedent === "examen-blanc";
   const ongletCourant = ONGLET_DE[cible];
   for (const onglet of document.querySelectorAll(".onglets a")) {
     if (onglet.hash.slice(1) === ongletCourant) onglet.setAttribute("aria-current", "page");
@@ -98,6 +132,22 @@ function afficherEcran() {
 
 addEventListener("hashchange", afficherEcran);
 afficherEcran();
+
+// ---- L'app restée ouverte la nuit (v24) ---------------------------------------------
+// Au retour au premier plan, on ne redessine que l'écran : ni la hauteur de page ni la garde du double appui ne bougent.
+// Jamais une leçon, un défi, un examen, la dictée, Poomsae ni la fin. Et rien si un autre onglet a écrit : session.js
+// recharge, et l'accueil dessiné d'abord écrirait sa mission par-dessus.
+const ECRANS_DU_JOUR = { accueil: afficherAccueil, moi: afficherMoi, defis: afficherDefis, pret: afficherPret };
+
+function redessinerSiLeJourAChange() {
+  const ecran = document.body.dataset.ecran;
+  if (document.visibilityState !== "visible" || !Object.hasOwn(ECRANS_DU_JOUR, ecran)) return;
+  if (jourDuDessin === aujourdhui() || unAutreOngletAEcrit()) return;
+  jourDuDessin = aujourdhui();
+  ECRANS_DU_JOUR[ecran](document.getElementById(ecran));
+}
+document.addEventListener("visibilitychange", redessinerSiLeJourAChange);
+addEventListener("pageshow", redessinerSiLeJourAChange);
 
 // ---- Hors connexion et mise à jour (lot K10) ----------------------------------------
 // Le service worker (sw.js) garde l'app en cache. Quand une nouvelle version est

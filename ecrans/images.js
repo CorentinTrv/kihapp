@@ -12,6 +12,9 @@
 // partent du DOM, ce qui éteint leurs boucles (une boucle ne sait pas qu'un <details> fermé la cache, mais elle s'arrête dès que son
 // cadre quitte la page). Les poses, les familles et les textes sont dans contenu/images.js ; index.html ne fournit que le conteneur.
 //
+// Au-dessus des menus (v24), le panneau « L'épreuve Techniques » : il tire une technique de bras et une de jambes
+// (moteur/tirage.js) et « Voir le geste » mène à la fiche, dans le menu de sa famille. Rien n'est gardé.
+//
 // Les bâtons des positions : le bonhomme est celui de l'onglet Poomsae (animation/rendu.js : makeProj, figureSvg), mais la scène n'est pas celle de
 // renderScene, qui dessine aussi les barres du dojang et la flèche du regard : ici ni barres, ni flèche, ni fantôme, ni libellés.
 // (Les gestes animés, eux, passent par cadreEnBoucle, comme en leçon ; en bâtons, le CSS masque seulement le pied fantôme.)
@@ -23,12 +26,14 @@ import { f1, footPts, joints } from '../animation/geometrie.js';
 import { cameraDe, figureSvg, makeProj } from '../animation/rendu.js';
 import { chronologieDeTechnique, techniqueEnPoomsae } from '../animation/techniques.js';
 import {
-  CAMERA_DE_FACE, CAMERA_TROIS_QUARTS, FAMILLES, imageDeFace, LEGENDE_DESSUS, LEGENDE_FACE, LEGENDE_TROIS_QUARTS, ligneBientot, MENTION_BRAS,
-  motDeLaFiche, nombreDeFiches, POSES,
+  annonceDuTirage, CAMERA_DE_FACE, CAMERA_TROIS_QUARTS, FAMILLES, imageDeFace, LEGENDE_DESSUS, LEGENDE_FACE, LEGENDE_TROIS_QUARTS, ligneBientot,
+  ligneSansTirage, listesDeLEpreuve, MENTION_BRAS, motDeLaFiche, nombreDeFiches, POSES, TIRAGE,
 } from '../contenu/images.js';
 import { LIBELLE_DE_FACE, TECHNIQUES, VUE_DE_FACE } from '../contenu/techniques.js';
+import { creerAlea } from '../moteur/aleatoire.js';
+import { tirerEpreuve } from '../moteur/tirage.js';
 import { cadreEnBoucle, montreLEleve, poserLImage } from './gestes.js';
-import { creer, creerMenu } from './session.js';
+import { creer, creerMenu, graineNeuve } from './session.js';
 
 // Le cadrage de chaque vue dans la scène de 600 x 400 (centrée sur le bassin). De face : celui des images fixes de l'onglet Poomsae.
 // De dessus : un carré plus serré, pour que les pieds se lisent sur un téléphone.
@@ -185,6 +190,91 @@ function famille(f) {
   return menu;
 }
 
+// ---- Le tirage de l'épreuve Techniques (v24) ----------------------------------------------------------------------
+// Sa garde du doigt vit ici, pas dans app.js : le tirage doit pouvoir se retirer seul.
+const GARDE_MS = 400;
+// L'heure du dernier affichage de l'écran ou du dernier tirage, et celle du défilement de « Voir le geste ».
+let tirageA = 0, defileA = -Infinity;
+// Un toucher à moins de 400 ms est le second d'un double appui. Comme dans app.js, on compare l'heure de l'appui, et un clic
+// sans appui (detail 0 : le clavier) passe.
+const tropTot = (e, depuis) => e.detail !== 0 && e.timeStamp - depuis < GARDE_MS;
+
+// Après « Voir le geste » la page a défilé sous le doigt : il tomberait sur « Rejouer » ou refermerait le menu.
+function ignorerApresLeDefilement(e) {
+  if (!tropTot(e, defileA)) return;
+  e.preventDefault();
+  e.stopPropagation();
+}
+
+// Ouvre le menu (les fiches se posent à son « toggle », en différé), amène la fiche en haut et la fait jouer comme « Rejouer ».
+function voirLeGeste(menu, rang) {
+  const montrer = () => {
+    const carte = menu.querySelectorAll('.img-fiche')[rang];
+    carte.scrollIntoView({ behavior: 'instant', block: 'start' });
+    defileA = performance.now();
+    const nom = carte.querySelector('.img-nom');
+    nom.tabIndex = -1;
+    nom.focus({ preventScroll: true });
+    // Avec « Bâtons » les fiches bougent seules : on ne lance rien de plus. Une image fixe (Bandal, Nelyeu, Mireu) ou « Réduire
+    // les animations » : rien ne part, et la fiche qui jouait redevient image.
+    if (!montreLEleve()) return;
+    if (LECTEURS.has(carte) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) jouerLaFiche(carte);
+    else LECTEURS.get(enLecture)?.arreter();
+  };
+  if (menu.open && menu.querySelector('.img-fiche')) montrer();
+  else {
+    menu.addEventListener('toggle', montrer, { once: true });
+    menu.open = true;
+  }
+}
+
+function boutonSimple(classe, texte, auClic) {
+  const bouton = creer('button', classe, texte);
+  bouton.type = 'button';
+  bouton.addEventListener('click', auClic);
+  return bouton;
+}
+
+// Le bloc d'un membre tiré, avec son « Voir le geste » ; sa famille incomplète : la phrase qui le dit, sans bouton.
+function blocTire(membre, fiche, manquants, menus) {
+  const bloc = creer('div', 'img-tire');
+  if (!fiche) {
+    bloc.append(creer('p', 'img-definition', ligneSansTirage(membre, manquants)));
+    return bloc;
+  }
+  const nom = motDeLaFiche(fiche).fftda;
+  const famille = FAMILLES.findIndex((f) => f.fiches.includes(fiche));
+  const voir = boutonSimple('bouton', TIRAGE.voir, () => voirLeGeste(menus[famille], FAMILLES[famille].fiches.indexOf(fiche)));
+  voir.setAttribute('aria-label', `${TIRAGE.voir} : ${nom}`);
+  bloc.append(creer('p', 'img-nom', `${TIRAGE[membre]} : ${nom}`), creer('p', 'img-definition', TIRAGE.repetitions), voir);
+  return bloc;
+}
+
+// Le panneau, neuf à chaque affichage de l'écran : son hasard et le tirage d'avant ne vivent pas plus longtemps.
+function panneauDuTirage(menus) {
+  const alea = creerAlea(graineNeuve());
+  const listes = listesDeLEpreuve();
+  let precedent = null;
+  const annonce = creer('p', 'img-annonce');
+  annonce.setAttribute('role', 'status');
+  const resultat = creer('div');
+  const tirer = boutonSimple('bouton principal', TIRAGE.tirer, (e) => {
+    if (tropTot(e, tirageA)) return;
+    tirageA = e.timeStamp;
+    precedent = tirerEpreuve({ bras: listes.bras.fiches, jambes: listes.jambes.fiches, precedent, alea });
+    resultat.replaceChildren(
+      ...['bras', 'jambes'].map((membre) => blocTire(membre, precedent[membre], listes[membre].manquants, menus)),
+      creer('p', 'img-mention', TIRAGE.fiche),
+    );
+    annonce.textContent = annonceDuTirage(precedent, listes);
+  });
+  return [creer('h3', '', TIRAGE.titre), creer('p', 'reglage-aide', TIRAGE.explication), creer('p', 'reglage-aide', TIRAGE.prudence), tirer, annonce, resultat];
+}
+
 export function afficherImages(racine) {
-  racine.querySelector('#img-familles').replaceChildren(...FAMILLES.map(famille));
+  tirageA = performance.now();
+  const menus = FAMILLES.map(famille);
+  racine.querySelector('#img-familles').replaceChildren(...menus);
+  racine.querySelector('#img-tirage').replaceChildren(...panneauDuTirage(menus));
+  racine.addEventListener('click', ignorerApresLeDefilement, true); // le même écouteur à chaque fois : posé une seule fois
 }

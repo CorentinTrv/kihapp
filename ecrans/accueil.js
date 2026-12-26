@@ -34,7 +34,7 @@ const CADENAS = '<svg viewBox="0 0 24 24" width="18" height="18" role="img" aria
 // Les deux icônes des ronds (chemins de E2-Accueil), dessinées dans la couleur du texte du rond (currentColor).
 const COCHE = '<svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><path d="M8 16 L14 22 L24 10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ETOILE = '<svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true" focusable="false"><path d="M16 4 L19.5 12 L28 12.6 L21.5 18 L23.6 26.5 L16 22 L8.4 26.5 L10.5 18 L4 12.6 L12.5 12 Z" fill="currentColor"/></svg>';
-// Le livre ouvert des boutons « Guide » (la bannière et chaque étape ; chemin de E2-Accueil).
+// Le livre ouvert des boutons « Guide » (un par étape ; chemin de E2-Accueil).
 const LIVRE = '<svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 7 Q11 5 16 9 Q21 5 27 7 V25 Q21 23 16 27 Q11 23 5 25 Z M16 9 V27" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>';
 
 // Le chevron des cases à faire (celui du résumé), et la coche des cases faites (dessinée dans la couleur du texte du rond).
@@ -49,12 +49,12 @@ function lancer(mode, unite = null, ids = null) {
   location.hash = '#lecon';
 }
 
-// Les unités 1 à 7 ont un guide ; l'unité 8 « Pour aller plus loin » n'en a pas (ni lien « Guide » sur son étape, ni bouton sur la bannière).
+// Les unités 1 à 7 ont un guide ; l'unité 8 « Pour aller plus loin » n'en a pas (pas de lien « Guide » sur son étape).
 const aUnGuide = (uniteId) => GUIDES.some((g) => g.unite === uniteId);
 
-// Le bouton « Guide » (livre + mot) qui rouvre le guide de l'unité : celui de la bannière et celui de chaque étape. La feuille a toujours sa croix.
-function boutonGuide(unite, classe) {
-  const guide = creer('button', classe);
+// Le lien « Guide » (livre + mot) de chaque étape, qui rouvre le guide de l'unité. La feuille a toujours sa croix.
+function boutonGuide(unite) {
+  const guide = creer('button', 'unite-guide');
   guide.type = 'button';
   guide.setAttribute('aria-label', `Guide de l'unité ${unite.titre}`);
   guide.innerHTML = LIVRE; // le dessin est déjà aria-hidden
@@ -118,7 +118,7 @@ function ligneUnite(unite, courante) {
   ligne.append(rondUnite(unite), etiquetteUnite(unite));
   // Le lien « Guide » est juste au-dessus du rond (le CSS le place dans la grille du li), lisible même sur une étape fermée.
   // Il est frère de la ligne, jamais dedans : pas de bouton dans un bouton.
-  if (aUnGuide(unite.id)) li.append(boutonGuide(unite, 'unite-guide'));
+  if (aUnGuide(unite.id)) li.append(boutonGuide(unite));
   li.append(ligne);
   if (courante) {
     const ti = creer('span', 'unite-ti'); // le dessin est déjà aria-hidden (svgTi)
@@ -128,12 +128,9 @@ function ligneUnite(unite, courante) {
   return li;
 }
 
-// La bannière de l'unité en cours : « Unité n », son titre, et le bouton « Guide ».
+// La bannière de l'unité en cours, une ligne : « Unité n » et son titre (v24 : le « Guide » est sur le chemin, un par unité).
 function banniere(unites, rang) {
-  const unite = unites[rang];
-  const textes = [creer('p', 'acc-banniere-rang', `Unité ${rang + 1}`), creer('p', 'acc-banniere-titre', unite.titre)];
-  if (!aUnGuide(unite.id)) return textes;
-  return [...textes, boutonGuide(unite, 'acc-banniere-guide')];
+  return [creer('p', 'acc-banniere-rang', `Unité ${rang + 1}`), creer('p', 'acc-banniere-titre', unites[rang].titre)];
 }
 
 // Éléments vus et à revoir aujourd'hui (la boîte 1 est due le jour même).
@@ -218,6 +215,9 @@ function caseDeMission(c, etat) {
   return li;
 }
 
+/** Le buste de l'élève dans le bloc de la mission (v24) : concentré tant qu'il reste une case, grand sourire quand elle est remplie. */
+export const busteDeLaMission = (remplie) => `bustes/buste-${remplie ? 'sourire' : 'concentre'}.webp`;
+
 // La mission du jour : ses cases, cochées d'après l'état, et la phrase de fin quand tout est fait. Lecture seule : la composition
 // du jour a été écrite (ou gardée en mémoire) par afficherAccueil avant d'arriver ici.
 function remplirMission(racine, etat) {
@@ -225,6 +225,8 @@ function remplirMission(racine, etat) {
   racine.querySelector('#acc-mission').hidden = cases.length === 0;
   racine.querySelector('#acc-mission-cases').replaceChildren(...cases.map((c) => caseDeMission(c, etat)));
   racine.querySelector('#acc-mission-remplie').hidden = !remplie;
+  const buste = racine.querySelector('#acc-mission-buste');
+  if (buste.getAttribute('src') !== busteDeLaMission(remplie)) buste.setAttribute('src', busteDeLaMission(remplie));
 }
 
 function marquerCours(quand) {

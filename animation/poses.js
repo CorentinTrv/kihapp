@@ -44,7 +44,7 @@ export const PREP_DETOUR_AN_L = [-0.08, 0.0, 0.05];
 // le coude reculait, se pliait à 15 degrés puis fouettait (30,6 cm en une image). Valeur trouvée par balayage ; depuis que
 // l'armé est plus dehors, réglée pour que le milieu du trajet, donc la frappe, reste au même endroit.
 export const ARC_AN_DEMI_TOUR_L = [-0.22, -0.11, 0.025], PREP_DETOUR_AN_DEMI_TOUR_L = [-0.12, 0.18, 0.12];
-export const ARC_EULGOUL_L = [0.0, -0.2, 0.15]; // le blocage haut monte devant l'autre avant-bras
+export const ARC_EULGOUL_L = [-0.029, -0.192, 0.12]; // le blocage haut monte devant l'autre avant-bras ; suit EULGOUL_L, pour que le début du trajet reste le même
 // Le bras qui bloque passe devant l'autre avant de monter (écran 5:53, avant-bras à plat devant la poitrine), et le poing
 // de soutien se dégage de l'épaule d'en face avant de descendre à la hanche : un second détour, qui agit dès le début de
 // la frappe. Sans lui, chaque poing traversait la manche de l'autre bras jusqu'aux deux tiers de la frappe.
@@ -77,9 +77,10 @@ export const ARC_AN_L = [-0.12, -0.10, 0.02];
 // (écran 12:24 « crossing your defending arm from under your supporting arm »).
 export const EULGOUL_DESSOUS_L = [0.12, 0.24, 0.12];
 export const EULGOUL_DESSUS_R = [-0.13, 0.46, 0.22];
-// Fin : avant-bras incliné au-dessus du front, poing plus haut que le coude,
-// un poing d'espace entre le dos du poignet et le front (écrans 6:02 à 6:06, 12:48).
-export const EULGOUL_L = [0.01, 0.88, 0.12];
+// Fin : avant-bras incliné, poing plus haut que le coude, un poing d'espace entre le dos du poignet et le front, compté vers
+// l'avant (écrans 6:02 à 6:06 et 12:49 à 12:56, de profil : environ 4 cm à 1,5 près, et un jour net jusqu'à la mèche). Le poignet est sur l'axe.
+// Jusqu'à la v24, ce poing était compté vers le haut : la main touchait les cheveux. Gardé par corrections/blocage-haut_test.js.
+export const EULGOUL_L = [0.045, 0.86, 0.185];
 
 // Ap Tchagui (coup de pied de face) : les deux poings devant la poitrine pendant le coup de pied
 // (vu 1:49.1 à 1:49.6 ; FFTDA : « les bras se positionnent naturellement devant la poitrine »).
@@ -108,6 +109,8 @@ export const TCHAGUI_EXTENSION_R = [0.05, 0.30, 0.78];
 // À 0,21 de l'axe, la main entrait dans la veste du personnage (v22).
 export const COTE_L = [-0.28, -0.08, 0.03];
 export const COTE_R = mir(COTE_L);
-// Kyorugui Jounbi Seugui : la garde. Poing avant (le gauche) à hauteur du menton, loin devant ; poing arrière près du menton.
-export const GARDE_L = [-0.10, 0.56, 0.32];
-export const GARDE_R = [0.12, 0.54, 0.20];
+// Kyorugui Jounbi Seugui : la garde (Kukkiwon, glossaire p. 26, 겨루기준비). Bras avant (le gauche) plié à 90° environ, à hauteur d'épaule ;
+// poing arrière à un poing devant le plexus. Mesuré : coude 91° ; à 0,1 poing de l'épaule, à 0,2 du plexus. De gauche à droite, aucune source :
+// face au partenaire, le poing avant est resté à sa place d'avant.
+export const GARDE_L = [-0.18, 0.49, 0.42];
+export const GARDE_R = [0.03, 0.32, 0.28];

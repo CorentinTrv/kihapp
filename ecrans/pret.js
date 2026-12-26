@@ -25,7 +25,7 @@ export const LIBELLES_DES_ETATS = {
 
 const POINTS_MAX = NOMBRE_DE_TERMES * 2;
 
-/** « Comme le jour J : 3, 6 sur 10 » ; une seule note s'écrit aussi ; rien si aucun examen de ce type. */
+/** « Comme le jour J : 3, 6 sur 10 » ; une seule note s'écrit aussi ; rien si aucun examen de cette série. */
 export const ligneDesExamens = (sur, notes) => (notes.length === 0 ? '' : `${typeEnToutesLettres(sur)} : ${notes.join(', ')} sur ${POINTS_MAX}`);
 
 function ligneDuMot(mot) {
@@ -48,7 +48,7 @@ function menuDEtat(etat, mots) {
 }
 
 function afficherExamens(racine, etat) {
-  const lignes = ['tout', 'vus'].map((sur) => ligneDesExamens(sur, derniersExamens(etat, sur))).filter(Boolean);
+  const lignes = ['tout', 'vus', 'avant'].map((serie) => ligneDesExamens(serie, derniersExamens(etat, serie, VOCABULAIRE))).filter(Boolean);
   racine.querySelector('#pret-examens-liste').replaceChildren(...lignes.map((texte) => creer('li', '', texte)));
   racine.querySelector('#pret-examens-vide').hidden = lignes.length > 0;
   racine.querySelector('#pret-examen-lien').hidden = lignes.length > 0;

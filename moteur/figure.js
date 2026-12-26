@@ -12,6 +12,12 @@ const CHOIX_FIGURE = ['auto', 'personnage', 'batons'];
 /** Le choix enregistré sur le téléphone ; absent ou inconnu, il vaut « auto ». */
 export const preferenceLue = (valeur) => (CHOIX_FIGURE.includes(valeur) ? valeur : 'auto');
 
+// Les vitesses de Poomsae (les boutons ×¼, ×½, ×1), écrites comme dans leur attribut data-speed.
+const VITESSES = ['0.25', '0.5', '1'];
+
+/** La vitesse enregistrée sur le téléphone, en nombre ; absente ou inconnue, elle vaut ×½. */
+export const vitesseLue = (valeur) => (VITESSES.includes(String(valeur)) ? Number(valeur) : 0.5);
+
 /**
  * Rend { figure: 'personnage' | 'batons', raison }.
  * enPanne : null si tout va ; 'lent' si le téléphone ne suit pas (seul « Automatique » y renonce) ; toute autre

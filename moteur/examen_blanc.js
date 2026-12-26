@@ -3,10 +3,9 @@
 // Module PUR : ni window, ni document, ni localStorage, ni horloge, ni Math.random.
 // Le hasard vient d'une graine (moteur/aleatoire.js), le jour est passé par l'appelant.
 //
-// L'examen blanc de lexique : 5 termes tirés parmi les 45 mots de la grille du club
-// (les mêmes que les Défis : motsDe('tout')), dits à voix haute, puis notés par
-// l'élève lui-même : 2 (je savais), 1 (j'ai hésité), 0 (je ne savais pas), soit
-// un total sur 10.
+// L'examen blanc de lexique : 5 termes tirés parmi les mots de la grille du club,
+// dits à voix haute, puis notés par l'élève lui-même : 2 (je savais), 1 (j'ai
+// hésité), 0 (je ne savais pas), soit un total sur 10.
 //
 // Il touche aux boîtes des seuls mots DÉJÀ VUS (par noter, en mode oral). Un terme
 // jamais vu n'est pas créé : ça ouvrirait son unité, ferait sauter l'étiquette
@@ -14,9 +13,11 @@
 // reste dans l'historique `examens`. L'examen ne marque pas la série de jours
 // (comme les Défis) : noterExamen ne touche ni `jours`, ni `record`, ni `defis`.
 //
-// Lot E2 : l'élève choisit sur quoi il s'examine. « Comme le jour J » tire dans les 45 mots ; « Sur ce que j'ai vu » tire
-// parmi les mots de la grille déjà présents dans `etat.elements` (motsVus donne cette liste, tirerExamen la reçoit en `parmi`).
-// Chaque entrée de l'historique porte `sur` ('vus' ou 'tout') pour que les deux séries de notes ne se mélangent pas.
+// Lot E2 : l'élève choisit sur quoi il s'examine. « Comme le jour J » tire dans les 28 mots du cadre Lexique de la feuille
+// (motsDuLexique, depuis la v24 ; avant, les 45) ; « Sur ce que j'ai vu » tire parmi les mots de la grille déjà présents
+// dans `etat.elements` (motsVus). tirerExamen reçoit l'une ou l'autre liste en `parmi`.
+// Chaque entrée de l'historique porte `sur` ('vus' ou 'tout') pour que les deux séries de notes ne se mélangent pas. Les
+// examens « tout » d'avant la v24, tirés sur 45 mots, restent tels quels : derniersExamens les trie à la lecture.
 
 import { creerAlea, melanger } from "./aleatoire.js";
 import { motsDe } from "./defi.js";
@@ -29,12 +30,19 @@ export const TERMES_FR_KO = 3;
 export const MAX_EXAMENS = 30;
 /** Combien de notes passées la ligne « derniers examens » montre au plus. */
 export const NOMBRE_DERNIERS = 5;
-/** Les deux types d'examen : sur les mots déjà vus, ou sur les 45 de la grille. */
+/** Les deux types d'examen : sur les mots déjà vus, ou comme le jour J (sur les 28 mots du Lexique). */
 export const TYPES_D_EXAMEN = ["vus", "tout"];
+/** Les unités que la feuille du club range dans son cadre « Lexique » : 10, 8, 7 et 3 mots, soit 28. */
+const UNITES_DU_LEXIQUE = ["compter", "commandements", "salle", "corps"];
 
 /** Les ids des mots de la grille déjà présents dans `etat.elements`, dans l'ordre de la grille. Lecture seule. */
 export function motsVus(etat, vocabulaire) {
   return motsDe("tout", vocabulaire).map((mot) => mot.id).filter((id) => Object.hasOwn(etat.elements, id));
+}
+
+/** Les ids des mots de « Comme le jour J » : ceux des unités du cadre Lexique, dans l'ordre de la grille. */
+export function motsDuLexique(vocabulaire) {
+  return UNITES_DU_LEXIQUE.flatMap((unite) => motsDe(unite, vocabulaire)).map((mot) => mot.id);
 }
 
 /**
@@ -88,12 +96,20 @@ export function noterExamen(etat, termes, notes, jour, sur = "tout") {
 }
 
 /**
- * Les notes sur 10 des derniers examens de ce type, dans l'ordre du temps, NOMBRE_DERNIERS au plus. Une entrée sans `sur`
- * compte comme 'tout'. Lecture seule.
+ * Les notes sur 10 des derniers examens d'une série, dans l'ordre du temps, NOMBRE_DERNIERS au plus. Trois séries :
+ *   'vus'   « Sur ce que j'ai vu » ;
+ *   'tout'  « Comme le jour J » : cinq mots, tous parmi les 28 du Lexique (un ancien tirage sur 45 tombé dedans en est) ;
+ *   'avant' les autres examens « tout », tirés sur 45 mots avant la v24.
+ * Une entrée sans `sur` compte comme « tout ». Le tri se fait sur `mots`, déjà enregistré : rien n'est récrit.
  */
-export function derniersExamens(etat, sur) {
+export function derniersExamens(etat, serie, vocabulaire) {
+  const lexique = new Set(motsDuLexique(vocabulaire));
+  const serieDe = ({ sur = "tout", mots }) => {
+    if (sur !== "tout") return sur;
+    return mots?.length === NOMBRE_DE_TERMES && mots.every((id) => lexique.has(id)) ? "tout" : "avant";
+  };
   return (etat.examens ?? [])
-    .filter((examen) => (examen.sur ?? "tout") === sur)
+    .filter((examen) => serieDe(examen) === serie)
     .map((examen) => examen.notes.reduce((somme, n) => somme + n, 0))
     .slice(-NOMBRE_DERNIERS);
 }

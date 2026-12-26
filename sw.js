@@ -38,7 +38,7 @@
 // 25/12/2026 : v22, trois techniques de plus au Lexique en images, l'élève en dobok dans les images fixes (cache à part, kihapp-images-1), Bandal, Nelyeu et Mireu en deux images.
 // 25/12/2026 : v23, l'élève bouge à la place des bâtons (leçons, Lexique en images, petites images de Poomsae et leurs flèches), gestes des 14, 16 et 18, Tchaliot et Montong Maki repris (images neuves : kihapp-images-2).
 // 25/12/2026 : images fixes kihapp-images-2 (mains des 14 et 16 et d'Ap Tchagui). Un numéro kihapp-images-N ne se réutilise jamais, même après un retour arrière.
-const CACHE_NAME = 'kihapp-v23';
+const CACHE_NAME = 'kihapp-v24';
 
 // ---- DEBUT bloc pur ----
 // Pas d'accès à self ici : sw_test.js extrait ce bloc du texte de ce fichier et
@@ -57,6 +57,8 @@ const FICHIERS_COQUILLE = [
   './manifest.json',
   './polices/nunito-latin-wght-normal.woff2',
   './polices/OFL.txt',
+  './bustes/buste-concentre.webp',
+  './bustes/buste-sourire.webp',
   './audio/liste.json',
   './animation/carte.js',
   './animation/chronologie.js',
@@ -117,6 +119,7 @@ const FICHIERS_COQUILLE = [
   './moteur/sauvegarde_code.js',
   './moteur/serie.js',
   './moteur/stockage.js',
+  './moteur/tirage.js',
   './moteur/vue.js',
   './personnage/camera.js',
   './personnage/fleches.js',
@@ -156,7 +159,7 @@ const CACHE_SONS = 'kihapp-sons-1';
 // absence n'empêche rien (les bâtons les remplacent ; pour les coups de pied, la légende et la phrase restent), chacune est rangée seule, vérifiée à son empreinte, et une image
 // manquée se range à sa première demande. Une image qui change : nouveau numéro (kihapp-images-2) ET nouvelle empreinte
 // (sw_test.js les compare aux fichiers). Un numéro ne se réutilise jamais, même après un retour arrière.
-const CACHE_IMAGES = 'kihapp-images-2';
+const CACHE_IMAGES = 'kihapp-images-3';
 const IMAGES = [
   ['./images/coups/bandal-tchagui-1.webp', '624ae329d8b38daaf757132e9fc3ec92a94587d062a91bfb37c59b85a9bf6b0a'],
   ['./images/coups/bandal-tchagui-2.webp', '9ed86a1325e35675d95608a8632783985442bc01c07fdb2eb803ce2b0dbec6c5'],
@@ -183,15 +186,15 @@ const IMAGES = [
   ['./images/lecon/t1-10.webp', 'd0427273e7cd198d34ab2ab0b34f33ae9113f179a6e463b944a73cd1cbb7f4e9'],
   ['./images/lecon/t1-11.webp', '2090767bc753314ec2495a3daa8d3813bf54754f4a527e225eea59b7b34ad410'],
   ['./images/lecon/t1-12.webp', '73726af6150d6fc441e91f19bfb64c29deaf5fe017f96d231ec7836608b2910e'],
-  ['./images/lecon/t1-13.webp', 'd8c41b5d311e5c4648722a2b595ea51510004509d16eac0df5ba88c6e1cb1b25'],
+  ['./images/lecon/t1-13.webp', 'c469121ba028e1b2957de66b03afc6f3659a03c731b40e78d4d2df501f6b92b9'],
   ['./images/lecon/t1-14.webp', '1443a900317c5a6f9e97fe2dd1e43cfd5c5d17129f0a9943e807b934c077f1a9'],
-  ['./images/lecon/t1-15.webp', 'c0aab09d36761025907983ae61f274aa4b1876d3e47bc43a0e493c9bc8cd75a5'],
+  ['./images/lecon/t1-15.webp', 'c4d1a36089e91ffd11fabdaf85ec51916da54cfc7243c97ee10ce2f01d71d9a4'],
   ['./images/lecon/t1-16.webp', '07c52ce4f80a37fdf4c40e0cff828e63aee691a73c5116e42018ac0226d49bc4'],
   ['./images/lecon/t1-18.webp', '00d4ceeba3b10003cceb01348aca2c61d9fdcf1827bdd71171489fdcabfa1705'],
   ['./images/positions/ap-koubi-seugui.webp', '75a3bcd7293b9eaec63a1fd3a855c77d2aa326f0d55c68c225f27006d65fe2e5'],
   ['./images/positions/ap-seugui.webp', 'baeba28ab8adb64fc0bd00e1cd1e202a64e029d84ac8d19f680ce004851e6428'],
   ['./images/positions/jounbi-seugui.webp', 'b2d2b781c9ae7f901bc40ee40fe4c11fa1f77f224c7baeeeed79f34586f0e4c4'],
-  ['./images/positions/kyorugui-jounbi-seugui.webp', '321e6240f6dca508c3617919c9a67f1fc5a064a2ad4cdc82e7807c842faeb74f'],
+  ['./images/positions/kyorugui-jounbi-seugui.webp', '083951e23e2457ebc3cd4cb8407376d6ce004277e4d40098d7fe0bd99228f519'],
   ['./images/positions/naranhi-seugui.webp', '781ff041e125ee99adba4c24e5def716c8cc948197f7b748c0d546989b474858'],
   ['./images/positions/tchaliot-seugui.webp', '914d768f72a92431635547e2cc3e7dd39bb229b34f3028b630675134b3a1389f'],
 ].map(([chemin, empreinte]) => ({ chemin, empreinte }));

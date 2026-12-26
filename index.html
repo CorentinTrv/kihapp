@@ -30,6 +30,7 @@
         <svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </a>
       <div id="acc-mission" class="acc-mission" hidden>
+        <img id="acc-mission-buste" class="acc-buste" src="bustes/buste-concentre.webp" alt="" width="150" height="143">
         <h2 id="acc-mission-titre" class="acc-mission-titre">Mission du jour</h2>
         <ul id="acc-mission-cases" class="acc-mission-cases" aria-labelledby="acc-mission-titre"></ul>
         <p id="acc-mission-remplie" class="acc-mission-remplie" hidden>Mission du jour remplie.</p>
@@ -178,14 +179,14 @@
           <p class="defi-description">Un maximum de bonnes réponses en 60 secondes. Une suite sans faute multiplie les points.</p>
           <p class="defi-record"></p>
           <p class="defi-medaille" hidden></p>
-          <button type="button" class="bouton principal defi-jouer">Jouer</button>
+          <button type="button" class="bouton defi-jouer">Jouer</button>
         </article>
         <article class="defi-carte" data-mode="sans-faute" aria-labelledby="defi-sansfaute-titre">
           <h3 id="defi-sansfaute-titre">Sans-faute</h3>
           <p class="defi-description">5 secondes par question. La première erreur arrête la partie.</p>
           <p class="defi-record"></p>
           <p class="defi-medaille" hidden></p>
-          <button type="button" class="bouton principal defi-jouer">Jouer</button>
+          <button type="button" class="bouton defi-jouer">Jouer</button>
         </article>
       </div>
     </section>
@@ -262,6 +263,7 @@
         <p class="lien-retour"><a href="#reviser" aria-label="Retour"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M20 7 L11 16 L20 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
         <h2>Lexique en images</h2>
       </div>
+      <div id="img-tirage"></div>
       <div id="img-familles"></div>
     </section>
     <section id="sources" class="ecran" hidden>
@@ -280,6 +282,11 @@
       </div>
       <p class="src-phrase">L'app prépare, le professeur corrige.</p>
       <p>Tu vois une erreur ? Dis-le à Corentin au club.</p>
+      <div id="src-mentions">
+        <h3>Mentions légales</h3>
+        <p class="reglage-aide">Kihapp est publiée par un particulier, à titre non professionnel.</p>
+        <p class="reglage-aide">Hébergeur : GitHub, Inc., 88 Colin P Kelly Jr Street, San Francisco, CA 94107, États-Unis.</p>
+      </div>
     </section>
     <section id="examen" class="ecran" hidden>
       <div class="tete-service">
@@ -301,7 +308,7 @@
         <div id="eb-depart-bandeaux"></div>
         <div class="eb-corps">
           <h2 id="eb-titre" class="eb-titre">Examen blanc de lexique</h2>
-          <p class="eb-intro">5 termes tirés au sort. Réponds à voix haute, sans rien regarder. Les réponses viennent à la fin : 2 points si tu savais, 1 si tu as hésité, 0 sinon.</p>
+          <p class="eb-intro">5 termes tirés au sort. Réponds à voix haute, sans rien regarder. Les réponses viennent à la fin : 2 points si tu savais, 1 si tu as hésité, 0 sinon. Ce compte est celui de l'app : ta feuille dit seulement 5 mots, 10 points.</p>
           <div class="eb-choix">
             <button type="button" id="eb-vus" class="bouton principal" aria-describedby="eb-vus-compte eb-vus-manque">Sur ce que j'ai vu</button>
             <p id="eb-vus-compte" class="eb-legende"></p>
@@ -349,7 +356,7 @@
         </div>
         <div class="fin-pied">
           <button type="button" id="eb-refaire" class="bouton principal">Refaire un examen blanc</button>
-          <a href="#reviser" id="eb-retour" class="bouton">Retour</a>
+          <a href="#accueil" id="eb-retour" class="bouton">Retour</a>
         </div>
       </div>
     </section>
@@ -407,21 +414,23 @@
       <p id="reg-version" class="version"></p>
     </section>
     <section id="poomsae" class="ecran" hidden>
-      <p class="retour lien-retour"><a href="#accueil" aria-label="Retour"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M20 7 L11 16 L20 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
-      <header>
-        <h2 class="titre">Taegeuk Il Jang <span class="tri" aria-hidden="true">☰</span><span class="ko">태극 1장</span></h2>
-        <div class="eyebrow"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M16 4 A8 8 0 0 0 11 18 V22 H21 V18 A8 8 0 0 0 16 4 Z M12 26 H20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Écrit 1<span lang="ko">장</span>, se dit il-jang (<span lang="ko">일장</span>).</span></div>
-        <p class="lede">Comme dans le miroir du dojang : au départ, le bonhomme est face à toi et son bras gauche est à ta gauche. Pour chaque mouvement, les images fixes (avant, préparation, fin), l'animation entre les deux, et des flèches qui montrent le chemin d'un poing ou d'un pied. Les petites images sont parfois vues de l'autre côté : c'est le même geste. Les gestes ont été comparés à une vidéo du Kukkiwon ; les explications sont les nôtres.</p>
-        <div class="legend" aria-label="Légende">
-          <span class="cote-gauche"><i class="sw l"></i>Gauche</span>
-          <span class="cote-droite"><i class="sw r"></i>Droite</span>
-          <span>→ flèche : le chemin que suit le poing ou le pied</span>
-          <span>avec les bâtons, pointillés au sol : là où le pied va se poser</span>
+      <div class="ligne-poom">
+        <h2 class="titre">Taegeuk Il Jang <span class="tri" aria-hidden="true">☰</span></h2>
+        <div class="legend">
+          <span class="cote-gauche">Gauche</span>
+          <span class="cote-droite">Droite</span>
         </div>
-      </header>
+      </div>
 
       <div class="main">
         <section class="panel" aria-label="Animation">
+          <div class="seg" role="group" aria-label="Point de vue">
+            <button data-cam="miroir" aria-pressed="true">Miroir</button>
+            <button data-cam="tq" aria-pressed="false">Trois-quarts</button>
+            <button data-cam="dos" aria-pressed="false">De dos</button>
+            <button data-cam="cote" aria-pressed="false">De côté</button>
+            <button data-cam="dessus" aria-pressed="false">Dessus</button>
+          </div>
           <div class="scene" id="scene">
             <svg id="stage" viewBox="0 0 600 400" role="img" aria-label="Figure animée qui exécute le mouvement en cours"></svg>
             <p class="fig-message" id="figMessage" role="status"></p>
@@ -429,7 +438,7 @@
           </div>
           <div class="controls">
             <button id="prev" title="Temps précédent (flèche gauche)">← Temps</button>
-            <button id="play" class="primary" title="Lecture ou pause (espace)">▶ Lecture</button>
+            <button id="play" class="primary" title="Regarder ou pause (espace)"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 2.6 V17.4 L17.5 10 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Regarder</span></button>
             <button id="next" title="Temps suivant (flèche droite)">Temps →</button>
             <div class="seg" role="group" aria-label="Vitesse">
               <button data-speed="0.25" aria-pressed="false">×¼</button>
@@ -439,13 +448,14 @@
             <div class="grow"><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Position dans l'enchaînement"></div>
           </div>
           <a class="dic-entree" href="#dictee">
-            <span class="dic-entree-textes"><b>Dictée debout</b><span>Le téléphone claque, tu fais Il Jang de mémoire.</span></span>
+            <svg class="dic-tel" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="14" height="24" rx="3.5"/><path d="M9 23.5 H12"/><g class="dic-ondes"><path d="M22 11.5 A6.5 6.5 0 0 1 22 20.5"/><path d="M26 7.5 A12 12 0 0 1 26 24.5"/></g></g></svg>
+            <span class="dic-entree-textes"><b>Dictée debout</b><span>À chaque bruit, tu bouges.</span></span>
             <svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </a>
           <div class="stagehead">
             <div>
               <div class="mvtitle" id="mvTitle"><span class="n">0</span>Départ</div>
-              <div class="mvsub" id="mvSub">Tchoumbi, position prête</div>
+              <div class="mvsub" id="mvSub">Joumbi, position prête</div>
             </div>
             <span class="chip" id="chip">Départ</span>
           </div>
@@ -457,18 +467,21 @@
           <div class="strip" id="strip" aria-hidden="true"></div>
           <div class="caption" id="caption" aria-live="polite"></div>
           <div class="opts">
-            <div class="seg" role="group" aria-label="Point de vue">
-              <button data-cam="miroir" aria-pressed="true">Miroir</button>
-              <button data-cam="tq" aria-pressed="false">Trois-quarts</button>
-              <button data-cam="dos" aria-pressed="false">De dos</button>
-              <button data-cam="cote" aria-pressed="false">De côté</button>
-              <button data-cam="dessus" aria-pressed="false">Dessus</button>
-            </div>
             <label><input type="checkbox" id="follow" checked> La caméra tourne avec toi</label>
             <label><input type="checkbox" id="repeat"> Répéter le mouvement</label>
             <label id="voiceLab"><input type="checkbox" id="voice"> Compter à voix haute</label>
           </div>
         </section>
+
+      <header>
+        <p class="ko" lang="ko">태극 1장</p>
+        <div class="eyebrow"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M16 4 A8 8 0 0 0 11 18 V22 H21 V18 A8 8 0 0 0 16 4 Z M12 26 H20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Écrit 1<span lang="ko">장</span>, se dit il-jang (<span lang="ko">일장</span>).</span></div>
+        <p class="lede">Comme dans le miroir du dojang : au départ, le bonhomme est face à toi et son bras gauche est à ta gauche. Pour chaque mouvement, les images fixes (avant, préparation, fin), l'animation entre les deux, et des flèches qui montrent le chemin d'un poing ou d'un pied. Les petites images sont parfois vues de l'autre côté : c'est le même geste. Les gestes ont été comparés à une vidéo du Kukkiwon ; les explications sont les nôtres.</p>
+        <div class="legend" aria-label="Légende">
+          <span>→ flèche : le chemin que suit le poing ou le pied</span>
+          <span>avec les bâtons, pointillés au sol : là où le pied va se poser</span>
+        </div>
+      </header>
 
         <aside class="side">
           <section class="panel" aria-label="Carte du sol">
@@ -498,7 +511,7 @@
         <h2>Mouvements 1 à 6 : les détails à surveiller</h2>
         <p class="src">Avec nos mots, d'après la vidéo « TAEGEUK 1JANG » du Kukkiwon (15 mars 2021). Le lien est dans Sources. Si ton professeur dit autre chose, c'est lui qui a raison.</p>
         <ul>
-          <li><b>Position de départ (Tchoumbi).</b> Pars pieds joints et ouvre le pied gauche d'une longueur de pied. Les mains montent ouvertes jusqu'au plexus pendant que tu inspires, puis redescendent en poings devant le bas-ventre pendant que tu souffles. Garde un poing d'espace entre les deux, les coudes un peu pliés et les épaules basses.</li>
+          <li><b>Position de départ (Joumbi).</b> Pars pieds joints et ouvre le pied gauche d'une longueur de pied. Les mains montent ouvertes jusqu'au plexus pendant que tu inspires, puis redescendent en poings devant le bas-ventre pendant que tu souffles. Garde un poing d'espace entre les deux, les coudes un peu pliés et les épaules basses.</li>
           <li><b>Le pied du mouvement 1.</b> Mets ton poids sur l'avant du pied droit pour libérer le gauche. Il glisse au ras du sol et se pose par l'avant. Quand le talon descend, le blocage est terminé.</li>
           <li><b>Le pas des mouvements 2 et 4.</b> Marche comme d'habitude, sans raideur dans les genoux, mais pose l'avant du pied avant le talon.</li>
           <li><b>Le demi-tour du mouvement 3.</b> Ton pivot, c'est l'avant du pied gauche : tout ton poids est dessus pendant que tu tournes.</li>
@@ -523,9 +536,15 @@
             <p class="lien-retour"><a href="#poomsae" aria-label="Retour"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M20 7 L11 16 L20 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
             <h2 tabindex="-1">Dictée debout</h2>
           </div>
+          <div id="dic-regle" class="dic-regle">
+            <svg class="dic-tel" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="14" height="24" rx="3.5"/><path d="M9 23.5 H12"/><g class="dic-ondes"><path d="M22 11.5 A6.5 6.5 0 0 1 22 20.5"/><path d="M26 7.5 A12 12 0 0 1 26 24.5"/></g></g></svg>
+            <div class="dic-regle-textes">
+              <p class="dic-regle-bruit"><b>À chaque bruit, fais le mouvement suivant.</b>Tiens la position jusqu'au bruit. <span class="dic-regle-grave">Bruit plus grave : un commandement.</span></p>
+              <p class="dic-regle-silence"><b>Après Sijak, plus aucun bruit.</b>Enchaîne tout de mémoire.</p>
+            </div>
+          </div>
           <p>Place libre : trois mètres jusqu'au téléphone, à hauteur de poitrine. Un mètre et demi de chaque côté, un bon mètre derrière.</p>
           <p class="dic-fort">Regarde droit devant, du côté où part ton geste, pas le téléphone.</p>
-          <p class="dic-sauf-silence">Un claquement, un mouvement. Tiens la position jusqu'au suivant.</p>
           <div class="rythme" role="group" aria-label="L'écran t'aide">
             <button type="button" class="bouton" data-niveau="nom" aria-pressed="true">Nom</button>
             <button type="button" class="bouton" data-niveau="numero" aria-pressed="false">Numéro</button>
@@ -541,10 +560,12 @@
             <ul>
               <li>Tu vas avancer d'un mètre et demi vers le téléphone.</li>
               <li>De côté ou de dos, ne tourne pas la tête pour lire.</li>
-              <li class="dic-sauf-silence">Claquement plus grave : un commandement, pas un mouvement.</li>
-              <li class="dic-sauf-silence">Aux 14 et 16, un seul claquement : le coup de poing part quand le pied se pose.</li>
-              <li class="dic-sauf-silence">Double claquement : c'est le 18, crie sur le coup de poing.</li>
+              <li class="dic-sauf-silence">Bruit plus grave : un commandement, pas un mouvement.</li>
+              <li class="dic-sauf-silence">Aux 14 et 16, un seul bruit : le coup de poing part quand le pied se pose.</li>
+              <li class="dic-sauf-silence">Double bruit : c'est le 18, crie sur le coup de poing.</li>
+              <li class="dic-silence-seul">En Silence, finis seul par Baro.</li>
               <li>Ta musique s'arrête pendant la dictée.</li>
+              <li>Au passage, c'est toi qui annonces le nom du poomsae, à voix haute. Dis-le ici aussi, quand il s'affiche.</li>
             </ul>
           </details>
         </div>
@@ -593,7 +614,7 @@
         <div class="dic-contenu">
           <h2 tabindex="-1">C'est fini.</h2>
           <p>Tu as calé ? Revois ce mouvement dans l'onglet Poomsae, puis recommence.</p>
-          <p class="dic-sauf-silence">Le claquement donne le départ, pas le rythme d'Il Jang. Avant ton passage, refais-le en Silence.</p>
+          <p class="dic-sauf-silence">Le bruit donne le départ, pas le rythme d'Il Jang. Avant ton passage, refais-le en Silence.</p>
           <p>La fiche de la FFTDA finit par Tchalyot, Kyongnye.</p>
           <p>L'app ne voit pas tes gestes : ton professeur les corrige.</p>
         </div>

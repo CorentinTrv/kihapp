@@ -12,9 +12,8 @@
 // Tout texte venu du vocabulaire passe par textContent, jamais par innerHTML.
 
 import { VOCABULAIRE } from '../contenu/vocabulaire.js';
-import { motsDe } from '../moteur/defi.js';
-import { derniersExamens, motsVus, NOMBRE_DE_TERMES, noterExamen, tirerExamen } from '../moteur/examen_blanc.js';
-import { afficherBandeaux, aujourdhui, creer, enregistrer, etatCourant, graineNeuve } from './session.js';
+import { derniersExamens, motsDuLexique, motsVus, NOMBRE_DE_TERMES, noterExamen, tirerExamen } from '../moteur/examen_blanc.js';
+import { afficherBandeaux, aujourdhui, creer, enregistrer, etatCourant, graineNeuve, marquerSiLongue } from './session.js';
 
 export const TEXTE_PAS_ASSEZ_DE_MOTS = `Il faut avoir vu au moins ${NOMBRE_DE_TERMES} mots en leçon.`;
 
@@ -34,8 +33,10 @@ const CONSIGNES = { 'fr-ko': 'Comment dit-on en coréen ?', 'ko-fr': 'Que veut d
 /** Le compte sous un bouton de départ : « 14 mots », « 1 mot », « 0 mot ». */
 export const motsDuCompte = (nombre) => `${nombre} mot${nombre > 1 ? 's' : ''}`;
 
-/** Le type d'examen en toutes lettres, pour l'historique et le sous-titre du résultat. */
-export const typeEnToutesLettres = (sur) => (sur === 'vus' ? 'Sur ce que tu as vu' : 'Comme le jour J');
+const SERIES = { vus: 'Sur ce que tu as vu', tout: 'Comme le jour J', avant: 'Avant, sur 45 mots' };
+
+/** La série en toutes lettres, pour l'historique et le sous-titre du résultat ('avant' : les examens d'avant la v24). */
+export const typeEnToutesLettres = (serie) => SERIES[serie];
 
 /** « Sur ce que tu as vu : 6, 8 sur 10 » : vide tant qu'il y a moins de deux notes (rien à comparer). */
 export const ligneDerniersExamens = (sur, notes) => (notes.length < 2 ? '' : `${typeEnToutesLettres(sur)} : ${notes.join(', ')} sur ${POINTS_MAX}`);
@@ -48,6 +49,9 @@ export function phraseSurLesBoites(vus) {
   const autres = restants === 1 ? "Le dernier n'est pas encore dans tes leçons, il n'a pas bougé." : `Les ${restants} autres ne sont pas encore dans tes leçons, ils n'ont pas bougé.`;
   return `Tes mots déjà vus ont suivi ta note. ${autres}`;
 }
+
+/** Le bouton orange du départ (v24) : « Comme le jour J » quand les 28 mots du Lexique ont tous été vus, sinon « Sur ce que j'ai vu ». */
+export const boutonPrincipal = (etat, vocabulaire) => (motsDuLexique(vocabulaire).every((id) => Object.hasOwn(etat.elements, id)) ? 'tout' : 'vus');
 
 /** Vrai si « Suivant » arrive trop tôt après l'affichage de la question (`depuis` : l'heure de l'affichage, null si aucune). Pur. */
 export const tropTotPourSuivant = (depuis, maintenant) => depuis != null && maintenant - depuis < DELAI_ANTI_DOUBLE_TOUCHER_MS;
@@ -102,10 +106,14 @@ function afficherDepart(racine) {
   const assez = vus.length >= NOMBRE_DE_TERMES;
   const bouton = racine.querySelector('#eb-vus');
   bouton.disabled = !assez;
+  // Un seul bouton orange : l'autre est blanc.
+  const principal = boutonPrincipal(etatCourant(), VOCABULAIRE);
+  bouton.classList.toggle('principal', principal === 'vus');
+  racine.querySelector('#eb-tout').classList.toggle('principal', principal === 'tout');
   racine.querySelector('#eb-vus-compte').textContent = motsDuCompte(vus.length);
   racine.querySelector('#eb-vus-manque').hidden = assez;
   racine.querySelector('#eb-vus-manque').textContent = TEXTE_PAS_ASSEZ_DE_MOTS;
-  racine.querySelector('#eb-tout-compte').textContent = `Les ${motsDe('tout', VOCABULAIRE).length} mots de la grille`;
+  racine.querySelector('#eb-tout-compte').textContent = `Les ${motsDuLexique(VOCABULAIRE).length} mots du Lexique de ta feuille`;
   afficherBandeaux(racine.querySelector('#eb-depart-bandeaux'));
   montrerPanneau(racine, 'eb-depart');
 }
@@ -120,7 +128,9 @@ function afficherQuestion(racine) {
   barre.setAttribute('aria-valuenow', String(examen.rang));
   barre.firstElementChild.style.transform = `scaleX(${examen.rang / NOMBRE_DE_TERMES})`;
   racine.querySelector('#eb-consigne').textContent = CONSIGNES[terme.sens];
-  racine.querySelector('#eb-mot').textContent = terme.question;
+  const mot = racine.querySelector('#eb-mot');
+  mot.textContent = terme.question;
+  marquerSiLongue(mot, terme.question); // une longue définition ne pousse pas « Suivant » hors de l'écran
   // Le hangeul n'accompagne la question qu'en coréen vers français : en français vers coréen, c'est la réponse.
   racine.querySelector('#eb-hangeul').textContent = terme.sens === 'ko-fr' ? terme.hangeul : '';
   racine.querySelector('#eb-suivant').textContent = dernier ? 'Voir les réponses' : 'Suivant';
@@ -129,7 +139,7 @@ function afficherQuestion(racine) {
 
 function commencer(racine, sur) {
   const etat = etatCourant();
-  const parmi = sur === 'vus' ? motsVus(etat, VOCABULAIRE) : undefined;
+  const parmi = sur === 'vus' ? motsVus(etat, VOCABULAIRE) : motsDuLexique(VOCABULAIRE);
   if (sur === 'vus' && parmi.length < NOMBRE_DE_TERMES) return;
   examen = { sur, termes: tirerExamen({ graine: graineNeuve(), vocabulaire: VOCABULAIRE, parmi }), rang: 0, notes: Array(NOMBRE_DE_TERMES).fill(null), valide: false, depuis: null };
   montrerPanneau(racine, 'eb-question');
@@ -225,7 +235,7 @@ function afficherResultat(racine, total, dejaVus) {
   racine.querySelector('#eb-resultat-type').textContent = typeEnToutesLettres(examen.sur);
   racine.querySelector('#eb-resultat-lignes').replaceChildren(...examen.termes.map((terme, rang) => ligneDeResultat(terme, examen.notes[rang])));
   racine.querySelector('#eb-resultat-boites').textContent = phraseSurLesBoites(dejaVus);
-  const historique = ligneDerniersExamens(examen.sur, derniersExamens(etatCourant(), examen.sur));
+  const historique = ligneDerniersExamens(examen.sur, derniersExamens(etatCourant(), examen.sur, VOCABULAIRE));
   racine.querySelector('#eb-historique').hidden = historique === '';
   racine.querySelector('#eb-historique-ligne').textContent = historique;
   montrerPanneau(racine, 'eb-resultat');

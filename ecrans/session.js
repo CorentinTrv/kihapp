@@ -9,11 +9,12 @@
 import { creerAlea } from '../moteur/aleatoire.js';
 import { jourLocal } from '../moteur/dates.js';
 import { cacher, compteurNeuf, montrer, tempsAuPremierPlan } from '../moteur/duree.js';
-import { preferenceLue } from '../moteur/figure.js';
+import { preferenceLue, vitesseLue } from '../moteur/figure.js';
+import { fusionnerLecon } from '../moteur/fusion_lecon.js';
 import { composerLecon } from '../moteur/lecon_composer.js';
 import { pointsFaibles } from '../moteur/parcours_logique.js';
 import { marquerJour } from '../moteur/serie.js';
-import { ecrire, lire } from '../moteur/stockage.js';
+import { CLE, ecrire, lire } from '../moteur/stockage.js';
 import { ELEMENTS } from '../contenu/elements.js';
 
 /** Faux jusqu'au lot K8 (le son) : aucune leçon ne propose d'exercice d'écoute. */
@@ -66,6 +67,35 @@ function ecouterLaVisibilite() {
   });
 }
 
+// Deux onglets (v24) : l'onglet resté ouvert ne réécrit pas par-dessus l'autre. `temoin` est le texte brut de kihapp:etat
+// tel que cet onglet l'a lu à l'ouverture, puis écrit en dernier. S'il n'est plus celui qui est rangé, un autre onglet a
+// écrit : l'app repart de ce qui est rangé. undefined : magasin illisible, on ne sait pas.
+function texteRange() {
+  try {
+    return magasin.getItem(CLE);
+  } catch {
+    return undefined;
+  }
+}
+
+let temoin = texteRange(); // lu après lire() : une mise au format faite à l'ouverture est déjà rangée
+
+/** Faut-il recharger ? Vrai si les deux textes sont connus et différents (null : rien de rangé). */
+export const fautRecharger = (connu, range) => connu !== undefined && range !== undefined && connu !== range;
+
+/** Vrai si un autre onglet a écrit : il faut alors recharger, et surtout ne rien écrire d'abord. */
+export const unAutreOngletAEcrit = () => fautRecharger(temoin, texteRange());
+
+function suivreLesAutresOnglets() {
+  if (unAutreOngletAEcrit()) location.reload();
+}
+// Posées à l'import (un vieil onglet ne lance pas forcément de leçon) ; les tests Deno n'ont pas toujours de fenêtre complète.
+window.addEventListener?.('storage', suivreLesAutresOnglets);
+window.addEventListener?.('pageshow', suivreLesAutresOnglets);
+globalThis.document?.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') suivreLesAutresOnglets();
+});
+
 /** L'état courant de l'élève. */
 export const etatCourant = () => etat;
 
@@ -78,6 +108,7 @@ export function enregistrer(nouvelEtat) {
   etat = nouvelEtat;
   if (lu.lectureSeule) return;
   enregistrable = ecrire(magasin, nouvelEtat).enregistrable;
+  if (enregistrable) temoin = texteRange(); // une écriture refusée ne change rien de rangé : le témoin reste
 }
 
 // La figure du poomsae (personnage ou bâtons) : un choix de téléphone, rangé à part. Il n'entre ni dans l'état ni
@@ -99,6 +130,29 @@ export function choisirLaFigure(choix) {
   figure = preferenceLue(choix);
   try {
     magasin.setItem(CLE_FIGURE, figure);
+  } catch {
+    // écriture refusée : le choix ne survivra pas à la fermeture
+  }
+}
+
+// La vitesse de Poomsae : rangée comme la figure, sur ce téléphone et nulle part ailleurs.
+const CLE_VITESSE = 'kihapp:vitesse';
+let vitesse = null; // la dernière vitesse touchée pendant cette ouverture
+
+/** 0.25, 0.5 ou 1. */
+export function vitessePreferee() {
+  if (vitesse !== null) return vitesse;
+  try {
+    return vitesseLue(magasin.getItem(CLE_VITESSE));
+  } catch {
+    return vitesseLue(null);
+  }
+}
+
+export function choisirLaVitesse(choix) {
+  vitesse = vitesseLue(choix);
+  try {
+    magasin.setItem(CLE_VITESSE, String(vitesse));
   } catch {
     // écriture refusée : le choix ne survivra pas à la fermeture
   }
@@ -150,6 +204,12 @@ const tirerGraine = () => Math.floor(Math.random() * 2 ** 32);
 export const graineNeuve = () => window.__kihappGraine ?? tirerGraine();
 
 /**
+ * v24 : une question ou une réponse de plus de 40 caractères s'écrit plus petit (styles.css, .longue) : sans cela elle pousse
+ * les boutons sous l'écran. La classe s'en va quand le texte suivant est court.
+ */
+export const marquerSiLongue = (element, texte) => element.classList.toggle('longue', texte.length > 40);
+
+/**
  * Compose et range la leçon en cours. mode : 'unite' (avec `unite`), 'revision',
  * 'points-faibles' ou 'ciblee' (avec `ids` : les éléments à faire dire, ni plus ni moins).
  */
@@ -177,20 +237,32 @@ export const leconCourante = () => courante?.lecon ?? null;
  */
 export const estNouveauDansLaLecon = (id) => courante !== null && !Object.hasOwn(courante.avant.elements, id);
 
+/**
+ * Écrit la réponse que la leçon en cours vient de noter (`avantReponse` : l'état de la leçon juste avant). À la dernière
+ * (aucun exercice sans réponse, rattrapages compris), le jour du départ est marqué dans la même écriture : l'app fermée sur
+ * la correction ne perd pas le jour. « Continuer » le marque à nouveau, sans rien changer.
+ */
+export function enregistrerReponse(avantReponse) {
+  const { lecon } = courante;
+  const suivant = fusionnerLecon(etat, avantReponse, lecon.etat);
+  enregistrer(lecon.exercices.every((e) => e.repondu) ? marquerJour(suivant, lecon.aujourdhui, 'l') : suivant);
+}
+
 /** Laisse la leçon : ce qui a été répondu est déjà enregistré. */
 export function quitterLecon() {
   courante = null;
 }
 
 /**
- * Fin de la leçon : le jour compte, puis la leçon passe à l'écran de fin. Le jour est calculé UNE fois et gardé :
- * l'écran de fin, rouvert après minuit, parle toujours du jour que la leçon a fait compter.
+ * Fin de la leçon : le jour compte, puis la leçon passe à l'écran de fin. Le jour qui compte est celui du DÉPART (v24),
+ * le même que celui qui date les mots : une leçon commencée avant minuit et finie après garde la série. L'écran de fin,
+ * rouvert plus tard, parle toujours de ce jour.
  * Le jour se pose sur l'état courant, qui porte déjà chaque mot de la leçon (écrit réponse par réponse, voir
  * moteur/fusion_lecon.js) : relire `lecon.etat` ici effacerait ce qui a été écrit pendant que la leçon était laissée ouverte.
  */
 export function terminerLecon() {
   const { lecon, avant, debut, pauses } = courante;
-  const jour = aujourdhui();
+  const jour = lecon.aujourdhui;
   derniere = { lecon, avant, duree: tempsAuPremierPlan(debut, Date.now(), pauses), jour };
   courante = null;
   enregistrer(marquerJour(etat, jour, 'l'));

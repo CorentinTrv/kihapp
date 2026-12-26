@@ -21,25 +21,23 @@
 //   1. au premier toucher, TOUS les boutons se désactivent (un double toucher ne
 //      compte qu'une fois : noterReponse refuse aussi un second appel) ;
 //   2. noterReponse met la leçon à jour ;
-//   3. enregistrer(...) tout de suite : un iPhone peut tuer la PWA sans prévenir. La leçon n'écrit que le mot qu'elle
-//      vient de changer, posé sur l'état courant (moteur/fusion_lecon.js) : un examen blanc ou un record écrit pendant
-//      qu'elle était laissée ouverte n'est jamais effacé ;
+//   3. enregistrerReponse (session.js) tout de suite : un iPhone peut tuer la PWA sans prévenir. La leçon n'écrit que le
+//      mot qu'elle vient de changer, posé sur l'état courant (moteur/fusion_lecon.js) : un examen blanc ou un record écrit
+//      pendant qu'elle était laissée ouverte n'est jamais effacé. La dernière réponse marque aussi le jour ;
 //   4. la correction s'affiche (le bandeau, Ti, la réserve de place en bas) ; pour un oral, l'exercice suivant.
 // Après le dernier exercice (les rattrapages sont ajoutés en fin de leçon par
-// noterReponse, donc le total peut grandir), le jour est marqué et l'écran de
-// fin s'ouvre.
+// noterReponse, donc le total peut grandir), l'écran de fin s'ouvre.
 // Un G3 se joue en deux temps : les tuiles se rangent une à une dans les places
 // numérotées, puis « Vérifier » envoie la suite touchée à noterReponse, avec le
 // même ordre en quatre temps.
 
 import { VOCABULAIRE } from '../contenu/vocabulaire.js';
 import { noterReponse } from '../moteur/exercices.js';
-import { fusionnerLecon } from '../moteur/fusion_lecon.js';
 import { arreterLeMot, boutonEcouter, SONS_DISPONIBLES } from './ecouter.js';
 import { tropTotPourSuivant } from './examen_blanc.js';
 import { blocNom, boutonImage, boutonNom, boutonOrdre, cadreEnBoucle, imageDuGeste, nomDuMouvement, preparerLEleve } from './gestes.js';
 import { svgTi } from './ti.js';
-import { creer, enregistrer, estNouveauDansLaLecon, etatCourant, leconCourante, quitterLecon, terminerLecon } from './session.js';
+import { creer, enregistrerReponse, estNouveauDansLaLecon, leconCourante, marquerSiLongue, quitterLecon, terminerLecon } from './session.js';
 
 // Les exercices d'écoute (V3, V4) n'existent pas sans son : ils n'ont pas de consigne ici.
 const CONSIGNES = {
@@ -200,7 +198,7 @@ function toucher(racine, choix, evenement) {
   const avantReponse = lecon.etat;
   noterReponse(lecon, index, choix);
   exercice.choisi = choix;
-  enregistrer(fusionnerLecon(etatCourant(), avantReponse, lecon.etat));
+  enregistrerReponse(avantReponse);
   if (estOral(exercice)) avancer(racine, lecon);
   else corriger(racine, lecon, exercice);
 }
@@ -284,6 +282,7 @@ function afficherOrdre(racine, exercice) {
 
 function afficherMot(racine, exercice) {
   racine.querySelector('#lecon-question').textContent = exercice.question;
+  marquerSiLongue(racine.querySelector('#lecon-question'), exercice.question);
   racine.querySelector('#lecon-hangeul').textContent = exercice.type === 'V1' ? hangeulDe(exercice.id) : '';
   racine.querySelector('#lecon-choix').replaceChildren(...brancherChoix(racine, exercice.choix.map((texte) => {
     const b = creer('button', 'reponse reponse-mot', texte);
@@ -300,6 +299,7 @@ function montrerNotes(racine, exercice) {
   reponse.setAttribute('role', 'status');
   reponse.tabIndex = -1;
   reponse.append(exercice.reponse);
+  marquerSiLongue(reponse, exercice.reponse);
   if (exercice.type === 'O2') {
     const hangeul = creer('span', 'oral-hangeul', exercice.hangeul);
     hangeul.lang = 'ko';
@@ -336,6 +336,7 @@ function montrerNotes(racine, exercice) {
 
 function afficherOral(racine, exercice) {
   racine.querySelector('#lecon-question').textContent = exercice.question;
+  marquerSiLongue(racine.querySelector('#lecon-question'), exercice.question);
   racine.querySelector('#lecon-hangeul').textContent = exercice.type === 'O1' ? exercice.hangeul : ''; // en O2 le hangeul est la réponse
   if (exercice.repondu) {
     montrerNotes(racine, exercice);

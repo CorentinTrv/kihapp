@@ -25,21 +25,21 @@
 // Le son de Montong Maki dit « an » (audioTexte), alors que le mot de la feuille ne le porte pas : dit sous le mot au Lexique
 // (ecrans/lexique.js) et à la fin du doute n° 10.
 export const NOTE_DE_LA_VOIX = {
-  "montong-an-maki": "La voix dit « momtong an makgi », le nom coréen. Sur la feuille du club, le mot est Montong Maki.",
+  "montong-an-maki": "La voix dit «\u00a0momtong an makgi\u00a0», le nom coréen. Sur la feuille du club, le mot est Montong Maki.",
 };
 
 // Les textes des doutes, écrits une seule fois et partagés. Un élément porte un seul doute.
 const DOUTES = {
   1: "La FFTDA écrit Tchoumbi dans le lexique et Joumbi au n° 23 de la fiche Taegueug Il Jang : même mot, 준비.",
   2: "Le Kukkiwon écrit 품새 ; 품세 est l'ancienne graphie, prononcée presque pareil.",
-  3: "La FFTDA décrit Tchaliot Seugui talons joints, pointes ouvertes à 45°, mais place le salut de Taegueug Il Jang en Moa Seugui. Kihapp suit la fiche : salut en Moa Seugui.",
+  3: "La feuille du club décrit Tchaliot Seugui talons joints, pointes ouvertes à 45°. La fiche FFTDA d'Il Jang place le salut pieds joints. Fais comme en cours.",
   4: "La FFTDA ajoute Seugui ; en coréen la position s'appelle 앞굽이 seule.",
   5: "Bandé : le poing du côté de la jambe avant. Baro : le poing du côté opposé. Les noms se lisent facilement à l'envers : regarde l'image.",
   6: "Écrit 1장, se dit il-jang (일장).",
   7: "Composé pour Kihapp : le lexique FFTDA donne Yeul et les unités, pas les nombres de 11 à 19.",
   8: "Kihapp disait « distants d'un pied » jusqu'à la v6. Le club donne cette distance à Jounbi Seugui, et la largeur d'épaules à Naranhi Seugui. Kihapp suit le club.",
-  9: "관장님 veut dire mot à mot « directeur du club ». Le club le traduit « maître fondateur, grand maître » : Kihapp suit le club.",
-  10: "Le club et la FFTDA séparent deux blocages : Montong Maki, bras du côté de la jambe avant ; Montong An Maki, bras du côté de la jambe arrière, comme aux mouvements 7 et 9 d'Il Jang. En coréen, « an » (안) veut dire « vers l'intérieur » : le Kukkiwon dit « anmakgi » pour les deux bras. " + NOTE_DE_LA_VOIX["montong-an-maki"],
+  9: "관장님 veut dire mot à mot «\u00a0directeur du club\u00a0». Le club le traduit «\u00a0maître fondateur, grand maître\u00a0» : Kihapp suit le club.",
+  10: "Le club et la FFTDA séparent deux blocages : Montong Maki, bras du côté de la jambe avant ; Montong An Maki, bras du côté de la jambe arrière, comme aux mouvements 7 et 9 d'Il Jang. En coréen, «\u00a0an\u00a0» (안) veut dire «\u00a0vers l'intérieur\u00a0» : le Kukkiwon dit «\u00a0anmakgi\u00a0» pour les deux bras. " + NOTE_DE_LA_VOIX["montong-an-maki"],
 };
 
 // Ap Koubi Seugui garde le doute 4, et cette phrase se lit à la suite (un seul doute par élément, donc pas de numéro à elle).

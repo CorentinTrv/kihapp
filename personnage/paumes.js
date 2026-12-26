@@ -60,7 +60,7 @@ const courbe = (m) => (m.technique?.endsWith('jileugui') ? { [m.cote === 'gauche
 // qui passe de l'une à l'autre : supination en degrés à la préparation, puis à la tenue (celles que donnent les
 // directions ci-dessus, vérifiées par passages_test.js).
 // Rendu : [supination, part], part à 0 aux deux bouts, où la direction de la pose reprend la main sans écart.
-export const TORSIONS = { 'montong-an-maki': [30, 61], 'eulgoul-maki': [22, -49] };
+export const TORSIONS = { 'montong-an-maki': [30, 61], 'eulgoul-maki': [22, -58] };
 const torsion = (m) => {
   const v = TORSIONS[m.technique]; if (!v) return undefined;
   const k = (a, b, lt) => smooth(clamp((lt - a) / (b - a), 0, 1));

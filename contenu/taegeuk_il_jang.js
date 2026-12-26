@@ -61,7 +61,7 @@ export const TAEGEUK_IL_JANG = {
   avant: ['tchaliot', 'kyongnye', 'tchoumbi', 'taegueug-il-jang', 'shijak'],
   apres: ['baro'],
   depart: P0,
-  departTexte: "<b>Position de départ, Tchoumbi.</b> Pieds parallèles, écartés d'une longueur de pied (Jounbi Seugui), poings fermés sous la ceinture, un poing d'écart entre eux, regard droit devant. Appuie sur Lecture, ou avance temps par temps avec « Temps → ».",
+  departTexte: "<b>Position de départ, Joumbi.</b> Pieds parallèles, écartés d'une longueur de pied (Jounbi Seugui), poings fermés sous la ceinture, un poing d'écart entre eux, regard droit devant. Appuie sur Regarder, ou avance temps par temps avec « Temps → ».",
   mouvements: [
     {
       id: 't1-01', numeroKukkiwon: 1, numerosFftda: [3],
@@ -267,7 +267,7 @@ export const TAEGEUK_IL_JANG = {
       txt: {
         B: "<b>Les deux poings viennent devant la poitrine. Le genou droit monte</b>, la jambe passe au-dessus du genou gauche, <b>puis le pied droit frappe droit devant</b> et revient aussitôt, genou plié. Pendant que la jambe se replie, le bras gauche s'allonge devant toi à hauteur du plexus, relâché ; le poing droit attend à la hanche.",
         C: "<b>Le pied droit se pose devant, plante d'abord : le poing droit part</b> de la hanche, et le bras gauche revient à la hanche.",
-        H: "<b>Ap Seugui</b>, pied droit devant, toujours face à la gauche : on ne tourne pas. Un seul numéro pour deux techniques, la fiche du club en compte deux (16 et 17). Le souffle et le geste finissent quand le pied touche le sol.",
+        H: "<b>Ap Seugui</b>, pied droit devant, toujours face à la gauche : on ne tourne pas. Un seul numéro pour deux techniques, la fiche de la FFTDA en compte deux (16 et 17). Le souffle et le geste finissent quand le talon est posé.",
       },
       verifie: verifie('1:48.9', '1:50.3', '2026-10-24'),
     },
@@ -311,7 +311,7 @@ export const TAEGEUK_IL_JANG = {
       // th 180 et le pied droit à 210 : jamais -180 ni -150, l'interpolation tournerait dans le mauvais sens
       to: { L: { x: 0.603, z: 0.173, a: 180 }, R: { x: 0.223, z: 1.073, a: 210 }, shift: 0.1, h: 0.70, th: 180, gaze: 180, buste: 25, LH: LOW_L_KUBI, RH: HIP_R },
       txt: {
-        B: "<b>Le poids passe sur le pied droit, la tête et les bras partent ensemble vers le point de départ.</b> Tu tournes d'un quart de tour, dos à l'avant de la salle, et le pied gauche part loin devant, vers le centre. Pendant le trajet, le poing gauche monte à l'épaule droite, le bras droit se tend vers le bas.",
+        B: "<b>Le poids passe sur le pied droit, la tête et les bras partent ensemble vers le point de départ.</b> Tu tournes d'un quart de tour, dos à l'avant de la salle, et le pied gauche part loin devant toi, en restant à gauche du pied droit. Pendant le trajet, le poing gauche monte à l'épaule droite, le bras droit se tend vers le bas.",
         C: "<b>Le pied gauche se pose, genou plié : le bras gauche balaie vers le bas en arc</b>, le poing droit revient à la hanche.",
         H: "<b>Ap Koubi Seugui</b>, pied gauche devant, tourné vers le départ. Le dernier blocage.",
       },

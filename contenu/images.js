@@ -32,8 +32,8 @@ export const LEGENDE_FACE = 'De face';
 export const LEGENDE_TROIS_QUARTS = 'De trois quarts';
 export const LEGENDE_DESSUS = 'De dessus';
 export const MENTION_BRAS = 'Bras : à faire valider par ton professeur.';
-export const MENTION_PAS_COMPRIS = 'Tiré du Taegeuk Il Jang : le pas du poomsae est compris.';
-export const MENTION_APRES_LE_PIED = 'Tiré du mouvement 14 de Taegeuk Il Jang : après le coup de pied, le pied se pose et le poing frappe.';
+export const MENTION_PAS_COMPRIS = "Tiré du Taegeuk Il Jang : le bras part du blocage d'avant, et le pas est compris.";
+export const MENTION_APRES_LE_PIED = "Tiré du Taegeuk Il Jang : après le coup de pied, le poomsae ajoute un pas et un coup de poing. Ap Tchagui, c'est le coup de pied seul.";
 
 // Sous la vue de dessus de deux fiches : ce que le trait des épaules permet de lire.
 const NOTE_JOUNBI = "Un pied d'écart";
@@ -212,7 +212,7 @@ export const FAMILLES = [
       // du front, le poing est devant la bouche, et le pied droit, encore à 1 cm du sol, part aussitôt.
       { ...ficheGeste('ap-tchagui', 't1-14', { mention: MENTION_APRES_LE_PIED, vue: { off: 90, el: 5 } }), depart: 0.16 },
       ficheCoup('bandal-tchagui', ['Le genou est monté, de dos', 'La frappe, de dos'],
-        "Ici, on touche avec le bol du pied, l'avant de la plante. On peut aussi toucher avec le dessus du pied. Le pied d'appui tourne de 45°."),
+        "Ici, on touche avec le bol du pied, l'avant de la plante. On peut aussi toucher avec le dessus du pied. Le pied d'appui tourne de 45°. Sur la feuille du club : Bandal (ou Pit) Tchagui."),
       ficheCoup('nelyeu-tchagui', ['En haut, avant de descendre', 'La frappe, en descendant'],
         'Le genou monte plié et la jambe se tend vers le haut. Puis elle redescend, tendue, de haut en bas. On touche avec le talon ou le dessous du pied.'),
       ficheCoup('mireu-tchagui', ['Le genou est monté', 'La poussée'],
@@ -248,4 +248,47 @@ export function ligneBientot(f) {
     return `Bientôt : ${debuts.slice(0, -1).join(', ')} et ${debuts.at(-1)} ${fin}.`;
   }
   return `Bientôt : ${noms.join(', ')}.`;
+}
+
+// ---- Le tirage de l'épreuve Techniques (v24) -------------------------------------------------------------------------
+// Les textes du panneau, en haut de « Lexique en images ». La feuille du club n'écrit ni position, ni côté des attaques, ni
+// moment du kihap pour ces répétitions : on ne complète pas.
+export const TIRAGE = {
+  titre: "L'épreuve Techniques",
+  explication: "Le jour du passage, le jury choisit une technique de bras et une technique de jambes. Tu répètes chacune 6 fois en avançant. Le jury note la connaissance, l'application et le kihap.",
+  prudence: "Fais seulement ce que ton professeur t'a déjà montré. Sinon, demande-lui de te le montrer au prochain cours, et tire une autre épreuve.",
+  tirer: 'Tirer une épreuve',
+  bras: 'Bras',
+  jambes: 'Jambes',
+  repetitions: '6 fois en avançant',
+  voir: 'Voir le geste',
+  fiche: "La fiche montre le geste une seule fois, d'un seul côté. Certaines viennent du Taegeuk Il Jang et commencent par un quart de tour : ici, avance tout droit. Pour la position, le pas et le changement de côté, fais comme en cours.",
+};
+
+// Les familles où chaque membre se tire.
+const MEMBRES = { bras: ['blocages', 'coups-de-poing'], jambes: ['coups-de-pied'] };
+
+/**
+ * { bras, jambes }, chacun { fiches, manquants }. Une famille qui a encore des gestes dans `bientot` ne se tire pas : `fiches`
+ * vaut null et `manquants` porte leurs ids (une liste incomplète donnerait une fausse idée de l'épreuve).
+ */
+export function listesDeLEpreuve(familles = FAMILLES) {
+  return Object.fromEntries(Object.entries(MEMBRES).map(([membre, ids]) => {
+    const choisies = ids.map((id) => familles.find((f) => f.id === id));
+    const manquants = choisies.flatMap((f) => f.bientot);
+    return [membre, { fiches: manquants.length ? null : choisies.flatMap((f) => f.fiches), manquants }];
+  }));
+}
+
+/** « Jambes : pas de tirage, l'app ne montre pas encore Bandal Tchagui. » `membre` : 'bras' ou 'jambes'. */
+export const ligneSansTirage = (membre, manquants) =>
+  `${TIRAGE[membre]} : pas de tirage, l'app ne montre pas encore ${manquants.map((id) => motDeLId(id).fftda).join(', ')}.`;
+
+/** La ligne que dit VoiceOver après un tirage. `epreuve` : { bras, jambes } (fiches ou null) ; `listes` : listesDeLEpreuve(). */
+export function annonceDuTirage(epreuve, listes) {
+  const nom = (membre) => `${TIRAGE[membre]} : ${motDeLaFiche(epreuve[membre]).fftda}`;
+  if (epreuve.bras && epreuve.jambes) return `${nom('bras')}. ${nom('jambes')}. 6 fois chacune, en avançant.`;
+  return Object.keys(MEMBRES)
+    .map((membre) => (epreuve[membre] ? `${nom(membre)}, ${TIRAGE.repetitions}.` : ligneSansTirage(membre, listes[membre].manquants)))
+    .join(' ');
 }

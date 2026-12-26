@@ -109,7 +109,7 @@ main {
 
 /* R7b : plus de bande « Kihapp » en haut de page. Le titre reste dans le document pour les lecteurs d'écran
    (VoiceOver le lit), réduit à 1 px et rogné : rien n'est visible, aucune place n'est prise. */
-.entete, .entete h1 {
+.entete, .entete h1, .img-annonce {
   position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; border: 0;
   overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
 }
@@ -127,19 +127,23 @@ main {
    le bouton principal mandarine. Les couleurs du tapis et du bonhomme sont sur :root.
    --------------------------------------------------------------------------- */
 
-#poomsae { display: grid; gap: 20px; }
+#poomsae { display: grid; gap: 20px; padding-top: 10px; }
 
 /* Le h2 générique de la coquille est gris et petit ; ceux de l'écran ont leur propre taille. */
 #poomsae h2, #poomsae h3 { margin: 0; color: var(--k-texte); }
-/* Le chevron de retour (la règle .lien-retour est plus bas) : 44 px de zone, le titre qui suit remonte d'autant. */
-#poomsae .retour { margin-bottom: -12px; }
+/* Lot v24 : pas de flèche retour (Poomsae est un onglet). Le titre et les deux côtés tiennent sur une ligne, la carte suit
+   à 7 px. En affichage agrandi (320), les côtés passent sous le titre plutôt que de sortir de l'écran. */
+#poomsae .ligne-poom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: -13px; }
+#poomsae .ligne-poom .titre { font-size: 24px; white-space: nowrap; }
+#poomsae .ligne-poom .legend { flex-wrap: nowrap; gap: 6px; margin: 0; }
+@media (max-width: 379px) { #poomsae .ligne-poom .titre { font-size: 22px; } }
 #poomsae .main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
 
 #poomsae header { display: grid; gap: 8px; }
 #poomsae .eyebrow { display: flex; align-items: center; gap: 6px; font: 800 15px/1.3 var(--k-police); color: var(--k-texte2); }
 #poomsae .eyebrow svg { flex: none; }
 #poomsae .titre { margin: 0; font: 900 29px/1.1 var(--k-police); text-wrap: balance; }
-#poomsae .titre .ko { margin-left: 10px; font: 800 19px/1.1 var(--k-police); color: var(--k-texte2); white-space: nowrap; }
+#poomsae header .ko { margin: 0; font: 800 19px/1.1 var(--k-police); color: var(--k-texte2); }
 /* Le trigramme ☰ (déjà masqué aux lecteurs d'écran) est retiré de l'oeil : la maquette ne le montre pas. */
 #poomsae .titre .tri { display: none; }
 #poomsae .lede { margin: 0; max-width: 65ch; font: 800 16px/1.45 var(--k-police); color: var(--k-texte2); }
@@ -157,9 +161,6 @@ main {
   #poomsae .legend .cote-gauche { box-shadow: inset 0 0 0 2px var(--k-gauche); }
   #poomsae .legend .cote-droite { box-shadow: inset 0 0 0 2px var(--k-droite); }
 }
-#poomsae .sw { width: 22px; height: 6px; border-radius: 3px; display: inline-block; }
-#poomsae .sw.l { background: var(--k-gauche); }
-#poomsae .sw.r { background: var(--k-droite); }
 @media (max-width:480px) {
   #poomsae .cell { font-size: 12px; padding: 5px 3px; }
   #poomsae .cell b { font-size: 15px; }
@@ -170,7 +171,7 @@ main {
 #poomsae .panel, #poomsae .method, #poomsae .tip { min-width: 0; background: var(--k-fond); border: 2px solid var(--k-trait); border-bottom-width: 5px; border-radius: var(--k-rayon-carte); }
 #poomsae .panel { overflow: hidden; }
 /* Le titre du temps vient sous les commandes : sa hauteur change d'un temps à l'autre, il ne doit rien pousser au-dessus de lui. */
-#poomsae .stagehead { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; justify-content: space-between; padding: 12px 16px 0; }
+#poomsae .stagehead { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; justify-content: space-between; padding: 12px 16px 0; border-top: 2px solid var(--k-trait); }
 #poomsae .mvtitle { font: 900 24px/1.25 var(--k-police); }
 #poomsae .mvtitle > span { font-size: 21px; } /* le numéro et le hangeul restent à la taille du texte courant, pas à celle du titre */
 #poomsae .mvtitle .n { margin-right: 6px; color: var(--k-texte2); font-variant-numeric: tabular-nums; }
@@ -204,12 +205,14 @@ main {
 #poomsae .strip .head { position: absolute; top: 8px; bottom: -4px; width: 2px; background: var(--k-id); border-radius: 1px; pointer-events: none; }
 #poomsae .caption { padding: 12px 16px 4px; font-size: 18px; line-height: 1.55; min-height: 7.2em; max-width: 70ch; }
 #poomsae .caption b { font-weight: 900; }
-/* Sous la scène, sans défiler (v19) : « Temps, Lecture, Temps », puis les trois vitesses, puis la glissière. */
-#poomsae .controls { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; padding: 10px 12px; border-bottom: 2px solid var(--k-trait); }
+/* Sous la scène, sans défiler (v19) : « Temps, Regarder, Temps », puis les trois vitesses, puis la glissière. La colonne du
+   milieu est fixe (v24) : rien ne bouge entre « Regarder », « Pause » et « Revoir ». */
+#poomsae .controls { display: grid; grid-template-columns: minmax(0, 1fr) 134px minmax(0, 1fr); gap: 8px; align-items: center; padding: 10px 12px 0; }
+@media (max-width: 379px) { #poomsae .controls { grid-template-columns: minmax(0, 1fr) 130px minmax(0, 1fr); column-gap: 6px; } }
 #poomsae .controls > .seg, #poomsae .controls .grow { grid-column: 1 / -1; min-width: 0; }
 #poomsae .controls .grow { display: flex; }
 #poomsae .controls > .seg button { flex: 1; }
-#poomsae .controls > button { padding-left: 6px; padding-right: 6px; white-space: nowrap; } /* « ← Temps » tient sur une ligne à 375 */
+#poomsae .controls > button { padding-left: 2px; padding-right: 2px; white-space: nowrap; } /* « ← Temps » tient sur une ligne à 375 */
 #poomsae .fig-message { position: absolute; top: 0; left: 0; right: 0; z-index: 1; margin: 0; padding: 8px 12px; text-align: center; font: 800 14px/1.35 var(--k-police); color: var(--k-texte); }
 #poomsae .fig-message:empty { padding: 0; }
 /* Aux 17 et 18, la vue passe de côté d'elle-même : posée sur la scène, sans rien déplacer. */
@@ -217,11 +220,18 @@ main {
 #poomsae input[type=range] { width: 100%; height: var(--k-tactile); margin: 0; accent-color: var(--k-id); }
 #poomsae input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: var(--k-id); }
 
-/* Les boutons : des tuiles à relief (44 px de haut au moins). Lecture est le bouton principal mandarine, au gabarit de la
+/* Les boutons : des tuiles à relief (44 px de haut au moins). « Regarder » est le bouton principal mandarine, au gabarit de la
    leçon, sans capitales : « Pause » et « Revoir » prennent sa place et banc-hors-ligne lit « Pause » par innerText. */
 #poomsae button { min-height: var(--k-tactile); padding: 6px 14px; font: 900 16px/1.2 var(--k-police); color: var(--k-texte); background: var(--k-fond); border: 2px solid var(--k-trait); border-bottom-width: 5px; border-radius: var(--k-rayon-tuile); cursor: pointer; }
 #poomsae button:focus-visible, #poomsae input:focus-visible { outline: 2px solid var(--k-id); outline-offset: 2px; }
-#poomsae button.primary { min-width: 104px; min-height: 54px; font: var(--k-t-bouton); color: var(--k-id-sur); background: var(--k-id); border: 0; box-shadow: 0 var(--k-relief) 0 var(--k-id-relief); }
+#poomsae button.primary { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-width: 0; min-height: 54px; font: var(--k-t-bouton); color: var(--k-id-sur); background: var(--k-id); border: 0; box-shadow: 0 var(--k-relief) 0 var(--k-id-relief); }
+#poomsae button.primary svg { flex: none; width: 19px; height: 19px; pointer-events: none; }
+/* iPhone en affichage agrandi (320) : sans icône, colonne du milieu étroite et trois boutons à 15 px, sinon « Temps » déborde. */
+@media (max-width: 359px) {
+  #poomsae .controls { grid-template-columns: minmax(0, 1fr) 94px minmax(0, 1fr); }
+  #poomsae .controls > button { font-size: 15px; }
+  #poomsae .controls > button.primary svg { display: none; }
+}
 #poomsae button.primary:active { transform: translateY(var(--k-relief)); box-shadow: none; }
 /* Les segments (vitesses, points de vue) : trois tuiles collées, le trait de 2 px recouvert, le bouton pressé en mandarine douce. */
 #poomsae .seg { display: inline-flex; }
@@ -232,9 +242,12 @@ main {
 #poomsae .seg button[aria-pressed="true"] { color: var(--k-id-texte); background: var(--k-id-doux); border-color: var(--k-id-bord); }
 #poomsae .opts { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; padding: 0 16px 14px; font: 800 16px/1.3 var(--k-police); color: var(--k-texte2); }
 #poomsae .opts label { display: inline-flex; gap: 8px; align-items: center; min-height: var(--k-tactile); cursor: pointer; }
-/* Cinq points de vue ne tiennent pas côte à côte à 375 px : ils passent à la ligne, chacun une tuile entière. */
-#poomsae .opts .seg { flex-wrap: wrap; gap: 6px; }
-#poomsae .opts .seg button { margin-left: 0; border-radius: var(--k-rayon-tuile); }
+/* Lot v24 : les cinq points de vue sur une seule ligne, au bord haut de la carte de la scène (44 px de haut), le choisi
+   souligné en mandarine. Le contour du focus reste dedans, sinon la carte le rogne. */
+#poomsae .panel > .seg { display: flex; border-bottom: 2px solid var(--k-trait); }
+#poomsae .panel > .seg button { flex: 1 1 auto; min-width: 0; margin: 0; padding: 0 2px; font-size: 14px; white-space: nowrap; border: 0; border-radius: 0; outline-offset: -2px; }
+#poomsae .panel > .seg button[aria-pressed="true"] { box-shadow: inset 0 -4px 0 var(--k-id); }
+@media (max-width: 359px) { #poomsae .panel > .seg button { padding: 0; font-size: 12px; } }
 
 #poomsae .side { display: grid; gap: 20px; min-width: 0; }
 #poomsae .side h2 { padding: 14px 16px 4px; font: 900 16px/1 var(--k-police); letter-spacing: .06em; text-transform: uppercase; color: var(--k-texte); }
@@ -346,15 +359,11 @@ main {
 #acc-bandeaux .bandeau:first-child { margin-top: 12px; }
 
 .ecran h2.ceinture {
-  display: flex; align-items: center; gap: 10px; margin: 14px 0 0;
+  display: flex; align-items: center; gap: 10px; margin: 24px 0 0;
   font: 900 16px/1 var(--k-police); letter-spacing: .06em; text-transform: uppercase; color: var(--k-texte);
 }
 .ecran h2.ceinture::before { content: ""; flex: none; width: 24px; height: 8px; background: var(--k-ceinture-jaune); border-radius: 4px; }
-.acc-banniere {
-  display: grid; gap: 4px; margin-top: 12px; padding: 16px;
-  color: var(--k-banniere-texte); background: var(--k-banniere);
-  border: 2px solid var(--k-banniere-bord); border-radius: var(--k-rayon-carte); box-shadow: 0 5px 0 var(--k-banniere-relief);
-}
+.acc-banniere { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 12px; }
 /* Le résumé « prêt pour l'examen » (lot P2) : une carte (trait de 2 px, 5 px en bas) qui est un seul lien vers #pret. Le compte à rebours en
    mandarine foncée, la barre des mots dits sans aide (la barre des unités, en plus épaisse), sa phrase, le chevron à droite. Jetons seulement. */
 .acc-pret {
@@ -371,8 +380,13 @@ main {
 /* La mission du jour (lot M2) : un titre, 2 ou 3 cases en tuiles pleine largeur (44 px au moins, le relief de 5 px en bas comme les boutons).
    Une case à faire est un bouton avec un rond vide ; une case faite n'est plus un bouton : son rond se remplit de vert (le vert dit « juste »,
    la coche le redit), son relief tombe à 2 px, son texte passe au gris. Jetons seulement, ni rouge ni bleu des côtés. */
-.acc-mission { margin-top: 16px; }
-.ecran h2.acc-mission-titre { margin: 0 0 10px; font: 900 16px/1 var(--k-police); letter-spacing: .06em; text-transform: uppercase; color: var(--k-texte); }
+/* v24, B : le bloc mandarine foncé entoure la mission ; l'élève en buste passe derrière la première case (top -24 : le filet de ses
+   cheveux s'arrête au bord du bloc). Le titre laisse la place du buste, il passe sur deux lignes quand l'écran est étroit. */
+.acc-mission { position: relative; margin-top: 30px; padding: 0 12px 14px; background: var(--k-banniere); border-radius: var(--k-rayon-carte); box-shadow: 0 5px 0 var(--k-banniere-relief); }
+.ecran h2.acc-mission-titre { display: flex; align-items: center; min-height: 110px; margin: 0; padding: 0 112px 0 4px; font: var(--k-t-titre); color: var(--k-banniere-texte); }
+.acc-buste { position: absolute; top: -24px; right: 4px; width: 150px; height: 143px; pointer-events: none; }
+.acc-mission-cases, .acc-mission-remplie { position: relative; }
+.acc-mission .acc-case-bouton:focus-visible { outline-color: var(--k-banniere-texte); }
 .acc-mission-cases { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .acc-case-bouton, .acc-case-ligne {
   display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 56px; padding: 10px 16px;
@@ -387,14 +401,14 @@ main {
 .acc-case.faite .acc-case-ligne { color: var(--k-texte2); border-bottom-width: 2px; }
 .acc-case.faite .acc-case-rond { color: var(--k-juste-sur); background: var(--k-juste); border-color: var(--k-juste); }
 .acc-mission-remplie { margin: 10px 0 0; padding: 12px 16px; font: 900 17px/1.3 var(--k-police); color: var(--k-juste-texte); background: var(--k-juste-doux); border: 2px solid var(--k-juste); border-radius: var(--k-rayon-tuile); }
-.acc-banniere-rang { margin: 0; font: var(--k-t-etiquette); letter-spacing: .06em; text-transform: uppercase; }
-.acc-banniere-titre { margin: 0; font: var(--k-t-titre); overflow-wrap: anywhere; }
+.acc-banniere-rang { margin: 0; font: var(--k-t-etiquette); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; color: var(--k-texte2); }
+.acc-banniere-titre { flex: 1; min-width: 0; margin: 0; font: 900 21px/1.1 var(--k-police); overflow-wrap: anywhere; }
 
 /* Le chemin : chaque ligne décalée vers la droite d'un cran qui revient (8, 56, 104, 56 px) ; l'étiquette est toujours à
    droite du rond. Le rond courant (80 px, avec Ti à sa gauche) part du bord et se place par sa propre largeur.
    Chaque étape est une grille de deux colonnes (Ti, puis le reste) et de deux rangées : le lien « Guide » est dans la rangée du
    haut, au-dessus du rond (colonne de droite, donc aligné sur lui, Ti ou pas) ; Ti et la ligne partagent la rangée du bas. */
-.unites { display: flex; flex-direction: column; gap: 6px; margin: 18px 0 22px; padding: 0; list-style: none; }
+.unites { display: flex; flex-direction: column; gap: 6px; margin: 22px 0; padding: 0; list-style: none; }
 .unite { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; margin-left: 8px; }
 .unite:nth-child(4n+2), .unite:nth-child(4n) { margin-left: 56px; }
 .unite:nth-child(4n+3) { margin-left: 104px; }
@@ -449,15 +463,7 @@ main {
 .acc-lexique svg { color: var(--k-texte2); }
 .carte-perte { margin: 8px 0 0; padding: 12px 14px; font-size: 16px; color: var(--k-texte2); background: var(--k-fond); border: 1px solid var(--k-trait); border-radius: 12px; }
 
-/* Le guide d'unité (lot guide, d'après E2-Guide). Le bouton « Guide » de la bannière : une tuile translucide à contour clair,
-   en 19 px gras (le texte blanc sur la bannière translucide ne fait que 4,2:1 : c'est le seuil du texte large, 3:1, qui s'applique). */
-.acc-banniere-guide {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; justify-self: start;
-  min-height: var(--k-tactile); margin-top: 10px; padding: 0 18px;
-  font: 900 19px/1 var(--k-police); color: var(--k-banniere-texte); background: var(--k-banniere-bouton);
-  border: 2px solid var(--k-banniere-bord); border-radius: var(--k-rayon-tuile); cursor: pointer;
-}
-.acc-banniere-guide:focus-visible { outline: 2px solid var(--k-banniere-texte); outline-offset: 2px; }
+/* Le guide d'unité (lot guide, d'après E2-Guide), ouvert par le lien « Guide » de chaque étape. */
 
 /* La feuille : un <dialog> modal posé en bas, qui laisse voir le haut du chemin (118 px, comme la maquette) ; l'en-tête reste en place, le contenu défile dessous. Pendant qu'elle est ouverte, la page derrière ne défile pas.
    Le voile est --k-voile : un navigateur trop ancien pour hériter des variables jusqu'au ::backdrop n'en montre pas, la feuille marche quand même. */
@@ -534,6 +540,9 @@ body:has(.guide-feuille[open]) { overflow: hidden; }
 /* Lot O2, la leçon à voix haute : la réponse est une carte ; les trois notes restent neutres (ni rouge, réservé à la droite, ni bleu, réservé à la gauche), la note choisie est « enfoncée » et mandarine. */
 .oral-reponse { margin: 0 0 6px; padding: 14px 18px; font: var(--k-t-mot); text-align: center; background: var(--k-fond); border: 2px solid var(--k-trait); border-radius: var(--k-rayon-carte); overflow-wrap: anywhere; }
 .oral-hangeul { display: block; margin-top: 4px; font: 800 19px/1.3 var(--k-police); color: var(--k-texte2); }
+/* v24 : au-delà de 40 caractères (session.js, marquerSiLongue), les boutons de réponse restent à l'écran. */
+.question.longue, .oral-reponse.longue { font-size: 26px; line-height: 1.15; }
+@media (max-width: 359px), (max-height: 820px) { .question.longue, .oral-reponse.longue { font-size: 22px; } }
 .reponse.reponse-note { text-align: center; font: var(--k-t-courant); font-weight: 900; }
 .reponse-note[aria-pressed="true"] { color: var(--k-id-texte); background: var(--k-id-doux); border-color: var(--k-id); border-width: 2px; }
 
@@ -853,7 +862,7 @@ p.geste-fr { margin: 4px 0 0; }
 #images svg .gzh.on { opacity: .85; }
 /* renderScene dessine aussi le pied fantôme quand un pas se pose (sans règle, il sort noir) : ici on ne le montre pas, le geste suffit. */
 #images svg :is(.ghostl, .ghostr) { display: none; }
-.img-fiche { margin-bottom: 12px; padding: 12px; background: var(--k-fond); border: 2px solid var(--k-trait); border-bottom-width: 5px; border-radius: var(--k-rayon-carte); }
+.img-fiche { scroll-margin-top: 8px; margin-bottom: 12px; padding: 12px; background: var(--k-fond); border: 2px solid var(--k-trait); border-bottom-width: 5px; border-radius: var(--k-rayon-carte); }
 .img-nom { margin: 0; font: 900 19px/1.25 var(--k-police); color: var(--k-texte); overflow-wrap: anywhere; }
 .img-definition { margin: 2px 0 10px; font: 800 16px/1.3 var(--k-police); color: var(--k-texte2); overflow-wrap: anywhere; }
 .img-vues { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -868,6 +877,13 @@ p.geste-fr { margin: 4px 0 0; }
 .img-face { display: flex; margin: 8px auto 0; }
 .img-face[aria-pressed="true"] { color: var(--k-id-texte); background: var(--k-id-doux); border-color: var(--k-id-bord); }
 .img-bientot { margin: 0 0 12px; font: 800 16px/1.3 var(--k-police); color: var(--k-texte2); }
+/* v24 : « L'épreuve Techniques », le panneau du tirage, au-dessus des familles. */
+#img-tirage { margin-bottom: 16px; padding: 14px 16px 16px; background: var(--k-fond); border: 2px solid var(--k-trait); border-bottom-width: 5px; border-radius: var(--k-rayon-carte); }
+#img-tirage h3 { margin: 0 0 8px; font: 900 19px/1.25 var(--k-police); color: var(--k-texte); }
+#img-tirage .bouton { width: 100%; }
+#img-tirage .bouton.principal { margin-top: 6px; }
+.img-tire { margin-top: 14px; padding-top: 12px; border-top: 2px solid var(--k-trait); }
+.img-tire .img-definition:last-child { margin-bottom: 0; }
 
 /* Sources : les documents en une carte de lignes, les doutes en cartes numérotées (le numéro est celui de li.value, dans la marge). */
 .src-liste { margin: 0 0 8px; padding: 0; }
@@ -953,10 +969,16 @@ body[data-ecran="lecon"] .onglets, body[data-ecran="fin"] .onglets, body[data-ec
 .moi-progression { display: flex; align-items: center; gap: 8px; }
 .moi-barre { flex: 1; height: 10px; background: var(--k-surface); border-radius: 5px; }
 .moi-barre .barre-rempli { background: var(--k-ceinture-jaune); border-radius: 5px; }
+/* Le blanc (v24) : en clair, la piste d'une barre vide est blanche avec un filet, l'orange s'y détache ; le jaune de Moi, trop pâle
+   sur blanc, a son filet doré. En sombre, la piste ne change pas. */
+@media (prefers-color-scheme: light) {
+  .barre, .moi-barre { background: var(--k-fond); box-shadow: 0 0 0 1.5px var(--k-trait); }
+  .moi-barre .barre-rempli { box-shadow: inset 0 0 0 1.5px var(--k-or-relief); }
+}
 .moi-unite, .moi-etiquette { font: var(--k-t-etiquette); letter-spacing: .06em; text-transform: uppercase; color: var(--k-texte2); }
 .moi-unite { white-space: nowrap; }
 .moi-etiquette { margin: 20px 0 8px; font-size: 16px; color: var(--k-texte); }
-.moi-lignes { margin: 0; padding: 0; list-style: none; border: 2px solid var(--k-trait); border-radius: 16px; overflow: hidden; }
+.moi-lignes { margin: 0; padding: 0; list-style: none; background: var(--k-fond); border: 2px solid var(--k-trait); border-bottom-width: 5px; border-radius: 16px; overflow: hidden; }
 .moi-lignes li + li { border-top: 2px solid var(--k-trait); }
 .moi-lignes a { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 0 16px; color: var(--k-texte); font: var(--k-t-courant); text-decoration: none; }
 .moi-lignes a:focus-visible { outline: 2px solid var(--k-id); outline-offset: -2px; }
@@ -982,6 +1004,8 @@ body[data-ecran="lecon"] .onglets, body[data-ecran="fin"] .onglets, body[data-ec
 .defi-fixe { margin: 0; font: 800 14px/1.35 var(--k-police); color: var(--k-texte2); }
 .defi-medaille { margin: 0; }
 .defi-jouer { width: 100%; margin-top: 8px; }
+/* Blanc (v24, seul « Défi du jour » est orange) : désactivé, il doit se voir. */
+.defi-jouer:not(.principal):disabled { color: var(--k-verrou-icone); background: var(--k-surface); cursor: default; }
 .defi-sur-quoi { margin: 24px 0 10px; font: 900 16px/1 var(--k-police); letter-spacing: .06em; text-transform: uppercase; color: var(--k-texte); }
 .defi-pastilles { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Une case à cocher habillée en pastille : le vrai champ couvre toute la pastille (invisible), la coche est une icône. */
@@ -1094,10 +1118,17 @@ body[data-ecran="lecon"] .onglets, body[data-ecran="fin"] .onglets, body[data-ec
 .eb-intro { margin: 0 0 22px; font: var(--k-t-courant); color: var(--k-texte2); }
 .eb-choix { display: grid; gap: 8px; margin-bottom: 22px; }
 .eb-choix .bouton { width: 100%; }
+/* Un seul bouton orange (v24) : l'autre départ est blanc, au même gabarit (54 px et 4 de relief). */
+.eb-choix .bouton:not(.principal) { min-height: 58px; margin-bottom: -4px; font: var(--k-t-bouton); }
 .eb-legende { margin: 0; font: 800 17px/1.35 var(--k-police); color: var(--k-texte2); text-align: center; }
 .eb-manque { color: var(--k-texte); }
 #examen-blanc h2:focus, #examen-blanc h2:focus-visible { outline: none; }
 .eb-carte { margin-top: 8px; padding: 22px 18px; text-align: center; }
+/* La question un peu au-dessus du milieu (v24). Sa place ne dépend pas du texte : la consigne garde deux lignes, seule la carte grandit, vers le bas. */
+#eb-question .eb-corps { padding-top: max(0px, calc(46svh - 190px)); }
+#eb-mot.longue { font-size: 26px; line-height: 1.15; }
+@media (max-width: 359px), (max-height: 599px) { #eb-mot.longue { font-size: 22px; } }
+#eb-consigne { display: flex; flex-direction: column; justify-content: flex-end; min-height: 2.5em; margin-bottom: 16px; text-align: center; text-wrap: balance; }
 #examen-blanc .fin-pied { display: grid; gap: 10px; }
 #examen-blanc .fin-pied .bouton { width: 100%; }
 /* Le résultat se lit en entier avant ses deux boutons : le pied n'est pas collé au bas de l'écran (la notation, elle, garde « Valider ma note » sous le pouce). */
@@ -1149,15 +1180,34 @@ body[data-ecran="lecon"] .onglets, body[data-ecran="fin"] .onglets, body[data-ec
    réduit si besoin, jamais sous 52 points (nom) et 100 points (chiffre).
    --------------------------------------------------------------------------- */
 
-/* L'entrée, sous les commandes du poomsae : touchable, plus discrète que « Lecture ». */
+/* L'entrée, sous les commandes du poomsae (v24) : un bouton blanc à relief, un téléphone qui sonne. « Regarder » reste seul
+   en mandarine : l'élève regarde avec l'un, bouge avec l'autre. */
 #poomsae .dic-entree {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--k-tactile);
-  padding: 8px 16px; color: var(--k-texte); text-decoration: none; border-bottom: 2px solid var(--k-trait);
+  display: flex; align-items: center; gap: 10px; min-height: var(--k-tactile); margin: 0 12px 10px; padding: 6px 10px; color: var(--k-texte);
+  text-decoration: none; background: var(--k-fond); border: 2px solid var(--k-trait); border-bottom-width: 5px; border-radius: var(--k-rayon-tuile);
 }
-#poomsae .dic-entree:focus-visible { outline: 2px solid var(--k-id); outline-offset: -2px; }
-.dic-entree-textes { display: grid; gap: 2px; font: 800 14px/1.3 var(--k-police); color: var(--k-texte2); }
-.dic-entree-textes b { font: 900 17px/1.3 var(--k-police); color: var(--k-texte); }
+#poomsae .dic-entree:focus-visible { outline: 2px solid var(--k-id); outline-offset: 2px; }
+.dic-entree-textes { display: grid; flex: 1; min-width: 0; font: 800 16px/1.25 var(--k-police); color: var(--k-texte2); }
+.dic-entree-textes b { font: 900 19px/1.2 var(--k-police); color: var(--k-texte); }
 .dic-entree svg { flex: none; color: var(--k-texte2); }
+.dic-entree .dic-tel { width: 34px; height: 34px; color: var(--k-texte); }
+/* L'encadré de « prêt » (v24) : les deux textes partagent la même case, celui de l'autre niveau caché sans quitter sa place, les
+   boutons de niveau ne bougent pas sous le doigt. */
+#dic-pret .dic-regle { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 10px 12px; background: var(--k-surface); border-radius: var(--k-rayon-tuile); }
+@media (prefers-color-scheme: light) { #dic-pret .dic-regle { background: var(--k-fond); } }
+.dic-regle svg { flex: none; width: 38px; height: 38px; }
+.dic-regle-textes { display: grid; flex: 1; min-width: 0; font: 800 15px/1.3 var(--k-police); text-wrap: balance; }
+#dic-pret .dic-regle p { grid-area: 1 / 1; align-self: center; margin: 0; }
+.dic-regle b { display: block; margin-bottom: 2px; font: 900 18px/1.2 var(--k-police); }
+.dic-regle-grave { display: block; }
+#dic-pret .dic-regle .dic-regle-silence, #dic-pret .dic-regle.dic-muet .dic-regle-bruit { visibility: hidden; }
+#dic-pret .dic-regle.dic-muet .dic-regle-silence { visibility: visible; }
+.dic-regle.dic-muet .dic-ondes { display: none; }
+@media (max-height: 599px) {
+  #dic-pret .dic-regle { margin-bottom: 8px; padding: 5px 10px; }
+  .dic-regle b { font-size: 15px; }
+  .dic-regle svg, .dic-regle-grave { display: none; }
+}
 
 #dictee { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding-bottom: 0; }
 .dic-page { display: flex; flex: 1; flex-direction: column; }
@@ -1169,6 +1219,8 @@ body[data-ecran="lecon"] .onglets, body[data-ecran="fin"] .onglets, body[data-ec
 .dic-savoir summary::after { content: "▾"; margin-left: 8px; color: var(--k-texte2); }
 .dic-savoir[open] summary::after { content: "▴"; }
 .dic-savoir ul { display: grid; gap: 6px; margin: 0 0 8px; padding-left: 20px; }
+/* « Bon à savoir » ouvert, le texte défile sous les boutons : un trait, d'un bord à l'autre, dit où il passe dessous. */
+#dic-pret:has(.dic-savoir[open]) .fin-pied { margin: 0 -16px; padding-right: 16px; padding-left: 16px; border-top: 2px solid var(--k-trait); }
 #dictee .fin-pied { display: grid; gap: 12px; }
 #dictee .dic-note { margin: 0; font-size: 15px; line-height: 1.35; }
 .dic-duo { display: flex; gap: 12px; }
@@ -1209,7 +1261,6 @@ body[data-ecran="lecon"] .onglets, body[data-ecran="fin"] .onglets, body[data-ec
 #dictee .fin-pied .bouton { text-transform: none; letter-spacing: 0; }
 @media (min-height: 600px) {
   .dic-contenu > p { margin-bottom: 14px; }
-  #dic-pret .dic-fort { font-size: 18px; }
   .dic-contenu .dic-petit { margin: 8px 0 22px; }
 }
 @media (max-height: 599px) {

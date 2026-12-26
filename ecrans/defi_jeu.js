@@ -22,7 +22,7 @@ import {
   DELAI_SANS_FAUTE_MS, DUREE_CHRONO_MS, MODES, QUESTIONS_DU_JOUR, afficher, bilan, enregistrerBilan, graineDuJour, multiplicateur,
   partieNeuve, questionCourante, repondre, tempsEcoule,
 } from '../moteur/defi.js';
-import { aujourdhui, creer, enregistrer, etatCourant } from './session.js';
+import { aujourdhui, creer, enregistrer, etatCourant, marquerSiLongue } from './session.js';
 
 /** Le décompte du départ : une seconde par chiffre, une demi-seconde pour « Kihap ! ». */
 export const ETAPES_DECOMPTE = [
@@ -127,6 +127,7 @@ function majBarre(racine, t) {
 function afficherQuestion(racine) {
   const question = questionCourante(defi.partie);
   racine.querySelector('#defi-question').textContent = question.question;
+  marquerSiLongue(racine.querySelector('#defi-question'), question.question);
   racine.querySelector('#defi-choix').replaceChildren(...question.choix.map((texte, i) => {
     const bouton = creer('button', 'reponse reponse-mot', texte);
     bouton.type = 'button';

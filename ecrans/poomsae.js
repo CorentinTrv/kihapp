@@ -34,7 +34,7 @@ import { VOCABULAIRE } from '../contenu/vocabulaire.js';
 import { choisirFigure, suitAuDepart } from '../moteur/figure.js';
 import { vueMontree } from '../moteur/vue.js';
 import { aWebgl2, chargerLaFigure, montreLEleve } from './gestes.js';
-import { figurePreferee } from './session.js';
+import { choisirLaVitesse, figurePreferee, vitessePreferee } from './session.js';
 
 let ecran = null; // l'écran construit (un seul dans l'app)
 
@@ -57,6 +57,12 @@ const COTE_VIGNETTE = 342, CADRE_FLECHES = 368;
 // Le bonhomme tient la pose tout le « Tiens » : un centième avant t1 est la pose finale (à t1 pile, c'est déjà le mouvement
 // suivant). Même valeur que dans gestes.js.
 const AVANT_T1 = 0.01;
+// Le bouton orange : « Regarder », « Pause » ou « Revoir », son icône dessinée (dans un carré de 20). textContent ne porte que le mot.
+const BOUTON = {
+  regarder: { mot: 'Regarder', trace: '<path d="M4 2.6 V17.4 L17.5 10 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>' },
+  pause: { mot: 'Pause', trace: '<path d="M6 3 V17 M14 3 V17" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>' },
+  revoir: { mot: 'Revoir', trace: '<path d="M4.2 6.2 A7.2 7.2 0 1 1 2.8 11.4 M3.6 1.8 V6.8 H8.6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' },
+};
 
 // Le libellé d'un temps (sans son numéro) : « Prépare, pendant le pas », « Frappe »...
 function libelleDuTemps(m, ph) {
@@ -132,8 +138,8 @@ function creerEcran(racine) {
   let camera = cameraDe(vue, suitAuDepart(choix().figure));
   $('follow').checked = camera.follow;
   let repeat = false, voice = false;
-  let t = 0, playing = false, speed = 0.5, stopAt = null, last = null, dirty = true;
-  let lastSeg = null, lastMv, stillsFor;
+  let t = 0, playing = false, speed = vitessePreferee(), stopAt = null, last = null, dirty = true;
+  let lastSeg = null, lastMv, stillsFor, boutonPeint = null;
   let actif = false, rafId = null;
 
   /* Bandeau des temps, images fixes, textes, voix */
@@ -206,7 +212,15 @@ function creerEcran(racine) {
     const head = $('head');
     if (head) { const w = strip.clientWidth - 32; head.style.left = (16 + clamp((t - a) / (b - a), 0, 1) * w - 1) + 'px'; }
     $('scrub').value = Math.round(t / TOTAL * 1000);
-    $('play').textContent = playing ? '❚❚ Pause' : (t >= TOTAL - 1e-6 ? '↺ Revoir' : '▶ Lecture');
+    peindreBouton(playing ? 'pause' : (t >= TOTAL - 1e-6 ? 'revoir' : 'regarder'));
+  }
+
+  // Écrit seulement quand l'état change : renderUI passe à chaque image, et une icône refaite sous le doigt perd l'appui.
+  function peindreBouton(etat) {
+    if (etat === boutonPeint) return;
+    boutonPeint = etat;
+    const { mot, trace } = BOUTON[etat];
+    $('play').innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">${trace}</svg><span>${mot}</span>`;
   }
 
   // La grande scène : le personnage s'il peut se montrer, sinon les bâtons. Une seule des deux est visible.
@@ -326,12 +340,19 @@ function creerEcran(racine) {
   function prevT() { const pb = [...BOUNDS].reverse().find((b) => b < t - 0.05); t = pb === undefined ? 0 : pb; playing = false; stopAt = null; dirty = true; }
   function goTo(tt) { t = tt; playing = false; stopAt = null; dirty = true; }
 
-  $('play').addEventListener('click', play);
+  // La première ouverture peut figer l'écran une seconde ou deux, et le bouton est visible : deux appuis impatients
+  // s'annuleraient. Un appui resté en attente plus de 400 ms n'arrête jamais une lecture.
+  $('play').addEventListener('click', (e) => { if (!(playing && performance.now() - e.timeStamp > 400)) play(); });
   $('next').addEventListener('click', next);
   $('prev').addEventListener('click', prevT);
-  racine.querySelectorAll('[data-speed]').forEach((b) => b.addEventListener('click', () => {
+  // La vitesse retenue : Poomsae s'ouvre à la dernière touchée, et le bouton allumé la dit.
+  const boutonsDeVitesse = racine.querySelectorAll('[data-speed]');
+  const allumerLaVitesse = () => boutonsDeVitesse.forEach((x) => x.setAttribute('aria-pressed', String(+x.dataset.speed === speed)));
+  allumerLaVitesse();
+  boutonsDeVitesse.forEach((b) => b.addEventListener('click', () => {
     speed = +b.dataset.speed;
-    racine.querySelectorAll('[data-speed]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    choisirLaVitesse(speed);
+    allumerLaVitesse();
   }));
   racine.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click', () => {
     vue = b.dataset.cam;
@@ -349,7 +370,7 @@ function creerEcran(racine) {
     if (!b) return;
     const m = mouvements[+b.dataset.i];
     t = m.t0; stopAt = repeat ? null : m.t1 - AVANT_T1; playing = true; dirty = true;
-    cadre.scrollIntoView({ block: 'start' }); // le mouvement se joue sous les yeux, la scène en haut de l'écran
+    cadre.closest('.panel').scrollIntoView({ block: 'start' }); // la carte entière en haut : les vues, la scène, le bouton
   });
   for (let i = 0; i < 3; i++) $('still' + i).addEventListener('click', () => { if (stillsFor) goTo(stillTimes(stillsFor)[i]); });
   document.addEventListener('keydown', (e) => {

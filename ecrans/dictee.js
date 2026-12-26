@@ -20,7 +20,7 @@ import { creer, enregistrer, etatCourant } from './session.js';
 const PHRASES_DES_NIVEAUX = {
   nom: 'Le numéro et le nom. Gauche ou droite : le bras qui agit, pas le côté où tu tournes.',
   numero: 'Le numéro seul. À toi de retrouver le mouvement.',
-  silence: "Les commandements, puis plus rien. Tu fais tout Il Jang à ton rythme.",
+  silence: "Les commandements, puis plus rien. Tu fais tout Il\u00a0Jang à ton rythme.",
 };
 const DECOMPTE = 10; // le temps de reculer de trois mètres
 const DECOMPTE_DE_REPRISE = 5;
@@ -60,7 +60,7 @@ export function phraseDeReprise(lecteurEnPause) {
   if (evenement.mouvement === null && !lecteurEnPause.poomsae.apres.includes(evenement.audio)) return `On reprend à ${mots.join(' ')}.`;
   const cible = numero ? `au ${numero}` : `à ${mots.join(' ')}`;
   const position = numero === '1' ? 'en position de départ' : "dans la position d'avant";
-  return `On reprend ${cible}. Remets-toi ${position} et attends le claquement.`;
+  return `On reprend ${cible}. Remets-toi ${position} et attends le bruit.`;
 }
 
 // ---- le son ----------------------------------------------------------------------------
@@ -181,6 +181,9 @@ function marquerLePret() {
   for (const b of ecran.querySelectorAll('[data-dic-rythme]')) b.setAttribute('aria-pressed', String(Number(b.dataset.dicRythme) === rythme));
   $('#dic-niveau-phrase').textContent = PHRASES_DES_NIVEAUX[niveau];
   for (const e of ecran.querySelectorAll('.dic-sauf-silence')) e.hidden = silence();
+  for (const e of ecran.querySelectorAll('.dic-silence-seul')) e.hidden = !silence();
+  // L'encadré garde sa place : seul le texte du niveau y est visible, les boutons de niveau ne bougent pas sous le doigt.
+  $('#dic-regle').classList.toggle('dic-muet', silence());
 }
 
 // Seule écriture de l'écran : le rythme, comme dans Réglages.
