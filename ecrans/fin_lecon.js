@@ -1,7 +1,8 @@
 // Kihapp, ecrans/fin_lecon.js (lot K6, refait au lot R6) : l'écran #fin, en deux panneaux.
 // Fin1 : Ti, « Leçon finie ! », la précision et le temps, le score, les éléments montés de boîte.
 // Fin2 : la série et la semaine du lundi au dimanche, seulement si cette leçon vient de faire compter
-// le jour (un jour déjà marqué par un cours ou une leçon plus tôt ne repasse pas par Fin2).
+// le jour (un jour déjà marqué par un cours ou une leçon plus tôt ne repasse pas par Fin2). La phrase de Fin2 dit ce
+// qu'une leçon apporte (la série) et, tant que la mission du jour n'est pas finie, ce qu'il reste à faire pour le passage.
 // Le dernier « Continuer » est le lien #fin-accueil ; avec une Fin2, Fin1 a d'abord un bouton #fin-suite.
 //
 // Le score compte les exercices de la leçon de départ, pas les rattrapages : un
@@ -9,10 +10,12 @@
 // (et la première réponse sur un élément est celle qui décide de sa boîte).
 
 import { ELEMENTS } from '../contenu/elements.js';
-import { UNITES } from '../contenu/parcours.js';
+import { DATE_DU_PASSAGE, UNITES } from '../contenu/parcours.js';
+import { suivreMission } from '../moteur/mission.js';
+import { joursAvantPassage } from '../moteur/pret_examen.js';
 import { semaineDe, serieCourante, texteSerie } from '../moteur/serie.js';
 import { nomDuMouvement } from './gestes.js';
-import { afficherBandeaux, creer, etatCourant, leconTerminee } from './session.js';
+import { afficherBandeaux, aujourdhui, creer, etatCourant, leconTerminee } from './session.js';
 import { nomDeLaBoite } from './lexique.js';
 import { svgTi } from './ti.js';
 
@@ -70,6 +73,20 @@ export function texteScore({ justes, hesites, aRevoir, total }) {
     `${hesites} hésité${s(hesites)}`,
     aRevoir > 0 && `${aRevoir} à revoir`,
   ].filter(Boolean).join(', ');
+}
+
+/**
+ * La phrase sous la semaine (Fin2). Une leçon suffit à la série, pas au passage : la mission du jour le dit tant qu'elle
+ * n'est pas finie. `jour` est aujourd'hui, pas le jour de la leçon : après minuit, la mission gardée est celle de la veille,
+ * celle du nouveau jour reste à faire. Rien à ajouter si la mission n'a aucune case ou si le passage est derrière.
+ * Lecture seule : rien n'est écrit.
+ */
+export function noteDeFin(etat, jour, datePassage) {
+  const courte = 'Une leçon par jour garde ta série.';
+  const { mission } = etat;
+  const rienAFinir = joursAvantPassage(jour, datePassage) < 0
+    || (mission?.le === jour && (mission.cases.length === 0 || suivreMission(etat, mission).remplie));
+  return rienAFinir ? courte : `${courte} Pour le passage, finis aussi la mission du jour.`;
 }
 
 /** « m:ss » : minutes sans zéro devant, secondes entières sur deux chiffres. */
@@ -140,6 +157,7 @@ export function afficherFin(racine) {
   racine.querySelector('#fin-semaine').replaceChildren(...semaine.map((j, i) => jourDeLaSemaine(j, NOMS_DES_JOURS[i])));
   racine.querySelector('#fin-cours .fin-cours-pastille').innerHTML = DOJANG;
   racine.querySelector('#fin-cours').hidden = !semaine.some((j) => j.marque?.includes('c'));
+  racine.querySelector('#fin-2 .fin-note').textContent = noteDeFin(etat, aujourdhui(), DATE_DU_PASSAGE);
   racine.querySelector('#fin-serie').textContent = texteSerie(etat, jour);
 
   racine.querySelector('#fin-suite').onclick = () => montrer(racine, 2, avecFin2);

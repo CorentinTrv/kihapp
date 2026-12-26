@@ -18,6 +18,7 @@
 // d'onglets pendant une leçon et sur la fin), et la barre marque d'un aria-current l'onglet de cet écran.
 // v24 : #poomsae et #examen-blanc ignorent tout appui, glissière comprise, pendant 400 ms après qu'on y arrive (le second appui
 // d'un double appui sur l'écran d'avant). L'accueil et la barre d'onglets aussi, quand on arrive de l'examen blanc.
+// V2 : #lexique et #images aussi ; sur #images, également entre les carrés et une famille.
 // v24 : un écran neuf s'ouvre en haut de page, sauf la leçon, qui garde sa place.
 // v24 : au retour dans l'app un autre jour, l'écran qui parle du jour ou de la série se redessine.
 
@@ -30,13 +31,14 @@ import { arreterLeMot } from "./ecrans/ecouter.js";
 import { afficherExamen } from "./ecrans/examen.js";
 import { afficherExamenBlanc, oublierExamenBlanc } from "./ecrans/examen_blanc.js";
 import { afficherFin } from "./ecrans/fin_lecon.js";
-import { afficherImages } from "./ecrans/images.js";
+import { afficherImages, quitterImages } from "./ecrans/images.js";
 import { afficherLecon } from "./ecrans/lecon.js";
 import { afficherLexique } from "./ecrans/lexique.js";
 import { afficherMoi } from "./ecrans/moi.js";
 import { arreterPoomsae, initialiserPoomsae } from "./ecrans/poomsae.js";
 import { afficherPret } from "./ecrans/pret.js";
 import { afficherReglages } from "./ecrans/reglages.js";
+import { afficherReviser } from "./ecrans/reviser.js";
 import { aujourdhui, leconCourante, leconTerminee, unAutreOngletAEcrit } from "./ecrans/session.js";
 import { afficherSources } from "./ecrans/sources.js";
 
@@ -60,23 +62,30 @@ let ecranChangeA = 0;
 document.addEventListener("click", (e) => {
   if (e.target.closest(".lien-retour a") && e.timeStamp - ecranChangeA < GARDE_ARRIVEE_MS) e.preventDefault();
 });
-// Sur Poomsae et l'examen blanc : tout appui. La glissière bouge dès que le doigt se pose, d'où touchstart et mousedown.
+// La fermeture d'une feuille de Poomsae compte comme une arrivée : le second appui d'un double appui tombe sur la page
+// ou sur la barre d'onglets, qu'elle cachait. « close » ne remonte pas, d'où la capture.
+let feuilleFermeeA = -Infinity;
+document.getElementById("poomsae").addEventListener("close", (e) => { feuilleFermeeA = e.timeStamp; }, true);
+// Sur Poomsae, l'examen blanc et les deux Lexiques : tout appui. La glissière bouge dès que le doigt se pose, d'où touchstart et mousedown.
 // Un clic sans appui (detail 0 : le clavier) passe.
-function ignorerLAppuiDArrivee(e) {
+function avalerLAppuiTropTot(e, depuis) {
   if (e.type === "click" && e.detail === 0) return;
-  if (e.timeStamp - ecranChangeA < GARDE_ARRIVEE_MS) {
+  if (e.timeStamp - depuis < GARDE_ARRIVEE_MS) {
     e.preventDefault();
     e.stopPropagation();
   }
 }
+const ignorerLAppuiDArrivee = (e) => avalerLAppuiTropTot(e, Math.max(ecranChangeA, feuilleFermeeA));
+const apresUneFeuille = (e) => avalerLAppuiTropTot(e, feuilleFermeeA);
 // « Retour » du résultat de l'examen blanc mène à l'accueil : le second appui d'un double appui tombe sur la barre d'onglets
 // (« Défis » est à la même place que le bouton).
 let venuDeLExamen = false;
 const apresLExamen = (e) => { if (venuDeLExamen) ignorerLAppuiDArrivee(e); };
 for (const type of ["touchstart", "mousedown", "click"]) {
   const options = { capture: true, passive: false };
-  for (const id of ["poomsae", "examen-blanc"]) document.getElementById(id).addEventListener(type, ignorerLAppuiDArrivee, options);
+  for (const id of ["poomsae", "examen-blanc", "images", "lexique"]) document.getElementById(id).addEventListener(type, ignorerLAppuiDArrivee, options);
   for (const zone of [document.getElementById("accueil"), document.querySelector(".onglets")]) zone.addEventListener(type, apresLExamen, options);
+  document.querySelector(".onglets").addEventListener(type, apresUneFeuille, options);
 }
 
 let jourDuDessin; // le jour du dernier changement d'écran ou redessin
@@ -113,7 +122,9 @@ function afficherEcran() {
   if (cible === "fin") afficherFin(racine);
   if (cible === "pret") afficherPret(racine);
   if (cible === "lexique") afficherLexique(racine);
-  if (cible === "images") afficherImages(racine);
+  if (cible === "reviser") afficherReviser(racine);
+  if (cible === "images") afficherImages(racine, precedent === "images");
+  else if (precedent === "images") quitterImages(document.getElementById("images"));
   if (cible === "moi") afficherMoi(racine);
   if (cible === "sources") afficherSources(racine);
   if (cible === "examen") afficherExamen(racine);

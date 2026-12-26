@@ -50,11 +50,13 @@
     </section>
     <section id="reviser" class="ecran" hidden>
       <div class="tete-service"><h2 id="reviser-titre">Réviser</h2></div>
-      <ul class="moi-lignes" aria-labelledby="reviser-titre">
-        <li><a id="rev-examen" href="#examen"><span class="moi-ligne-titre">Passage ceinture jaune</span><span class="moi-ligne-fin"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li>
-        <li><a id="rev-examen-blanc" href="#examen-blanc"><span class="moi-ligne-titre">Examen blanc de lexique</span><span class="moi-ligne-fin"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li>
-        <li><a id="rev-lexique" href="#lexique"><span class="moi-ligne-titre">Lexique</span><span class="moi-ligne-fin"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li>
-        <li><a id="rev-images" href="#images"><span class="moi-ligne-titre">Lexique en images</span><span class="moi-ligne-fin"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li>
+      <ul class="carres" aria-labelledby="reviser-titre">
+        <li><a id="rev-examen" class="carre" href="#examen"><span class="carre-image carre-passage" data-image="images/carres/passage.webp"><span class="carre-planche" aria-hidden="true">Jour J</span></span><span class="carre-titre">Passage ceinture jaune</span></a></li>
+        <li><a id="rev-examen-blanc" class="carre" href="#examen-blanc"><span class="carre-image carre-examen" data-image="images/carres/examen.webp"><span class="carre-planche carre-gros" aria-hidden="true">?</span></span><span class="carre-titre">Examen blanc de lexique</span></a></li>
+        <li><a id="rev-lexique" class="carre" href="#lexique"><span class="carre-image carre-lexique" data-image="images/carres/lexique.webp"><span class="carre-planche" aria-hidden="true"><span class="carre-mot"><span lang="ko">막기</span><span>Maki</span></span></span></span><span class="carre-titre">Lexique</span></a></li>
+        <li><a id="rev-images" class="carre" href="#images"><span class="carre-image carre-images" data-image="images/carres/images.webp"><span class="carre-planche" aria-hidden="true"><span class="carre-mot"><span>Nelyeu</span><span>Tchagui</span></span></span></span><span class="carre-titre">Lexique en images</span></a></li>
+      </ul>
+      <ul class="moi-lignes">
         <li><a id="rev-sources" href="#sources"><span class="moi-ligne-titre">Sources et doutes</span><span class="moi-ligne-fin"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li>
       </ul>
     </section>
@@ -140,7 +142,7 @@
           <ul id="fin-semaine" class="fin-semaine" role="list"></ul>
           <p id="fin-cours" class="fin-cours" hidden><span class="fin-cours-pastille"></span>Cours au club : ça compte.</p>
         </div>
-        <p class="fin-note">Une leçon par jour suffit.</p>
+        <p class="fin-note"></p>
         <p id="fin-serie"></p>
       </div>
       <div class="fin-pied">
@@ -263,8 +265,9 @@
         <p class="lien-retour"><a href="#reviser" aria-label="Retour"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false"><path d="M20 7 L11 16 L20 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
         <h2>Lexique en images</h2>
       </div>
-      <div id="img-tirage"></div>
       <div id="img-familles"></div>
+      <div id="img-tirage"></div>
+      <div id="img-fiches"></div>
     </section>
     <section id="sources" class="ecran" hidden>
       <div class="tete-service">
@@ -424,110 +427,105 @@
 
       <div class="main">
         <section class="panel" aria-label="Animation">
-          <div class="seg" role="group" aria-label="Point de vue">
-            <button data-cam="miroir" aria-pressed="true">Miroir</button>
-            <button data-cam="tq" aria-pressed="false">Trois-quarts</button>
-            <button data-cam="dos" aria-pressed="false">De dos</button>
-            <button data-cam="cote" aria-pressed="false">De côté</button>
-            <button data-cam="dessus" aria-pressed="false">Dessus</button>
-          </div>
           <div class="scene" id="scene">
             <svg id="stage" viewBox="0 0 600 400" role="img" aria-label="Figure animée qui exécute le mouvement en cours"></svg>
             <p class="fig-message" id="figMessage" role="status"></p>
             <p class="vue-note" id="vueNote" hidden>Vu de côté</p>
+            <button type="button" class="coin" id="ouvrirVue" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 5 H9 M13 5 H16 M4 10 H6 M10 10 H16 M4 15 H11 M15 15 H16 M11 3 V7 M8 8 V12 M13 13 V17" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Vue et voix</button>
           </div>
           <div class="controls">
             <button id="prev" title="Temps précédent (flèche gauche)">← Temps</button>
             <button id="play" class="primary" title="Regarder ou pause (espace)"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 2.6 V17.4 L17.5 10 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Regarder</span></button>
             <button id="next" title="Temps suivant (flèche droite)">Temps →</button>
-            <div class="seg" role="group" aria-label="Vitesse">
-              <button data-speed="0.25" aria-pressed="false">×¼</button>
-              <button data-speed="0.5" aria-pressed="true">×½</button>
-              <button data-speed="1" aria-pressed="false">×1</button>
+            <div class="ligne-vitesse">
+              <div class="seg" role="group" aria-label="Vitesse">
+                <button data-speed="0.25" aria-pressed="false">Très lent</button>
+                <button data-speed="0.5" aria-pressed="true">Lent</button>
+                <button data-speed="1" aria-pressed="false">Normal</button>
+              </div>
+              <button type="button" id="repeat" class="bascule" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 9 A6 6 0 0 1 15 6 M15.5 2.5 V6.5 H11.5 M16 11 A6 6 0 0 1 5 14 M4.5 17.5 V13.5 H8.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Répéter<small>le mouvement</small></span></button>
             </div>
-            <div class="grow"><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Position dans l'enchaînement"></div>
+            <!-- Cachée, gardée : cinq bancs et la page d'essai posent l'instant par cette glissière. -->
+            <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Position dans l'enchaînement" hidden>
           </div>
+          <div class="bande" id="bande" role="group" aria-label="Les mouvements"></div>
           <a class="dic-entree" href="#dictee">
             <svg class="dic-tel" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="14" height="24" rx="3.5"/><path d="M9 23.5 H12"/><g class="dic-ondes"><path d="M22 11.5 A6.5 6.5 0 0 1 22 20.5"/><path d="M26 7.5 A12 12 0 0 1 26 24.5"/></g></g></svg>
             <span class="dic-entree-textes"><b>Dictée debout</b><span>À chaque bruit, tu bouges.</span></span>
             <svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 7 L21 16 L12 25" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </a>
-          <div class="stagehead">
-            <div>
-              <div class="mvtitle" id="mvTitle"><span class="n">0</span>Départ</div>
-              <div class="mvsub" id="mvSub">Joumbi, position prête</div>
-            </div>
-            <span class="chip" id="chip">Départ</span>
-          </div>
-          <div class="stills" id="stills" hidden>
-            <figure class="still"><button id="still0" aria-current="false" title="Aller à cette position"><svg viewBox="116 24 368 356" aria-hidden="true"></svg></button><figcaption id="stillc0"></figcaption></figure>
-            <figure class="still"><button id="still1" aria-current="false" title="Aller à cette position"><svg viewBox="116 24 368 356" aria-hidden="true"></svg></button><figcaption id="stillc1"></figcaption></figure>
-            <figure class="still"><button id="still2" aria-current="false" title="Aller à cette position"><svg viewBox="116 24 368 356" aria-hidden="true"></svg></button><figcaption id="stillc2"></figcaption></figure>
-          </div>
-          <div class="strip" id="strip" aria-hidden="true"></div>
-          <div class="caption" id="caption" aria-live="polite"></div>
-          <div class="opts">
-            <label><input type="checkbox" id="follow" checked> La caméra tourne avec toi</label>
-            <label><input type="checkbox" id="repeat"> Répéter le mouvement</label>
-            <label id="voiceLab"><input type="checkbox" id="voice"> Compter à voix haute</label>
-          </div>
         </section>
 
-      <header>
-        <p class="ko" lang="ko">태극 1장</p>
-        <div class="eyebrow"><svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true" focusable="false"><path d="M16 4 A8 8 0 0 0 11 18 V22 H21 V18 A8 8 0 0 0 16 4 Z M12 26 H20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Écrit 1<span lang="ko">장</span>, se dit il-jang (<span lang="ko">일장</span>).</span></div>
-        <p class="lede">Comme dans le miroir du dojang : au départ, le bonhomme est face à toi et son bras gauche est à ta gauche. Pour chaque mouvement, les images fixes (avant, préparation, fin), l'animation entre les deux, et des flèches qui montrent le chemin d'un poing ou d'un pied. Les petites images sont parfois vues de l'autre côté : c'est le même geste. Les gestes ont été comparés à une vidéo du Kukkiwon ; les explications sont les nôtres.</p>
-        <div class="legend" aria-label="Légende">
-          <span>→ flèche : le chemin que suit le poing ou le pied</span>
-          <span>avec les bâtons, pointillés au sol : là où le pied va se poser</span>
+        <section class="panel carte" id="carte" aria-label="Le mouvement en cours">
+          <div class="stagehead">
+            <div>
+              <div class="mvtitle" id="mvTitle">Départ</div>
+              <div class="mvsub" id="mvSub">Joumbi, position prête</div>
+            </div>
+          </div>
+          <div class="stills" id="stills" hidden>
+            <figure class="still"><button id="still0" aria-current="false" title="Aller à cette position"><svg viewBox="116 24 368 356" aria-hidden="true"></svg></button><figcaption id="stillc0">Avant</figcaption></figure>
+            <figure class="still"><button id="still1" aria-current="false" title="Aller à cette position"><svg viewBox="116 24 368 356" aria-hidden="true"></svg></button><figcaption id="stillc1">Un</figcaption></figure>
+            <figure class="still"><button id="still2" aria-current="false" title="Aller à cette position"><svg viewBox="116 24 368 356" aria-hidden="true"></svg></button><figcaption id="stillc2">Deux</figcaption></figure>
+          </div>
+          <div class="depart" id="depart"></div>
+          <ol class="temps" id="temps"></ol>
+          <p class="annonce" id="caption" aria-live="polite"></p>
+          <details class="plus" id="plus"><summary>Tous les détails</summary><div id="details"></div></details>
+          <p class="prof">Ton professeur dit autre chose&nbsp;?<br>C'est lui qui a raison.</p>
+        </section>
+
+        <div class="entrees">
+          <button type="button" class="entree" id="ouvrirListe" aria-haspopup="dialog"><span class="dessin" aria-hidden="true"></span><span id="mvCount">Les mouvements</span></button>
+          <button type="button" class="entree" id="ouvrirSol" aria-haspopup="dialog"><svg id="map" viewBox="10 48 260 244" aria-hidden="true"></svg><span>Le tracé au sol</span></button>
+          <button type="button" class="entree" id="ouvrirAide" aria-haspopup="dialog"><span class="dessin" aria-hidden="true"></span><span>Comment m'entraîner</span></button>
         </div>
-      </header>
-
-        <aside class="side">
-          <section class="panel" aria-label="Carte du sol">
-            <h2>Où tu es sur le tracé</h2>
-            <p class="note">Vu du plafond, l'avant de la salle en haut. Le tracé reprend le trigramme ☰.</p>
-            <svg id="map" viewBox="0 0 280 310" role="img" aria-label="Carte du sol vue de dessus"></svg>
-          </section>
-          <section class="panel" aria-label="Mouvements">
-            <h2 id="mvCount">Les mouvements</h2>
-            <ol class="mvs" id="mvList"></ol>
-          </section>
-        </aside>
       </div>
 
-      <section class="method" aria-label="Méthode">
-        <h2>Comment t'en servir, un mouvement à la fois</h2>
-        <ol>
-          <li><b>Prends la position de l'image 1</b> toi-même, devant un miroir si tu en as un.</li>
-          <li><b>Mets-toi dans la position de l'image 2</b>, sans bouger les pieds. Pour un blocage, c'est la préparation : tiens-la deux secondes. Ale Maki : le poing qui va bloquer est à l'épaule opposée. Montong An Maki : il est en arrière, au-dessus de l'épaule du même côté. Eulgoul Maki : il est en bas, sous l'autre bras. Pour un coup de poing, c'est le bras qui a bloqué qui vient devant toi, relâché, pendant que l'autre poing attend à la hanche. Aux 14 et 16, l'image 2 montre le coup de pied : lève la jambe.</li>
-          <li><b>Passe à l'image suivante</b>, toujours pieds immobiles : les deux bras partent en même temps. Les flèches, quand il y en a, montrent le chemin. Aux 14 et 16, repose le pied devant et frappe quand il touche le sol. Refais la préparation puis le geste cinq fois de suite, en disant « un… deux ».</li>
-          <li><b>Ajoute le pied</b> : il voyage pendant « un », il se pose sur « deux ». Lance l'animation en ×¼ et fais-la en même temps.</li>
-          <li>Quand le mouvement sort sans réfléchir, <b>passe au suivant</b>, puis enchaîne les deux.</li>
-        </ol>
-      </section>
-
-      <section class="method" aria-label="Détails des mouvements 1 à 6">
-        <h2>Mouvements 1 à 6 : les détails à surveiller</h2>
-        <p class="src">Avec nos mots, d'après la vidéo « TAEGEUK 1JANG » du Kukkiwon (15 mars 2021). Le lien est dans Sources. Si ton professeur dit autre chose, c'est lui qui a raison.</p>
-        <ul>
-          <li><b>Position de départ (Joumbi).</b> Pars pieds joints et ouvre le pied gauche d'une longueur de pied. Les mains montent ouvertes jusqu'au plexus pendant que tu inspires, puis redescendent en poings devant le bas-ventre pendant que tu souffles. Garde un poing d'espace entre les deux, les coudes un peu pliés et les épaules basses.</li>
-          <li><b>Le pied du mouvement 1.</b> Mets ton poids sur l'avant du pied droit pour libérer le gauche. Il glisse au ras du sol et se pose par l'avant. Quand le talon descend, le blocage est terminé.</li>
-          <li><b>Le pas des mouvements 2 et 4.</b> Marche comme d'habitude, sans raideur dans les genoux, mais pose l'avant du pied avant le talon.</li>
-          <li><b>Le demi-tour du mouvement 3.</b> Ton pivot, c'est l'avant du pied gauche : tout ton poids est dessus pendant que tu tournes.</li>
-          <li><b>La position longue du mouvement 5.</b> Vérifie ton talon arrière : à la fin, il est posé au sol.</li>
-          <li><b>Blocage bas (Ale Maki).</b> À la fin, le bras est presque droit et le poing s'arrête deux poings au-dessus du genou. Pour y arriver, il balaie en courbe, en même temps que le buste tourne. L'autre poing rentre juste au-dessus de la ceinture, paume vers le haut, poignet droit.</li>
-          <li><b>Coup de poing (Montong Jileugui).</b> Vise la hauteur du plexus. Le poing part de la taille et file droit, coude près du corps, et ne se retourne qu'à la toute fin. L'autre bras rentre à la taille sans entraîner son épaule vers l'arrière.</li>
-          <li><b>Ap Seugui.</b> Un pas de marche, buste droit, poids réparti sur les deux pieds. L'intérieur du pied avant et celui du talon arrière suivent une même ligne. Le pied arrière s'ouvre d'environ 30°.</li>
-          <li><b>Ap Koubi Seugui.</b> Un pas et demi de long, une largeur d'épaule de côté. Le genou avant plie jusqu'à cacher les orteils, sans aller plus loin. La jambe arrière est tendue, son pied ouvert de 30°.</li>
-        </ul>
-      </section>
-
-      <div class="tips">
-        <div class="tip"><h3>La règle du timing</h3><p>Les bras se préparent pendant tout le trajet du pied. Le blocage ou le coup part à l'instant où le pied touche le sol. « Un » pendant le pas, « deux » à la pose : jamais le coup avant le pied.</p></div>
-        <div class="tip"><h3>Les deux bras bougent ensemble</h3><p>Quand un bras bloque ou frappe, l'autre revient à la hanche, poing paume vers le haut. Si un bras reste immobile, il manque la moitié du geste.</p></div>
-        <div class="tip"><h3>Ce qui reste un schéma</h3><p>L'ordre des mouvements, la place des poings et le bras qui vient devant avant un coup de poing sont relus image par image sur la vidéo du Kukkiwon, et recoupés avec la fiche de la FFTDA. Le bonhomme ne montre ni le poids du corps ni la rotation des hanches : ça, c'est le cours. Le personnage tourne sur la plante du pied, talon à peine levé : fais comme lui. Il finit environ un mètre derrière son point de départ. Dans la vidéo du Kukkiwon, c'est environ 1,20 m.</p></div>
-      </div>
+      <!-- Les quatre feuilles (ecrans/poomsae_volets.js). -->
+      <dialog class="feuille" id="vue-feuille" aria-labelledby="vue-titre">
+        <div class="feuille-tete">
+          <h3 id="vue-titre">Vue et voix</h3>
+          <button type="button" class="feuille-fermer">Fermer</button>
+        </div>
+        <div class="feuille-corps">
+          <div class="grille vues" role="group" aria-label="Point de vue">
+            <button type="button" class="tuile" data-cam="miroir" aria-pressed="true"><span class="photo" aria-hidden="true"></span>Miroir</button>
+            <button type="button" class="tuile" data-cam="tq" aria-pressed="false"><span class="photo" aria-hidden="true"></span>Trois-quarts</button>
+            <button type="button" class="tuile" data-cam="dos" aria-pressed="false"><span class="photo" aria-hidden="true"></span>De dos</button>
+            <button type="button" class="tuile" data-cam="cote" aria-pressed="false"><span class="photo" aria-hidden="true"></span>De côté</button>
+            <button type="button" class="tuile" data-cam="dessus" aria-pressed="false"><span class="photo" aria-hidden="true"></span>Dessus</button>
+          </div>
+          <label class="regle" id="voiceLab"><span>Compter « un, deux » à voix haute</span><input type="checkbox" role="switch" id="voice"></label>
+          <label class="regle"><span>La caméra tourne avec toi</span><input type="checkbox" role="switch" id="follow" checked></label>
+        </div>
+      </dialog>
+      <dialog class="feuille" id="liste-feuille" aria-labelledby="liste-titre">
+        <div class="feuille-tete">
+          <h3 id="liste-titre">Les mouvements</h3>
+          <button type="button" class="feuille-fermer">Fermer</button>
+        </div>
+        <div class="feuille-corps" id="liste-corps">
+        </div>
+      </dialog>
+      <dialog class="feuille" id="sol-feuille" aria-labelledby="sol-titre">
+        <div class="feuille-tete">
+          <h3 id="sol-titre">Le tracé au sol</h3>
+          <button type="button" class="feuille-fermer">Fermer</button>
+        </div>
+        <div class="feuille-corps">
+          <p>Vu du plafond. L'avant de la salle est en haut. Le tracé reprend le trigramme ☰.</p>
+          <svg id="map-feuille" viewBox="0 0 280 310" role="img" aria-label="Le tracé au sol, vu du plafond"></svg>
+        </div>
+      </dialog>
+      <dialog class="feuille" id="aide-feuille" aria-labelledby="aide-titre">
+        <div class="feuille-tete">
+          <h3 id="aide-titre">Comment m'entraîner</h3>
+          <button type="button" class="feuille-fermer">Fermer</button>
+        </div>
+        <div class="feuille-corps" id="aide-corps">
+        </div>
+      </dialog>
     </section>
     <section id="dictee" class="ecran" hidden>
       <div id="dic-pret" class="dic-page">

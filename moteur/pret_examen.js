@@ -4,31 +4,34 @@
 // Le jour et la date du passage viennent de l'appelant.
 //
 // Le tableau « prêt pour l'examen » : sur les 45 mots de la grille du club (motsDe('tout'),
-// la même source que l'examen blanc), dans quel état est chaque mot ? Quatre états, lus
+// la même source que l'examen blanc), dans quel état est chaque mot ? Cinq états, lus
 // UNIQUEMENT sur etat.elements[id] (jamais sur l'historique des examens blancs : un mot dit
 // juste à l'examen sans avoir été vu en leçon reste « pas encore vu »). Les mots hors grille
 // et les mouvements du poomsae ne comptent pas, même vus.
 //
+// Dans cet ordre, le premier qui convient :
 //   pas-vu     le mot n'est pas dans etat.elements
-//   sans-aide  o vaut 2 ET la boîte est au moins 2 (dernière restitution orale sans aide)
 //   hesite     o vaut 1
-//   reconnu    tout le reste : pas de o, o à 0, ou o à 2 mais retombé en boîte 1
+//   rate       la boîte est 1 : la dernière réponse était fausse (« Ratés, à revoir »)
+//   sans-aide  o vaut 2 (dernière restitution orale sans aide)
+//   reconnu    tout le reste : pas de o, ou o à 0, au-dessus de la boîte 1
 //
-// Pourquoi la garde b >= 2 : noter 2 fait toujours monter la boîte. La seule façon de revenir
-// en boîte 1 est un échec, et un échec en choix multiples garde o. Sans cette garde, un mot dit
-// juste à l'oral puis raté en choix multiples resterait « dit sans aide ».
+// Pourquoi la boîte 1 passe avant o 2 : noter 2 fait toujours monter la boîte. La seule façon de
+// revenir en boîte 1 est un échec, et un échec en choix multiples garde o. Sans cet ordre, un mot
+// dit juste à l'oral puis raté en choix multiples resterait « dit sans aide ».
 
 import { ecartJours } from "./dates.js";
 import { motsDe } from "./defi.js";
 
-/** Les quatre états, dans l'ordre où le tableau les range. */
-export const ETATS_DU_MOT = ["sans-aide", "hesite", "reconnu", "pas-vu"];
+/** Les cinq états, dans l'ordre où le tableau les range. */
+export const ETATS_DU_MOT = ["sans-aide", "hesite", "rate", "reconnu", "pas-vu"];
 
 /** L'état d'un mot d'après son entrée de etat.elements (undefined si jamais vu). */
 export function etatDuMot(entree) {
   if (!entree) return "pas-vu";
-  if (entree.o === 2 && entree.b >= 2) return "sans-aide";
   if (entree.o === 1) return "hesite";
+  if (entree.b === 1) return "rate";
+  if (entree.o === 2) return "sans-aide";
   return "reconnu";
 }
 
@@ -38,7 +41,7 @@ export function etatDuMot(entree) {
  */
 export function tableauPret(etat, vocabulaire) {
   const grille = motsDe("tout", vocabulaire);
-  const comptes = { "sans-aide": 0, hesite: 0, reconnu: 0, "pas-vu": 0 };
+  const comptes = Object.fromEntries(ETATS_DU_MOT.map((e) => [e, 0]));
   const mots = grille.map(({ id }) => {
     const entree = Object.hasOwn(etat.elements, id) ? etat.elements[id] : undefined;
     const e = etatDuMot(entree);

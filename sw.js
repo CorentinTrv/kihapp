@@ -38,7 +38,8 @@
 // 25/12/2026 : v22, trois techniques de plus au Lexique en images, l'élève en dobok dans les images fixes (cache à part, kihapp-images-1), Bandal, Nelyeu et Mireu en deux images.
 // 25/12/2026 : v23, l'élève bouge à la place des bâtons (leçons, Lexique en images, petites images de Poomsae et leurs flèches), gestes des 14, 16 et 18, Tchaliot et Montong Maki repris (images neuves : kihapp-images-2).
 // 25/12/2026 : images fixes kihapp-images-2 (mains des 14 et 16 et d'Ap Tchagui). Un numéro kihapp-images-N ne se réutilise jamais, même après un retour arrière.
-const CACHE_NAME = 'kihapp-v24';
+// 26/12/2026 : v25, Poomsae allégé et vu en entier téléphone couché, Réviser et Lexique en images en carrés (huit images neuves, même cache kihapp-images-3), « Ratés, à revoir » à part de « Reconnus », la fin de leçon dit ce qu'il reste à faire pour le passage.
+const CACHE_NAME = 'kihapp-v25';
 
 // ---- DEBUT bloc pur ----
 // Pas d'accès à self ici : sw_test.js extrait ce bloc du texte de ce fichier et
@@ -69,6 +70,7 @@ const FICHIERS_COQUILLE = [
   './contenu/elements.js',
   './contenu/erreurs.js',
   './contenu/guides.js',
+  './contenu/il_jang_courts.js',
   './contenu/images.js',
   './contenu/parcours.js',
   './contenu/sources.js',
@@ -93,8 +95,10 @@ const FICHIERS_COQUILLE = [
   './ecrans/lexique.js',
   './ecrans/moi.js',
   './ecrans/poomsae.js',
+  './ecrans/poomsae_volets.js',
   './ecrans/pret.js',
   './ecrans/reglages.js',
+  './ecrans/reviser.js',
   './ecrans/session.js',
   './ecrans/sources.js',
   './ecrans/ti.js',
@@ -155,12 +159,20 @@ function estUnFichierDuCorps(adresse, portee) {
 // (sw_test.js garde la table des empreintes publiées).
 const CACHE_SONS = 'kihapp-sons-1';
 
-// Les images fixes de l'élève (v22), dans leur cache : comme les sons, une version neuve ne les retélécharge pas, leur
+// Les images fixes de l'élève (v22), et les illustrations des carrés (V2), dans leur cache : comme les sons, une version neuve ne les retélécharge pas, leur
 // absence n'empêche rien (les bâtons les remplacent ; pour les coups de pied, la légende et la phrase restent), chacune est rangée seule, vérifiée à son empreinte, et une image
 // manquée se range à sa première demande. Une image qui change : nouveau numéro (kihapp-images-2) ET nouvelle empreinte
 // (sw_test.js les compare aux fichiers). Un numéro ne se réutilise jamais, même après un retour arrière.
 const CACHE_IMAGES = 'kihapp-images-3';
 const IMAGES = [
+  ['./images/carres/blocages-pancarte.webp', '2b4d8ac337cf8952f4bbefe7056b7276c222af7315e995ad736e86e555003bbd'],
+  ['./images/carres/coups-de-pied-pancarte.webp', '99bd3efe6d7a8310ec336b71d3b896851c6632a3ce5da00050a672bbb865037a'],
+  ['./images/carres/coups-de-poing-pancarte.webp', '30fb83af195228a76027a242539a4b27d5d7339a08368126216ea98a0d37e40f'],
+  ['./images/carres/examen.webp', '7e4c5ceeb1121fb5f2c6059e541a2f2237d3a909c165ce4289d4a8b69dac9e4d'],
+  ['./images/carres/images.webp', 'd8996136f0d930bb28759b94a8b3b3b2f1850048f4ca3d3e9a9d55a4e59657e2'],
+  ['./images/carres/lexique.webp', 'f1bde4d55b682af5a9314b0806eb09908b44d62fef259bd58c16266b89b728ef'],
+  ['./images/carres/passage.webp', '325cd55536a807afd46cd3519267c74df12bc7498eadb2be5807fde6810c5cc2'],
+  ['./images/carres/positions-pancarte.webp', '7340aa2117c11a8cabf0df2b7cb5153a16343c35387c52c052b6a6bb33ca1c47'],
   ['./images/coups/bandal-tchagui-1.webp', '624ae329d8b38daaf757132e9fc3ec92a94587d062a91bfb37c59b85a9bf6b0a'],
   ['./images/coups/bandal-tchagui-2.webp', '9ed86a1325e35675d95608a8632783985442bc01c07fdb2eb803ce2b0dbec6c5'],
   ['./images/coups/mireu-tchagui-1.webp', '3a3ed12f5a94c29532aa0595e5ec9bbf750559bd1d7aade097c78323ea830ef2'],

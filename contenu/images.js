@@ -163,13 +163,11 @@ const commeEnLecon = (id, technique) => ({ image: imageDeLecon(id), vue: vueDuGe
 // « Rejouer ».
 const ficheCoup = (mot, legendes, phrase) => ({ mot, images: legendes.map((legende, i) => ({ fichier: `images/coups/${mot}-${i + 1}.webp`, legende })), phrase });
 
-// Les quatre familles de la grille, dans l'ordre. `singulier` : le nom d'une fiche seule dans le résumé du menu (« 1 coup de poing »,
-// le pluriel est le titre en minuscules). `bientot` : les ids de vocabulaire des gestes de la grille pas encore animés.
+// Les quatre familles de la grille, dans l'ordre. `bientot` : les ids de vocabulaire des gestes de la grille pas encore animés.
 export const FAMILLES = [
   {
     id: 'positions',
     titre: 'Positions',
-    singulier: 'position',
     bientot: [],
     fiches: [
       fiche('tchaliot-seugui'),
@@ -183,7 +181,6 @@ export const FAMILLES = [
   {
     id: 'blocages',
     titre: 'Blocages',
-    singulier: 'blocage',
     bientot: [],
     fiches: [
       ficheGeste('ale-maki', 't1-01', commeEnLecon('t1-01', 'ale-maki')),
@@ -194,7 +191,6 @@ export const FAMILLES = [
   {
     id: 'coups-de-poing',
     titre: 'Coups de poing',
-    singulier: 'coup de poing',
     bientot: [],
     fiches: [
       ficheGeste('ale-jileugui', 'ale-jileugui'),
@@ -205,7 +201,6 @@ export const FAMILLES = [
   {
     id: 'coups-de-pied',
     titre: 'Coups de pied',
-    singulier: 'coup de pied',
     bientot: [],
     fiches: [
       // La boucle part 0,32 s plus tard à l'écran (0,16 s de chronologie) : le bras gauche de la fin du 13 n'est plus au-dessus
@@ -230,8 +225,21 @@ const motDeLId = (id) => {
 /** Le mot de vocabulaire d'une fiche : son nom est mot.fftda, sa définition mot.fr. */
 export const motDeLaFiche = (f) => motDeLId(f.mot);
 
-/** Le résumé du menu d'une famille : « 6 positions », « 3 blocages », « 1 coup de poing ». */
-export const nombreDeFiches = (f) => `${f.fiches.length} ${f.fiches.length > 1 ? f.titre.toLowerCase() : f.singulier}`;
+// ---- Les carrés et l'écran d'une famille (V2) --------------------------------------------------------------------------
+// « Lexique en images » montre un carré par famille, sous le nom de la ceinture ; chaque famille est son propre écran,
+// à l'adresse #images?f=<id>.
+export const TITRE_DES_IMAGES = 'Lexique en images';
+export const CEINTURE_DES_FAMILLES = 'Ceinture jaune';
+
+export const adresseDeFamille = (f) => `#images?f=${f.id}`;
+/** La famille d'une ancre, ou null (les carrés) si elle n'en nomme pas, ou en nomme une inconnue. */
+export function familleDeLAdresse(ancre) {
+  const id = new URLSearchParams(ancre.split('?')[1] ?? '').get('f');
+  return FAMILLES.find((f) => f.id === id) ?? null;
+}
+
+/** Le carré d'une famille : l'élève dans son geste, sous une banderole dont le nom est écrit par l'app. */
+export const imageDuCarre = (id) => `images/carres/${id}-pancarte.webp`;
 
 /**
  * La ligne « Bientôt : … » sous les fiches d'une famille incomplète, ou null si elle est complète. Les noms viennent du vocabulaire.

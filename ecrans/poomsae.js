@@ -12,9 +12,13 @@
 // FFTDA, et un mouvement a deux temps comptés, 1 (pendant le pas) et 2 (la
 // pose), puis « Tiens ».
 // Depuis K16, tout le poomsae : ses mouvements et le retour Baro (TAEGEUK_IL_JANG.arrivee, qui n'a
-// ni technique ni numéro) : le titre de la liste compte les mouvements du contenu, un
+// ni technique ni numéro) : l'entrée de la liste compte les mouvements du contenu, un
 // mouvement à coup de pied (14 et 16) porte deux techniques dans son nom et montre sa
 // frappe à l'image 2.
+// Depuis la V2-2, l'écran suit le mouvement en cours : la scène et ses commandes, une bande de mouvements à toucher,
+// puis la carte de ce mouvement (les trois temps en textes courts, contenu/il_jang_courts.js ; les textes entiers et les
+// détails sous « Tous les détails »). La bande, la grille, le tracé au sol et le mode d'emploi s'ouvrent en feuilles
+// (poomsae_volets.js).
 //
 // initialiserPoomsae(racine) : à appeler à chaque affichage de l'écran. Le
 // premier appel construit tout ; les suivants relancent seulement la boucle.
@@ -22,7 +26,7 @@
 // requestAnimationFrame, la lecture en cours et la voix).
 
 import { construireSegments, frameAt, Q_FRAPPE } from '../animation/chronologie.js';
-import { clamp, D } from '../animation/geometrie.js';
+import { D } from '../animation/geometrie.js';
 import { cameraDe, renderScene } from '../animation/rendu.js';
 import { cameraDuPersonnage, matriceCamera } from '../personnage/camera.js';
 import { flechesDuPersonnage } from '../personnage/fleches.js';
@@ -33,8 +37,10 @@ import { TAEGEUK_IL_JANG } from '../contenu/taegeuk_il_jang.js';
 import { VOCABULAIRE } from '../contenu/vocabulaire.js';
 import { choisirFigure, suitAuDepart } from '../moteur/figure.js';
 import { vueMontree } from '../moteur/vue.js';
-import { aWebgl2, chargerLaFigure, montreLEleve } from './gestes.js';
-import { choisirLaVitesse, figurePreferee, vitessePreferee } from './session.js';
+import { aLEcran, CONSEILS, COURTS, DEPART, DEPART_AIDE } from '../contenu/il_jang_courts.js';
+import { aWebgl2, chargerLaFigure, imageDuGeste, montreLEleve, poserLImage } from './gestes.js';
+import { htmlDeLaGrille, htmlDeLAide, installerLesFeuilles } from './poomsae_volets.js';
+import { choisirLaVitesse, creer, figurePreferee, vitessePreferee } from './session.js';
 
 let ecran = null; // l'écran construit (un seul dans l'app)
 
@@ -47,10 +53,13 @@ function voc(id) {
   return e;
 }
 
-// Un coup de poing (…jileugui) ou un blocage : le bandeau des temps ne les nomme pas pareil.
+// Un coup de poing (…jileugui) ou un blocage : le titre d'un temps ne les nomme pas pareil.
 // Le retour Baro (m.fin) n'a pas de technique : ni l'un ni l'autre.
 const estCoup = (m) => !m.fin && m.technique.endsWith('jileugui');
-const NUMERO_DU_TEMPS = { B: 1, C: 2 };
+// Les mots des trois temps.
+const MOTS = { B: 'Un', C: 'Deux', H: 'Tiens' };
+// Au début d'un temps, à l'arrêt : celui qui vient de finir dans ce mouvement (null : aucun).
+const FINI_A_LA_BORNE = { B: null, C: 'B', H: 'C' };
 // Une petite image avec l'élève : sa toile en pixels, et le cadre de ses flèches (fleches.js dessine dans 368). Si un
 // téléphone ralentit, 285 avant toute autre coupe.
 const COTE_VIGNETTE = 342, CADRE_FLECHES = 368;
@@ -64,7 +73,7 @@ const BOUTON = {
   revoir: { mot: 'Revoir', trace: '<path d="M4.2 6.2 A7.2 7.2 0 1 1 2.8 11.4 M3.6 1.8 V6.8 H8.6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' },
 };
 
-// Le libellé d'un temps (sans son numéro) : « Prépare, pendant le pas », « Frappe »...
+// Le libellé d'un temps (sans son mot) : « Prépare, pendant le pas », « Frappe »...
 function libelleDuTemps(m, ph) {
   if (m.fin) return ph === 'B' ? 'Demi-tour, le pied gauche fait le tour' : 'Le pied se pose, poings sous la ceinture';
   if (ph === 'B') {
@@ -88,10 +97,6 @@ function techniqueAffichee(m) {
   return { fftda: `${a.fftda}, puis ${t.fftda}`, hangeul: `${a.hangeul}, ${t.hangeul}` };
 }
 
-// Le sous-titre d'un mouvement : graphie FFTDA de la technique, puis de la position. Ni le côté ni la précision.
-// Dans la liste, la ligne 2 ne porte que la position et la précision a sa propre ligne, en petit.
-const nomDuMouvement = (m) => (m.fin ? `${voc('jounbi-seugui').fftda}, retour à la position de départ` : `${techniqueAffichee(m).fftda} · ${voc(m.position).fftda}`);
-
 export function initialiserPoomsae(racine) {
   if (!ecran || ecran.racine !== racine) ecran = creerEcran(racine);
   ecran.reprendre();
@@ -104,7 +109,7 @@ export function arreterPoomsae() {
 function creerEcran(racine) {
   const $ = (id) => racine.querySelector('#' + id);
   const chrono = construireSegments(TAEGEUK_IL_JANG.mouvements, TAEGEUK_IL_JANG.depart, TAEGEUK_IL_JANG.arrivee);
-  const { segs, total: TOTAL, bornes: BOUNDS, mouvements } = chrono;
+  const { total: TOTAL, bornes: BOUNDS, mouvements } = chrono;
 
   const cadre = $('scene');
   let vue = 'miroir', alaMain = false; // alaMain : un bouton de vue touché depuis l'ouverture de l'écran
@@ -139,27 +144,18 @@ function creerEcran(racine) {
   $('follow').checked = camera.follow;
   let repeat = false, voice = false;
   let t = 0, playing = false, speed = vitessePreferee(), stopAt = null, last = null, dirty = true;
-  let lastSeg = null, lastMv, stillsFor, boutonPeint = null;
+  let lastSeg = null, lastPh, lastMv, stillsFor, boutonPeint = null;
   let actif = false, rafId = null;
 
-  /* Bandeau des temps, images fixes, textes, voix */
-  function cellLabel(m, ph) {
-    if (!m) return 'Départ';
-    if (ph === 'H') return 'Tiens';
-    return `<b>${NUMERO_DU_TEMPS[ph]}</b>${libelleDuTemps(m, ph)}`;
-  }
-  function phName(s) {
-    if (!s.m) return 'Départ';
-    if (s.ph === 'H') return 'Tiens';
-    return `${NUMERO_DU_TEMPS[s.ph]} · ${libelleDuTemps(s.m, s.ph)}`;
-  }
+  /* Images fixes, carte du mouvement, bande, voix */
   const canSpeak = typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
   if (!canSpeak) $('voiceLab').hidden = true;
   function say(txt) {
     if (!voice || !canSpeak) return;
     try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'fr-FR'; u.rate = 1.05; speechSynthesis.speak(u); } catch (_e) { /* la voix est un confort, jamais bloquante */ }
   }
-  const strip = $('strip'), stillsEl = $('stills');
+  const bande = $('bande'), stillsEl = $('stills'), grille = $('liste-corps');
+  const courtDe = (m, ph) => COURTS[m.fin ? 'fin' : m.id]['BCH'.indexOf(ph)];
   // Les trois instants des images fixes : le début, la fin du pas (un cheveu avant la pose) et la fin du coup.
   // Pour un coup de pied, l'image 2 est l'instant de la frappe (Q_FRAPPE, en part de la phase B) : à la fin du pas le pied serait déjà redescendu.
   const stillTimes = (m) => [m.t0, m.kick ? m.tm0 + Q_FRAPPE * (m.tB - m.tm0) : m.tB - 0.02, m.tm1];
@@ -171,48 +167,60 @@ function creerEcran(racine) {
     stillsFor = m;
     if (!m) { stillsEl.hidden = true; return; }
     stillsEl.hidden = false;
-    const ts = stillTimes(m), modes = ['none', 'B', 'C'];
-    // Le libellé de l'image 2 dit ce que fait le bras (le pied, au coup de pied ; le demi-tour, au retour Baro).
-    const bras = m.fin ? 'Le demi-tour' : m.kick ? 'Le coup de pied' : !estCoup(m) ? 'Bras préparés' : m.foot ? 'Le bras se relâche devant' : 'Le bras monte au centre';
-    const coup = m.fin ? 'Baro' : 'le coup';
-    const caps = ['<b>1 · Avant</b>', `<b>2 · ${bras}</b>`, m.foot ? `<b>3 · Pied posé</b>, ${coup}` : '<b>3 · Le coup</b>'];
-    for (let i = 0; i < 3; i++) {
-      const f = frameAt(chrono, ts[i]);
-      $('still' + i).querySelector('svg').innerHTML = renderScene(f, camera, { trails: modes[i], ghost: false, labels: false, chrono });
-      $('stillc' + i).innerHTML = caps[i];
-    }
+    for (let i = 0; i < 3; i++) $('still' + i).querySelector('svg').innerHTML = batonsDeLImage(m, i);
+  }
+  // L'image i (Avant, Un, Deux) du mouvement m en bâtons, avec la vue choisie.
+  const batonsDeLImage = (m, i) => renderScene(frameAt(chrono, stillTimes(m)[i]), camera, { trails: ['none', 'B', 'C'][i], ghost: false, labels: false, chrono });
+
+  // La carte du mouvement (m null : le départ). Écrite au changement de mouvement seulement.
+  function rendreCarte(m) {
+    // Le retour Baro n'a ni technique ni numéro : son nom est celui du commandement « Baro ».
+    const technique = m && (m.fin ? voc('baro') : techniqueAffichee(m));
+    const numero = m && !m.fin ? `<span class="n">${m.numeroKukkiwon}</span>` : '';
+    $('mvTitle').innerHTML = m ? `${numero}${technique.fftda} <span class="ko" lang="ko">${technique.hangeul}</span>` : 'Départ';
+    $('mvSub').textContent = !m ? `${voc('tchoumbi').fftda}, position prête`
+      : m.fin ? `${voc('jounbi-seugui').fftda}, retour à la position de départ`
+        : `${voc(m.position).fftda}\n${m.precision[0].toUpperCase()}${m.precision.slice(1)}`;
+    $('depart').hidden = !!m;
+    $('temps').innerHTML = !m ? '' : ['B', 'C', 'H'].map((ph) => `<li data-ph="${ph}"><span class="mot${ph === 'H' ? ' creux' : ''}">${MOTS[ph]}</span>${ph === 'H' ? '' : `<p class="quoi">${libelleDuTemps(m, ph)}</p>`}<p>${aLEcran(courtDe(m, ph))}</p></li>`).join('');
+    const longs = m ? ['B', 'C', 'H'].map((ph) => m.txt[ph]) : [TAEGEUK_IL_JANG.departTexte];
+    const conseils = CONSEILS.filter((c) => c.ou.includes(m ? m.id : 'depart')).map((c) => c.texte);
+    $('details').innerHTML = [...longs, ...conseils].map((x) => `<p>${aLEcran(x)}</p>`).join('');
+    $('plus').open = false;
   }
 
   function renderUI(f) {
     const s = f.s, m = f.m;
     if (m !== lastMv) {
       lastMv = m;
-      // Le retour Baro n'a ni technique ni numéro : son nom est celui du commandement « Baro », numéro 0 comme le départ.
-      const technique = m && (m.fin ? voc('baro') : techniqueAffichee(m));
-      $('mvTitle').innerHTML = m ? `<span class="n">${m.fin ? 0 : m.numeroKukkiwon}</span>${technique.fftda} <span style="font-weight:500;color:var(--k-texte2)">${technique.hangeul}</span>` : '<span class="n">0</span>Départ';
-      $('mvSub').textContent = m ? nomDuMouvement(m) : `${voc('tchoumbi').fftda}, position prête`;
-      const cells = segs.filter((x) => x.m === m);
-      strip.innerHTML = cells.map((c) => `<div class="cell ${c.ph}" data-i="${segs.indexOf(c)}" style="flex-grow:${(c.t1 - c.t0).toFixed(2)}">${cellLabel(m, c.ph)}</div>`).join('') + '<div class="head" id="head"></div>';
-      // « false » au départ (la page écrivait « null », que les lecteurs d'écran prennent pour « vrai »)
-      racine.querySelectorAll('.mvbtn').forEach((b) => b.setAttribute('aria-current', String(!!m && +b.dataset.i === mouvements.indexOf(m))));
+      rendreCarte(m);
+      // « false » ou « true » partout : les lecteurs d'écran prennent « null » pour « vrai »
+      aCentrer = marquerLeCourant(bande, m);
       renderStills(m);
     }
-    if (s !== lastSeg) {
-      const wasPlaying = playing && lastSeg !== null;
+    // Le temps à allumer. À l'arrêt sur une borne, frameAt rend déjà le temps suivant alors que l'image encadrée est celle
+    // du temps qui vient de finir : c'est lui qu'on allume (au début d'un mouvement, image « Avant », aucun).
+    const ph = m && !playing && t - s.t0 < 1e-6 ? FINI_A_LA_BORNE[s.ph] : s.ph;
+    if (s !== lastSeg || ph !== lastPh) {
+      const aCompter = playing && lastSeg !== null && s !== lastSeg;
       lastSeg = s;
-      const chip = $('chip');
-      chip.textContent = phName(s);
-      chip.className = 'chip ' + s.ph;
-      $('caption').innerHTML = m ? m.txt[s.ph] : TAEGEUK_IL_JANG.departTexte;
-      strip.querySelectorAll('.cell').forEach((c) => c.classList.toggle('on', +c.dataset.i === segs.indexOf(s)));
-      if (wasPlaying && m) { if (s.ph === 'B') say('un'); else if (s.ph === 'C') say('deux'); }
+      lastPh = ph;
+      $('temps').querySelectorAll('li').forEach((li) => li.classList.toggle('on', li.dataset.ph === ph));
+      // Hors de l'écran, lu par le lecteur d'écran au même moment que le temps affiché.
+      $('caption').innerHTML = !m ? `Départ. ${aLEcran(DEPART)}` : ph ? `${MOTS[ph]}. ${aLEcran(courtDe(m, ph))}` : 'Avant.';
+      if (aCompter && m) { if (s.ph === 'B') say('un'); else if (s.ph === 'C') say('deux'); }
     }
     if (m) { const ts = stillTimes(m); for (let i = 0; i < 3; i++) $('still' + i).setAttribute('aria-current', String(Math.abs(t - ts[i]) < 0.03)); }
-    const cells = segs.filter((x) => x.m === m), a = cells[0].t0, b = cells[cells.length - 1].t1;
-    const head = $('head');
-    if (head) { const w = strip.clientWidth - 32; head.style.left = (16 + clamp((t - a) / (b - a), 0, 1) * w - 1) + 'px'; }
     $('scrub').value = Math.round(t / TOTAL * 1000);
     peindreBouton(playing ? 'pause' : (t >= TOTAL - 1e-6 ? 'revoir' : 'regarder'));
+  }
+
+  // Dans la bande ou la grille : la touche du mouvement m (null : le départ, que la grille n'a pas) est la seule marquée.
+  // « false » ou « true » partout : les lecteurs d'écran prennent « null » pour « vrai ».
+  function marquerLeCourant(liste, m) {
+    const courant = liste.querySelector(!m ? '[data-bout="depart"]' : m.fin ? '[data-bout="fin"]' : `[data-i="${mouvements.indexOf(m)}"]`);
+    liste.querySelectorAll('.pas, .tuile').forEach((b) => b.setAttribute('aria-current', String(b === courant)));
+    return courant;
   }
 
   // Écrit seulement quand l'état change : renderUI passe à chaque image, et une icône refaite sous le doigt perd l'appui.
@@ -238,31 +246,42 @@ function creerEcran(racine) {
     if (!personnage) $('stage').innerHTML = renderScene(f, cameraDe(montree, camera.follow), { trails: 'auto', ghost: true, labels: true, chrono });
   }
 
-  // Les trois petites images avec l'élève : dans chaque bouton, une toile 2D et ses flèches, à la place des bâtons. La
-  // vue est celle de la leçon (personnage/regle.js) sur la direction finale du mouvement, la même pour les trois : les
-  // boutons de vue et la case n'y changent rien.
-  const vignettes = [0, 1, 2].map((i) => {
+  // Une petite image avec l'élève : une toile 2D et ses flèches, posées sur les bâtons (un svg). Une seule des deux paires
+  // se voit. La même pour les trois de la carte, les cinq vues et les trois du mode d'emploi.
+  function petiteImage(boite, batons) {
     const toile = document.createElement('canvas'), fleches = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     toile.width = toile.height = COTE_VIGNETTE;
     fleches.setAttribute('viewBox', `0 0 ${CADRE_FLECHES} ${CADRE_FLECHES}`);
     fleches.setAttribute('aria-hidden', 'true');
     fleches.setAttribute('class', 'fleches');
-    const bouton = $('still' + i), batons = bouton.querySelector('svg');
-    bouton.append(toile, fleches);
-    return { toile, fleches, batons };
-  });
-  function montrerVignette(i, oui) {
-    const { toile, fleches, batons } = vignettes[i];
-    toile.style.display = fleches.style.display = oui ? '' : 'none';
-    batons.style.display = oui ? 'none' : '';
+    boite.append(toile, fleches);
+    const montrer = (oui) => {
+      toile.style.display = fleches.style.display = oui ? '' : 'none';
+      batons.style.display = oui ? 'none' : '';
+    };
+    montrer(false);
+    return { toile, fleches, batons, montrer };
   }
+  const vignettes = [0, 1, 2].map((i) => petiteImage($('still' + i), $('still' + i).querySelector('svg')));
+  // Celles des feuilles, avec leurs bâtons au cadrage de la carte.
+  const imagesDeFeuille = (selecteur) => [...racine.querySelectorAll(selecteur)].map((boite) => {
+    const batons = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    batons.setAttribute('viewBox', $('still0').querySelector('svg').getAttribute('viewBox'));
+    batons.setAttribute('aria-hidden', 'true');
+    boite.append(batons);
+    return petiteImage(boite, batons);
+  });
+  // Leurs toiles naissent à la première ouverture : tant qu'aucune feuille n'est ouverte, l'écran n'en a pas plus qu'avant.
+  let imagesDesVues = null, imagesDeLAide = null;
+  $('aide-corps').innerHTML = htmlDeLAide();
   // Le mouvement et le thème dessinés, et combien d'images sont faites : une seule par image à l'écran.
   let faites = { m: null, nuit: null, n: 0 };
+  // Les images de la feuille ouverte encore à faire, chacune un dessin qui rend vrai quand l'élève y est.
+  let aFaire = [];
   function oublierVignettes() {
     faites = { m: null, nuit: null, n: 0 };
-    vignettes.forEach((_, i) => montrerVignette(i, false));
+    vignettes.forEach((image) => image.montrer(false));
   }
-  oublierVignettes();
   // Un point du monde vers le cadre des flèches, avec la caméra de la petite image : [x, y, profondeur].
   function projection(camera) {
     const { vp } = matriceCamera(camera, 1), demi = CADRE_FLECHES / 2;
@@ -271,46 +290,117 @@ function creerEcran(racine) {
       return [demi + demi * r(0) / r(3), demi - demi * r(1) / r(3), r(3)];
     };
   }
+  // L'image i (Avant, Un, Deux) du mouvement m, vue comme en leçon (personnage/regle.js) sur la direction finale du
+  // mouvement, la même pour les trois : les boutons de vue et la case n'y changent rien. Faux : les bâtons restent.
+  function dessinerLecon(image, m, i) {
+    const ti = stillTimes(m)[i], v = vueDuMouvement(m), cap = frameAt(chrono, m.tm1).th;
+    const camera = figure.vignette(image.toile, chrono, ti, {
+      paumes, camera: (x) => ({ ...cameraDuPersonnage('miroir', true, x), yaw: (cap + v.off) * D, haut: v.el * D, miroir: v.flip }),
+    });
+    if (!camera) { image.montrer(false); return false; } // jamais l'image du mouvement d'avant
+    image.fleches.innerHTML = flechesDuPersonnage(chrono, m, i, projection(camera), ti);
+    image.montrer(true);
+    return true;
+  }
+  // Un point de vue, à l'instant montré : le cadre serré de la caméra qui suit, la direction de la caméra immobile.
+  function dessinerVue(image, k, ti) {
+    const camera = (x) => ({ ...cameraDuPersonnage(k, true, x), yaw: cameraDuPersonnage(k, false, x).yaw });
+    const oui = !!figure.vignette(image.toile, chrono, ti, { paumes, camera });
+    image.montrer(oui);
+    return oui;
+  }
   function dessinerVignettes() {
     const m = stillsFor;
-    if (!m) return;
     // Une image fixe, comme en leçon : « Réduire les animations » et un téléphone lent ne l'enlèvent pas. Une panne, si.
     const panne = figure?.enPanne() ?? null;
     if (!figure || !eleve || (panne && panne !== 'lent')) {
       if (faites.n) oublierVignettes();
       return;
     }
-    if (faites.m !== m || faites.nuit !== figure.nuit()) faites = { m, nuit: figure.nuit(), n: 0 };
-    const i = faites.n;
-    if (i === 3) return;
-    const ti = stillTimes(m)[i], v = vueDuMouvement(m), cap = frameAt(chrono, m.tm1).th;
-    const camera = figure.vignette(vignettes[i].toile, chrono, ti, {
-      paumes, camera: (x) => ({ ...cameraDuPersonnage('miroir', true, x), yaw: (cap + v.off) * D, haut: v.el * D, miroir: v.flip }),
-    });
-    if (!camera) { montrerVignette(i, false); return; } // les bâtons, jamais l'image du mouvement d'avant
-    vignettes[i].fleches.innerHTML = flechesDuPersonnage(chrono, m, i, projection(camera), ti);
-    montrerVignette(i, true);
-    faites.n += 1;
-    stillsEl.dataset.vignettes = `${m.id} ${faites.n}`; // pour le photographe et les bancs
-    if (faites.n < 3) dirty = true;
+    // La carte d'abord, puis la feuille ouverte : une seule image par image d'écran.
+    if (m && (faites.m !== m || faites.nuit !== figure.nuit())) faites = { m, nuit: figure.nuit(), n: 0 };
+    if (m && faites.n < 3) {
+      if (!dessinerLecon(vignettes[faites.n], m, faites.n)) return;
+      faites.n += 1;
+      stillsEl.dataset.vignettes = `${m.id} ${faites.n}`; // pour le photographe et les bancs
+    } else if (aFaire.length) {
+      if (!aFaire[0]()) return;
+      aFaire.shift();
+    } else return;
+    if ((m && faites.n < 3) || aFaire.length) dirty = true;
   }
 
   function render() {
     const f = frameAt(chrono, t);
     dessinerVignettes(); // avant la grande scène, qui repeint la même toile 3D
     renderGrandeScene(f);
-    $('map').innerHTML = renderMap(f, chrono);
+    const sol = renderMap(f, chrono);
+    $('map').innerHTML = sol;
+    if ($('sol-feuille').open) $('map-feuille').innerHTML = sol; // deux cartes vivantes, jamais une carte déplacée
     renderUI(f);
   }
   const refreshStills = () => { if (stillsFor) renderStills(stillsFor); };
 
-  $('mvCount').textContent = `Les ${mouvements.length} mouvements`; // le nombre vient du contenu, jamais écrit en dur
-  $('mvList').innerHTML = mouvements.map((m, i) => {
-    const technique = techniqueAffichee(m);
-    return `<li><button class="mvbtn" data-i="${i}" aria-current="false"><span class="n">${m.numeroKukkiwon}</span><span class="t"><b>${technique.fftda}</b><span class="ko">${technique.hangeul}</span><br><span class="fr">${voc(m.position).fftda}</span><br><small class="fr">${m.precision}</small></span></button></li>`;
-  }).join('');
+  // Le nombre vient du contenu, jamais écrit en dur.
+  $('mvCount').textContent = $('liste-titre').textContent = `Les ${mouvements.length} mouvements`;
+  grille.innerHTML = htmlDeLaGrille(mouvements, (m) => techniqueAffichee(m).fftda);
+  $('depart').innerHTML = [DEPART, DEPART_AIDE].map((x) => `<p>${aLEcran(x)}</p>`).join('');
+
+  /* La bande : le départ (0), chaque mouvement, le retour (Fin). Le numéro est au-dessus de l'image, jamais dessus. */
+  const pas = (nom, num, donnee, classe = 'pas') => `<button type="button" class="${classe}" ${donnee} aria-current="false" aria-label="${nom}"><span class="num">${num}</span></button>`;
+  bande.innerHTML = [
+    pas('0, Départ', 0, 'data-bout="depart"'),
+    ...mouvements.map((m, i) => pas(`${m.numeroKukkiwon}, ${techniqueAffichee(m).fftda}`, m.numeroKukkiwon, `data-i="${i}"`, 'pas mvbtn')),
+    pas('Fin, Baro', 'Fin', 'data-bout="fin"'),
+  ].join('');
+
+  // La position de départ (et de retour), dessinée en bâtons avec le cadrage d'une petite image de leçon.
+  function imageDeDepart() {
+    const cadreImage = creer('span', 'geste-image');
+    poserLImage(cadreImage, 'images/positions/jounbi-seugui.webp', () => `<svg viewBox="${$('still0').querySelector('svg').getAttribute('viewBox')}" aria-hidden="true">${renderScene(frameAt(chrono, 0), cameraDe('miroir', true), { trails: 'none', ghost: false, labels: false, chrono })}</svg>`);
+    return cadreImage;
+  }
+  // Les images de la bande, de la grille et des entrées : l'élève, ou les bâtons avec le réglage « Bâtons ». Refaites
+  // seulement quand ce réglage change.
+  let imagesPosees = null;
+  function poserLesImages() {
+    if (imagesPosees === eleve) return;
+    imagesPosees = eleve;
+    for (const b of [...bande.querySelectorAll('.pas'), ...grille.querySelectorAll('.tuile')]) {
+      const boite = b.querySelector('.photo') ?? b;
+      boite.querySelector('.geste-image')?.remove();
+      boite.prepend(b.dataset.bout ? imageDeDepart() : imageDuGeste(mouvements[+b.dataset.i].id));
+    }
+    $('ouvrirListe').querySelector('.dessin').replaceChildren(imageDuGeste('t1-13'), imageDuGeste('t1-05'));
+    $('ouvrirAide').querySelector('.dessin').replaceChildren(imageDeDepart(), imageDuGeste('t1-01'));
+  }
+
+  // La bande glisse pour garder le mouvement en cours au centre : jamais sous un doigt, ni dans les 2 s après son départ.
+  // Elle ne fait jamais défiler la page (scrollTo sur la bande, pas scrollIntoView). Doux, sauf « Réduire les animations ».
+  let doigt = false, leveA = -Infinity, aCentrer = null;
+  const poser = () => { doigt = true; };
+  const lever = () => { if (doigt) { doigt = false; leveA = performance.now(); } };
+  bande.addEventListener('touchstart', poser, { passive: true });
+  bande.addEventListener('mousedown', poser);
+  bande.addEventListener('touchend', lever);
+  bande.addEventListener('touchcancel', lever);
+  addEventListener('mouseup', lever);
+  function centrer() {
+    if (!aCentrer || doigt || performance.now() - leveA < 2000) return;
+    bande.scrollTo({ left: aCentrer.offsetLeft - (bande.clientWidth - aCentrer.offsetWidth) / 2, behavior: reduit ? 'auto' : 'smooth' });
+    aCentrer = null;
+  }
+
+  // La part de la scène qu'on voit entre le haut de l'écran et la barre d'onglets (1 : entière).
+  function partEnVue() {
+    const s = cadre.getBoundingClientRect(), bas = document.querySelector('.onglets').getBoundingClientRect().top;
+    return (Math.min(s.bottom, bas) - Math.max(s.top, 0)) / s.height;
+  }
+  // La largeur du dernier « resize », et si la scène était en vue (au moins à moitié) avant lui.
+  let largeur = innerWidth, sceneEnVue = false;
 
   function tick(ts) {
+    if (innerWidth === largeur) sceneEnVue = partEnVue() >= 0.5;
     if (last === null) last = ts;
     const dt = Math.min(0.05, (ts - last) / 1000);
     last = ts;
@@ -331,11 +421,14 @@ function creerEcran(racine) {
       dirty = true;
     }
     if (dirty || figure?.aRedessiner()) { dirty = false; render(); }
+    centrer();
     rafId = requestAnimationFrame(tick);
   }
 
   function play() { if (t >= TOTAL - 1e-6) t = 0; playing = !playing; stopAt = null; dirty = true; }
-  // La marge passe AVANT_T1 : arrêté par la liste un centième avant la fin, « Temps → » doit jouer le temps suivant.
+  // Toucher un mouvement le joue une fois, par cette seule fonction. Le retour Baro va jusqu'au bout.
+  function jouer(m) { t = m.t0; stopAt = repeat ? null : m.fin ? TOTAL : m.t1 - AVANT_T1; playing = true; dirty = true; }
+  // La marge passe AVANT_T1 : arrêté par la bande un centième avant la fin, « Temps → » doit jouer le temps suivant.
   function next() { const nb = BOUNDS.find((b) => b > t + AVANT_T1 + 1e-4); if (nb !== undefined) { stopAt = nb; playing = true; dirty = true; } }
   function prevT() { const pb = [...BOUNDS].reverse().find((b) => b < t - 0.05); t = pb === undefined ? 0 : pb; playing = false; stopAt = null; dirty = true; }
   function goTo(tt) { t = tt; playing = false; stopAt = null; dirty = true; }
@@ -354,6 +447,7 @@ function creerEcran(racine) {
     choisirLaVitesse(speed);
     allumerLaVitesse();
   }));
+  const VUES = [...racine.querySelectorAll('[data-cam]')].map((b) => b.dataset.cam);
   racine.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click', () => {
     vue = b.dataset.cam;
     alaMain = true;
@@ -362,26 +456,67 @@ function creerEcran(racine) {
     dirty = true; refreshStills();
   }));
   $('follow').addEventListener('change', (e) => { camera = { ...camera, follow: e.target.checked }; dirty = true; refreshStills(); });
-  $('repeat').addEventListener('change', (e) => { repeat = e.target.checked; });
+  $('repeat').addEventListener('click', () => { repeat = !repeat; $('repeat').setAttribute('aria-pressed', String(repeat)); });
   $('voice').addEventListener('change', (e) => { voice = e.target.checked; if (voice) say('un, deux'); });
   $('scrub').addEventListener('input', (e) => { goTo(e.target.value / 1000 * TOTAL); });
-  $('mvList').addEventListener('click', (e) => {
-    const b = e.target.closest('.mvbtn');
+  // Une touche de la bande ou une tuile de la grille.
+  function choisir(b) {
+    if (b.dataset.bout === 'depart') goTo(0);
+    else jouer(b.dataset.bout ? chrono.arrivee : mouvements[+b.dataset.i]);
+    // La page ne remonte que si plus de 80 px du haut de la scène sont sortis de l'écran.
+    if (cadre.getBoundingClientRect().top < -80) cadre.closest('.panel').scrollIntoView({ block: 'start' });
+  }
+  bande.addEventListener('click', (e) => { const b = e.target.closest('.pas'); if (b) choisir(b); });
+  grille.addEventListener('click', (e) => {
+    const b = e.target.closest('.tuile');
     if (!b) return;
-    const m = mouvements[+b.dataset.i];
-    t = m.t0; stopAt = repeat ? null : m.t1 - AVANT_T1; playing = true; dirty = true;
-    cadre.closest('.panel').scrollIntoView({ block: 'start' }); // la carte entière en haut : les vues, la scène, le bouton
+    $('liste-feuille').close();
+    choisir(b);
+  });
+
+  const feuilles = installerLesFeuilles(racine, { scene: cadre, redessiner });
+  const ouvre = (bouton, id, preparer) => $(bouton).addEventListener('click', () => {
+    preparer?.();
+    feuilles.ouvrir($(id), $(bouton));
+  });
+  ouvre('ouvrirVue', 'vue-feuille', () => {
+    const ti = t, f = frameAt(chrono, ti);
+    imagesDesVues ??= imagesDeFeuille('[data-cam] .photo');
+    imagesDesVues.forEach((image, i) => {
+      image.montrer(false);
+      image.batons.innerHTML = renderScene(f, cameraDe(VUES[i], false), { trails: 'none', ghost: false, labels: false, chrono });
+    });
+    aFaire = imagesDesVues.map((image, i) => () => dessinerVue(image, VUES[i], ti));
+  });
+  ouvre('ouvrirListe', 'liste-feuille', () => marquerLeCourant(grille, lastMv ?? null));
+  ouvre('ouvrirSol', 'sol-feuille');
+  ouvre('ouvrirAide', 'aide-feuille', () => {
+    const m = mouvements[0];
+    imagesDeLAide ??= imagesDeFeuille('[data-aide]');
+    imagesDeLAide.forEach((image, i) => {
+      image.montrer(false);
+      image.batons.innerHTML = batonsDeLImage(m, i);
+    });
+    aFaire = imagesDeLAide.map((image, i) => () => dessinerLecon(image, m, i));
   });
   for (let i = 0; i < 3; i++) $('still' + i).addEventListener('click', () => { if (stillsFor) goTo(stillTimes(stillsFor)[i]); });
   document.addEventListener('keydown', (e) => {
-    if (!actif) return; // les flèches et l'espace ne servent qu'à cet écran
+    if (!actif || racine.querySelector('dialog[open]')) return; // les flèches et l'espace : sur cet écran, aucune feuille ouverte
     const tag = (e.target.tagName || '').toLowerCase();
     if (tag === 'input') return;
-    if (e.key === ' ' && tag !== 'button') { e.preventDefault(); play(); }
+    if (e.key === ' ' && tag !== 'button' && tag !== 'summary') { e.preventDefault(); play(); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); prevT(); }
   });
-  addEventListener('resize', () => { dirty = true; });
+  // À la rotation, le navigateur peut faire glisser la page sous la scène (il garde à l'écran ce qu'il voyait au
+  // milieu) : si elle était en vue, elle y revient entière. Seule la rotation change la largeur : la barre de Safari qui
+  // se replie ne change que la hauteur, et la page ne bouge pas.
+  addEventListener('resize', () => {
+    dirty = true;
+    if (innerWidth === largeur) return;
+    largeur = innerWidth;
+    if (actif && sceneEnVue && partEnVue() < 0.99) cadre.scrollIntoView({ block: 'start', behavior: 'instant' });
+  });
 
   return {
     racine,
@@ -390,6 +525,8 @@ function creerEcran(racine) {
       if (actif) return;
       actif = true; last = null; dirty = true; alaMain = false;
       lireLeChoix();
+      poserLesImages();
+      aCentrer = bande.querySelector('[aria-current="true"]'); // un écran caché perd le défilement de sa bande
       rafId = requestAnimationFrame(tick);
     },
     // Coupe la boucle, la lecture en cours et la voix (écran quitté).

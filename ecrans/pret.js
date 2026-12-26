@@ -1,5 +1,6 @@
 // Kihapp, ecrans/pret.js (lot P2, v14) : l'écran #pret, « Prêt pour l'examen ».
-// Les 45 mots de la grille du club rangés par état (dits sans aide, dits avec hésitation, reconnus, pas encore vus),
+// Les 45 mots de la grille du club rangés par état (dits sans aide, dits avec hésitation, ratés à revoir, reconnus,
+// pas encore vus),
 // puis les dernières notes d'examen blanc. On y arrive depuis le résumé de l'accueil (#acc-pret) et on y revient.
 // Lecture seule : cet écran n'écrit rien dans l'état. Les états viennent de moteur/pret_examen.js (lot P1),
 // qui ne lit que etat.elements ; les notes d'examen blanc ne servent qu'à la section du bas, jamais à ranger un mot.
@@ -19,6 +20,7 @@ import { creer, creerMenu, etatCourant } from './session.js';
 export const LIBELLES_DES_ETATS = {
   'sans-aide': 'Dits sans aide',
   hesite: 'Dits avec hésitation',
+  rate: 'Ratés, à revoir',
   reconnu: 'Reconnus',
   'pas-vu': 'Pas encore vus',
 };

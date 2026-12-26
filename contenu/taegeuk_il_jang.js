@@ -73,8 +73,8 @@ export const TAEGEUK_IL_JANG = {
       to: { L: { x: -0.223, z: -0.027, a: -90 }, R: { x: 0.277, z: 0.073, a: -60 }, shift: 0, h: 0.878, th: -90, gaze: -90, buste: 25, LH: LOW_L, RH: HIP_R },
       txt: {
         B: "<b>Tu charges ton poids sur la plante du pied droit ; la tête et les bras partent ensemble vers la gauche.</b> Le pied gauche gagne sa place en rasant le sol. Pendant ce temps, le poing gauche va s'armer à l'épaule droite, près du cou, et le bras droit s'allonge vers le bas, en travers devant toi.",
-        C: "<b>Le pied gauche se pose, plante puis talon : le bras gauche descend en arc</b> et s'arrête à deux poings au-dessus du genou gauche, coude presque tendu. Le buste tourne dans le même temps. Le poing droit rentre à la hanche, dos de la main vers le bas.",
-        H: "Tu finis en <b>Ap Seugui</b>, la longueur d'un pas de marche, pied gauche devant. Le talon qui se pose et la fin du blocage vont ensemble.",
+        C: "<b>Le pied gauche se pose, plante puis talon : le bras gauche descend en arc</b> et s'arrête à deux poings de distance de la cuisse gauche, poing aligné avec le genou, coude presque tendu. Le buste tourne dans le même temps. Le poing droit rentre à la hanche, dos de la main vers le bas.",
+        H: "Tu finis en <b>Ap Seugui</b>, la longueur d'un pas de marche, pied gauche devant. Quand le blocage finit, le talon est posé.",
       },
       verifie: verifie('1:29.9', '1:30.8'),
     },
@@ -102,8 +102,8 @@ export const TAEGEUK_IL_JANG = {
       prep: { LH: mir(REACH_R_FOR_L), RH: mir(PREP_LOW_L), buste: -45, coudeBas: 2.6 }, arc: { LH: mir(ARC_SOUTIEN_BAS_R), RH: ARC_R },
       to: { L: { x: -0.498, z: -0.1, a: 60 }, R: { x: 0.002, z: -0.2, a: 90 }, shift: 0, h: 0.878, th: 90, gaze: 90, buste: -25, LH: HIP_L, RH: mir(LOW_L) },
       txt: {
-        B: "<b>Le poids passe sur la plante du pied gauche, la tête et les bras partent ensemble derrière toi.</b> Le pied droit repart vers l'arrière et passe de l'autre côté : tu fais demi-tour. Pendant le pivot, le poing droit monte à l'épaule gauche, le bras gauche se tend vers le bas.",
-        C: "<b>Le pied droit se pose : le bras droit balaie vers le bas en arc</b> au-dessus du genou droit. Le poing gauche revient à la hanche.",
+        B: "<b>Le poids passe sur la plante du pied gauche, la tête et les bras partent ensemble derrière toi.</b> Le pied droit repart vers l'arrière et passe de l'autre côté : tu fais demi-tour vers la droite. Pendant le pivot, le poing droit monte à l'épaule gauche, le bras gauche se tend vers le bas.",
+        C: "<b>Le pied droit se pose : le bras droit balaie vers le bas en arc</b>, jusqu'à deux poings de distance de la cuisse droite, coude presque tendu. Le poing gauche revient à la hanche.",
         H: "Le mouvement 1 en miroir, tourné vers l'autre bout de la ligne.",
       },
       verifie: verifie('1:33.0', '1:34.0'),
@@ -132,7 +132,7 @@ export const TAEGEUK_IL_JANG = {
       prep: { LH: PREP_LOW_L, RH: REACH_R_FOR_L, buste: 45, coudeBas: 2.6 }, arc: { LH: ARC_L, RH: ARC_SOUTIEN_BAS_R },
       to: { L: KUBI_FEET.L, R: KUBI_FEET.R, shift: 0.1, h: 0.70, th: 0, gaze: 0, buste: 25, LH: LOW_L_KUBI, RH: HIP_R },
       txt: {
-        B: "<b>La tête et les bras partent ensemble vers l'avant de la salle.</b> Le pied gauche part loin devant, un peu vers le centre : c'est une position longue. Pendant le trajet, le poing gauche monte à l'épaule droite, le bras droit se tend vers le bas.",
+        B: "<b>La tête et les bras partent ensemble vers l'avant de la salle.</b> Le pied gauche part loin devant, vers le centre : c'est une position longue. Pendant le trajet, le poing gauche monte à l'épaule droite, le bras droit se tend vers le bas.",
         C: "<b>Le pied gauche se pose, genou plié : le bras gauche balaie vers le bas en arc</b>, le poing droit revient à la hanche. À la fin, le talon du pied droit, derrière, est bien posé.",
         H: "<b>Ap Koubi Seugui</b> : un pas et demi de long, une largeur d'épaule de côté, le genou avant cache les orteils, jambe arrière tendue, pied arrière ouvert d'environ 30°.",
       },
@@ -161,7 +161,7 @@ export const TAEGEUK_IL_JANG = {
       prep: { LH: AN_PREP_L, RH: AN_TENDU_R, buste: -55 }, arc: { LH: ARC_AN_L, prep: { LH: PREP_DETOUR_AN_L } },
       to: { L: { x: -0.431, z: 0.646, a: 60 }, R: { x: 0.069, z: 0.546, a: 90 }, shift: 0, h: 0.878, th: 90, gaze: 90, buste: 25, LH: AN_L, RH: HIP_R },
       txt: {
-        B: "<b>Tu pousses sur le pied droit et passes ton poids à gauche ; la tête et les bras se tournent d'un même élan vers la droite.</b> Le pied droit quitte l'arrière et vient se placer vers la droite. Pendant ce pas, le poing gauche s'arme en arrière, un poing au-dessus de l'épaule, et le bras droit s'avance devant toi, au niveau du plexus.",
+        B: "<b>Tu pousses sur le pied droit et passes ton poids à gauche ; la tête et les bras se tournent d'un même élan vers la droite.</b> Le pied droit quitte l'arrière et vient se placer à droite du pied gauche, à un pas. Pendant ce pas, le poing gauche s'arme en arrière, un poing au-dessus de l'épaule, et le bras droit s'avance devant toi, au niveau du plexus.",
         C: "<b>Le pied droit se pose et l'avant-bras gauche balaie de l'extérieur vers le centre</b> : le poing s'arrête sur la ligne du milieu, poignet au niveau du plexus, coude rentré près du corps. Le poing droit revient à la hanche, au ras de la taille.",
         H: "<b>Montong An Maki</b> : le même blocage que Montong Maki, mais avec le bras du côté de la jambe arrière. <b>Ap Seugui</b>, pied droit devant : c'est donc le bras gauche qui bloque. Garde le coude près du corps, la force vient du buste qui tourne.",
       },
@@ -192,7 +192,7 @@ export const TAEGEUK_IL_JANG = {
       to: { L: { x: -0.156, z: 0.373, a: -90 }, R: { x: 0.344, z: 0.473, a: -60 }, shift: 0, h: 0.878, th: -90, gaze: -90, buste: -25, LH: HIP_L, RH: mir(AN_L) },
       txt: {
         B: "<b>Tu passes ton poids sur la plante du pied droit ; la tête et les bras se retournent ensemble vers l'arrière.</b> Le pied gauche fait le tour : demi-tour vers la gauche. Tant que tu pivotes, le bras gauche s'allonge vers ta nouvelle direction et le poing droit s'arme à hauteur de la tête.",
-        C: "<b>Dès que la plante du pied gauche touche le sol, l'avant-bras droit balaie vers le centre.</b> Le poing gauche rentre à la hanche. Le pied posé et le blocage fini arrivent ensemble.",
+        C: "<b>Dès que la plante du pied gauche touche le sol, l'avant-bras droit balaie vers le centre.</b> Le poing gauche rentre à la hanche. Quand le blocage finit, le pied est bien posé.",
         H: "La tenue du mouvement 7, bras et jambes échangés, face à l'autre bout de la deuxième ligne.",
       },
       verifie: verifie('1:41.9', '1:42.8', '2026-10-24'),
@@ -250,8 +250,8 @@ export const TAEGEUK_IL_JANG = {
       prep: { LH: EULGOUL_DESSOUS_L, RH: EULGOUL_DESSUS_R, buste: 45 }, arc: { LH: ARC_EULGOUL_L, RH: ARC_SOUTIEN_HAUT_R, avance: { LH: AVANCE_EULGOUL_L, RH: AVANCE_SOUTIEN_HAUT_R }, coudeBas: 5.2, prep: { LH: PREP_DETOUR_HAUT_L, RH: PREP_DETOUR_SOUTIEN_HAUT_R } },
       to: { L: { x: -0.223, z: 1.119, a: -90 }, R: { x: 0.277, z: 1.219, a: -60 }, shift: 0, h: 0.878, th: -90, gaze: -90, buste: 18, LH: EULGOUL_L, RH: HIP_R },
       txt: {
-        B: "<b>La tête et les bras partent ensemble vers la gauche.</b> Le pied gauche part vers la gauche. Pendant le trajet, les bras se croisent devant le plexus, <b>le bras gauche passe sous le bras droit</b>.",
-        C: "<b>Le pied gauche se pose : l'avant-bras gauche monte au-dessus du front</b>, incliné, le poing plus haut que le coude, un poing d'espace entre le poignet et le front. Le poing droit est tiré à la hanche.",
+        B: "<b>La tête et les bras partent ensemble vers la gauche.</b> Le pied gauche quitte l'arrière et vient se placer à gauche du pied droit, à un pas. Pendant le trajet, les bras se croisent devant le plexus, <b>le bras gauche passe sous le bras droit</b>.",
+        C: "<b>Le pied gauche se pose : l'avant-bras gauche monte au-dessus du front</b>, incliné, le poing plus haut que le coude, un poing d'espace vers l'avant, entre le front et le poignet. Le poing droit est tiré à la hanche.",
         H: "<b>Ap Seugui</b>, pied gauche devant. Ne monte pas le bras trop haut, et ne laisse pas le coude retomber vers l'arrière.",
       },
       verifie: verifie('1:47.3', '1:48.0', '2026-10-24'),
@@ -265,7 +265,7 @@ export const TAEGEUK_IL_JANG = {
       prep: { LH: RELACHE_L, RH: HIP_R, buste: 25 },
       to: { L: { x: -0.243, z: 1.192, a: -120 }, R: { x: -0.743, z: 1.292, a: -90 }, shift: 0, h: 0.878, th: -90, gaze: -90, buste: -25, LH: HIP_L, RH: PUNCH_R },
       txt: {
-        B: "<b>Les deux poings viennent devant la poitrine. Le genou droit monte</b>, la jambe passe au-dessus du genou gauche, <b>puis le pied droit frappe droit devant</b> et revient aussitôt, genou plié. Pendant que la jambe se replie, le bras gauche s'allonge devant toi à hauteur du plexus, relâché ; le poing droit attend à la hanche.",
+        B: "<b>Les deux poings viennent devant la poitrine. Le genou droit monte</b>, la jambe passe au-dessus du genou gauche, <b>puis le pied droit frappe droit devant</b> et revient aussitôt, genou plié. Pendant que la jambe se replie, le bras gauche s'allonge devant toi à hauteur du plexus, relâché ; le poing droit retourne à la hanche.",
         C: "<b>Le pied droit se pose devant, plante d'abord : le poing droit part</b> de la hanche, et le bras gauche revient à la hanche.",
         H: "<b>Ap Seugui</b>, pied droit devant, toujours face à la gauche : on ne tourne pas. Un seul numéro pour deux techniques, la fiche de la FFTDA en compte deux (16 et 17). Le souffle et le geste finissent quand le talon est posé.",
       },
@@ -295,7 +295,7 @@ export const TAEGEUK_IL_JANG = {
       prep: { LH: HIP_L, RH: mir(RELACHE_L), buste: -25 },
       to: { L: { x: 0.522, z: 1.119, a: 90 }, R: { x: 0.022, z: 1.019, a: 120 }, shift: 0, h: 0.878, th: 90, gaze: 90, buste: 25, LH: mir(PUNCH_R), RH: HIP_R },
       txt: {
-        B: "<b>Les deux poings viennent devant la poitrine. Le genou gauche monte, puis le pied gauche frappe droit devant</b> et revient, genou plié. Pendant que la jambe se replie, le bras droit s'allonge devant toi à hauteur du plexus, relâché ; le poing gauche attend à la hanche.",
+        B: "<b>Les deux poings viennent devant la poitrine. Le genou gauche monte, puis le pied gauche frappe droit devant</b> et revient, genou plié. Pendant que la jambe se replie, le bras droit s'allonge devant toi à hauteur du plexus, relâché ; le poing gauche retourne à la hanche.",
         C: "<b>Le pied gauche se pose devant : le poing gauche part</b>, et le bras droit revient à la hanche.",
         H: "Le mouvement 14 en miroir. Tu es au bout droit de la troisième ligne.",
       },
@@ -311,7 +311,7 @@ export const TAEGEUK_IL_JANG = {
       // th 180 et le pied droit à 210 : jamais -180 ni -150, l'interpolation tournerait dans le mauvais sens
       to: { L: { x: 0.603, z: 0.173, a: 180 }, R: { x: 0.223, z: 1.073, a: 210 }, shift: 0.1, h: 0.70, th: 180, gaze: 180, buste: 25, LH: LOW_L_KUBI, RH: HIP_R },
       txt: {
-        B: "<b>Le poids passe sur le pied droit, la tête et les bras partent ensemble vers le point de départ.</b> Tu tournes d'un quart de tour, dos à l'avant de la salle, et le pied gauche part loin devant toi, en restant à gauche du pied droit. Pendant le trajet, le poing gauche monte à l'épaule droite, le bras droit se tend vers le bas.",
+        B: "<b>Le poids passe sur le pied droit, la tête et les bras partent ensemble vers le point de départ.</b> Tu tournes d'un quart de tour à droite, dos à l'avant de la salle, et le pied gauche part loin devant toi, en restant à gauche du pied droit. Pendant le trajet, le poing gauche monte à l'épaule droite, le bras droit se tend vers le bas.",
         C: "<b>Le pied gauche se pose, genou plié : le bras gauche balaie vers le bas en arc</b>, le poing droit revient à la hanche.",
         H: "<b>Ap Koubi Seugui</b>, pied gauche devant, tourné vers le départ. Le dernier blocage.",
       },
@@ -341,7 +341,7 @@ export const TAEGEUK_IL_JANG = {
     prep: { LH: JUN_L, RH: JUN_R },
     to: { L: { x: -0.151, z: -1.041, a: 0 }, R: { x: 0.149, z: -1.041, a: 0 }, shift: 0, h: 0.912, th: 0, gaze: 0, LH: JUN_L, RH: JUN_R },
     txt: {
-      B: "<b>Le poids passe sur le pied droit. Le pied gauche fait le tour par derrière</b> : demi-tour, face à l'avant de la salle.",
+      B: "<b>Le poids passe sur le pied droit. Le pied gauche fait le tour par derrière</b> : demi-tour vers la gauche, face à l'avant de la salle.",
       C: "<b>Le pied gauche se pose à une longueur de pied du droit</b> : Jounbi Seugui, poings fermés sous la ceinture.",
       H: "<b>Baro</b> : tu es revenu en position de départ. Le poomsae est fini quand tu es immobile.",
     },
